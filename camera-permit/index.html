@@ -51,6 +51,12 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 .ocr-wrap{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}
 .ocr-img{max-width:380px;width:100%;border:1px solid var(--bd);background:#fff}
 .ocr-side{flex:1;min-width:260px;display:grid;gap:8px;align-content:start}
+.status{margin:6px 0}
+.st{padding:8px 10px;border-radius:8px;margin:6px 0;font-weight:bold;line-height:1.6}
+.st.ok{background:#dcfce7;color:#14532d}
+.st.warn{background:#fef3c7;color:#78350f}
+.st.bad{background:#fee2e2;color:#7f1d1d}
+.st.info{background:#e0f2fe;color:#0c4a6e}
 .status{color:var(--ok);font-size:13px;margin-inline-start:8px}
 #print{display:none}
 @media (max-width:760px){.grid{grid-template-columns:1fr 1fr}.checklist{grid-template-columns:1fr}}
@@ -129,6 +135,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
     <fieldset><legend>العنوان والنشاط</legend><div class="grid" id="cl-act"></div></fieldset>
     <fieldset><legend>جواز السفر والاتصال والمساهمون</legend><div class="grid" id="cl-extra"></div></fieldset>
     <fieldset><legend>موقع التركيب</legend><div class="grid" id="cl-site"></div></fieldset>
+    <fieldset><legend>العقد والسجل التجاري</legend><div class="grid" id="cl-lease"></div><div id="lease-status" class="status"></div></fieldset>
     <fieldset><legend>التواريخ والإمضاء</legend><div class="grid" id="cl-date"></div></fieldset>
   </section>
 
@@ -160,7 +167,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
         </div>
       </div>
     </fieldset>
-    <fieldset><legend>الوثائق المطلوبة</legend><div class="checklist" id="checklist"></div></fieldset>
+    <fieldset><legend>الوثائق المطلوبة</legend><div id="doc-status" class="status"></div><div class="checklist" id="checklist"></div></fieldset>
     <fieldset><legend>الوثائق المحفوظة</legend><div class="thumbs" id="archive"></div></fieldset>
     <fieldset id="ocr-panel" class="hidden"><legend>استخراج البيانات من الوثيقة</legend>
       <div class="ocr-wrap">
@@ -168,16 +175,21 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
         <div class="ocr-side">
           <p class="note" id="ocr-status"></p>
           <p class="note" id="ocr-info"></p>
-          <label class="f"><span>اللقب (عربي)</span><input id="ocr-last"></label>
-          <label class="f"><span>الاسم (عربي)</span><input id="ocr-first"></label>
-          <label class="f"><span>اسم الأب</span><input id="ocr-father"></label>
-          <label class="f"><span>اسم الأم</span><input id="ocr-mother"></label>
-          <label class="f"><span>اللقب بالحروف اللاتينية</span><input id="ocr-fr-last"></label>
-          <label class="f"><span>الاسم بالحروف اللاتينية</span><input id="ocr-fr-first"></label>
-          <label class="f"><span>رقم بطاقة التعريف</span><input id="ocr-nid"></label>
-          <label class="f"><span>تاريخ الازدياد</span><select id="ocr-birth"></select></label>
-          <label class="f"><span>تاريخ صدور البطاقة</span><select id="ocr-issue"></select></label>
-          <label class="f"><span>رقم السجل التجاري (للمعلومات فقط)</span><input id="ocr-rc"></label>
+          <label class="f" data-grp="id"><span>اللقب (عربي)</span><input id="ocr-last"></label>
+          <label class="f" data-grp="id"><span>الاسم (عربي)</span><input id="ocr-first"></label>
+          <label class="f" data-grp="id"><span>اسم الأب</span><input id="ocr-father"></label>
+          <label class="f" data-grp="id"><span>اسم الأم</span><input id="ocr-mother"></label>
+          <label class="f" data-grp="id"><span>اللقب بالحروف اللاتينية</span><input id="ocr-fr-last"></label>
+          <label class="f" data-grp="id"><span>الاسم بالحروف اللاتينية</span><input id="ocr-fr-first"></label>
+          <label class="f" data-grp="id"><span>رقم بطاقة التعريف</span><input id="ocr-nid"></label>
+          <label class="f" data-grp="id"><span>تاريخ الازدياد</span><select id="ocr-birth"></select></label>
+          <label class="f" data-grp="id"><span>تاريخ صدور البطاقة</span><select id="ocr-issue"></select></label>
+          <label class="f" data-grp="rc"><span>رقم السجل التجاري</span><input id="ocr-rc"></label>
+          <label class="f" data-grp="rc"><span>عنوان القاعدة التجارية</span><input id="ocr-rc-addr"></label>
+          <label class="f" data-grp="lease"><span>بداية العقد</span><select id="ocr-start"></select></label>
+          <label class="f" data-grp="lease"><span>نهاية العقد</span><select id="ocr-end"></select></label>
+          <label class="f" data-grp="lease"><span>مدة العقد بالأشهر</span><input id="ocr-months" type="number"></label>
+          <label class="f full" data-grp="lease"><span>عنوان المحل أو المكان حسب العقد</span><textarea id="ocr-lease-addr" rows="2"></textarea></label>
           <div class="bar"><button id="ocr-apply">تعبئة بيانات الزبون</button><button class="sec" id="ocr-close">إغلاق</button></div>
         </div>
       </div>
@@ -301,7 +313,8 @@ const DOC_KINDS = [
   ['nid_back','بطاقة التعريف الوطنية - الوجه الخلفي'],
   ['rc_front','السجل التجاري - الوجه الأول'],
   ['rc_back','السجل التجاري - الوجه الثاني'],
-  ['lease','عقد الإيجار أو الملكية'],
+  ['lease','عقد الإيجار'],
+  ['ownership','عقد الملكية (بدل الإيجار)'],
   ['birth','شهادة الميلاد'],
   ['site','صورة الموقع / مخطط'],
   ['other','وثيقة أخرى']
@@ -360,6 +373,7 @@ const CLIENT_GROUPS = {
     {p:'client.site_wilaya', l:'ولاية الموقع', t:'wilaya'},
     {p:'client.site_commune', l:'بلدية الموقع', t:'commune', w:'client.site_wilaya'},
     {p:'client.site_address', l:'عنوان مكان استغلال نظام الكاميرات', t:'textarea', full:true},
+    {p:'client.site_type', l:'نوع مكان التركيب', t:'select', o:['محل تجاري','سكن','حظيرة أو مستودع','بستان أو أرض فلاحية','أخرى']},
     {p:'client.coords', l:'الإحداثيات (خط العرض، خط الطول)'},
     {p:'client.map_link', l:'رابط الموقع (Google Maps / Earth)'}
   ],
@@ -371,6 +385,15 @@ const CLIENT_GROUPS = {
     {p:'client.fax', l:'الفاكس'},
     {p:'client.email', l:'البريد الإلكتروني', t:'email'},
     {p:'client.shareholders', l:'اسم ولقب المساهمين (إن وجدوا)', t:'textarea', full:true}
+  ],
+  'cl-lease': [
+    {p:'client.lease_type', l:'نوع الوثيقة', t:'select', o:['عقد إيجار','عقد ملكية','لا توجد وثيقة بعد']},
+    {p:'client.lease_start', l:'بداية العقد', t:'date'},
+    {p:'client.lease_end', l:'نهاية العقد', t:'date'},
+    {p:'client.lease_months', l:'مدة العقد بالأشهر', t:'number'},
+    {p:'client.lease_address', l:'عنوان المحل أو المكان حسب العقد', t:'textarea', full:true},
+    {p:'client.rc_number', l:'رقم السجل التجاري'},
+    {p:'client.rc_address', l:'عنوان القاعدة التجارية حسب السجل', t:'textarea', full:true}
   ],
   'cl-date': [
     {p:'client.request_date', l:'تاريخ الطلب', t:'date'},
@@ -539,8 +562,8 @@ async function refreshArchive(){
     `<div class="thumb"><img src="${f.dataUrl}" alt=""><div>${esc(kindLabel[f.kind]||f.kind)}</div>
      <button class="sec sm" data-ocr="${f.id}">قراءة</button> <button class="warn sm" data-deldoc="${f.id}">حذف</button></div>`).join('') || '<span class="note">لا توجد وثائق محفوظة بعد</span>';
   const have = new Set(ARCH.map(f=>f.kind));
-  document.getElementById('checklist').innerHTML = DOC_KINDS.filter(([k])=>k!=='other').map(([k,l])=>
-    `<div class="chk ${have.has(k)?'ok':(REQUIRED_KINDS.includes(k)?'no':'')}">${have.has(k)?'✔':(REQUIRED_KINDS.includes(k)?'✘':'○')} ${esc(l)}${REQUIRED_KINDS.includes(k)?'':' (اختياري)'}</div>`).join('');
+  renderChecklist(have);
+  renderChecks();
 }
 
 const ed = { img:null, rot:0, base:null, k:1, crop:null, drag:null };
@@ -647,7 +670,7 @@ document.getElementById('archive').addEventListener('click', async e=>{
 document.addEventListener('input', e=>{
   const p = e.target.dataset && e.target.dataset.bind;
   if(!p) return;
-  setPath(p, e.target.value); save();
+  setPath(p, e.target.value); save(); renderChecks();
   if(p.endsWith('.serials')){
     const td = e.target.closest('tr').querySelector('td.qty');
     if(td) td.textContent = eqQty(DB.equip[+p.split('.')[1]]);
@@ -655,7 +678,7 @@ document.addEventListener('input', e=>{
 });
 document.addEventListener('change', e=>{
   const p = e.target.dataset && e.target.dataset.bind;
-  if(p){ setPath(p, e.target.value); save(); refreshLists(); }
+  if(p){ setPath(p, e.target.value); save(); refreshLists(); renderChecks(); }
 });
 document.getElementById('eq-table').addEventListener('click', e=>{
   const i = e.target.dataset.del;

@@ -111,6 +111,119 @@ function parseMRZ(t){
 }
 function findRc(t){ const m = t.match(/\b\d{2}\/\d{2}-\d{6,8}(?:\s?[A-Z]\d{2})?/); return m ? m[0] : ''; }
 
+/* ---------- عقود الإيجار والملكية والسجل التجاري ---------- */
+const ALERT_DAYS = 60; // تنبيه قبل شهرين من انتهاء العقد لطلب التجديد
+function isoAddMonths(iso, months){
+  const [y, m, d] = iso.split('-').map(Number);
+  const e = new Date(y, m - 1 + months, d - 1); // اليوم السابق لإكمال المدة
+  return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2,'0')}-${String(e.getDate()).padStart(2,'0')}`;
+}
+function findLeaseInfo(t){
+  const out = { start: null, end: null, months: '', address: '' };
+  let m = t.match(/ابتداء[^\d\n]{0,30}(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+  if(m) out.start = isoDate(+m[1], +m[2], +m[3]);
+  m = t.match(/(?:إلى|الى|لغاية|غاية)\s*(?:غاية)?\s*(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+  if(m) out.end = isoDate(+m[1], +m[2], +m[3]);
+  m = t.match(/لمدة[^\d\n]{0,15}(\d{1,2})[^\d\n]{0,12}(?:شهرا|أشهر|اشهر|شهر)/);
+  if(m) out.months = m[1];
+  if(out.start && out.months && !out.end) out.end = isoAddMonths(out.start, +out.months);
+  if(!out.start && out.end && out.months){
+    const [y, mo, d] = out.end.split('-').map(Number);
+    const b = new Date(y, mo - 1 - (+out.months), d);
+    out.start = `${b.getFullYear()}-${String(b.getMonth() + 1).padStart(2,'0')}-${String(b.getDate()).padStart(2,'0')}`;
+  }
+  m = t.match(/تعيين\s*(?:المحل|العقار)[^\n]*\n?([\s\S]{0,300}?)(?=وقد|\n\s*\n|$)/);
+  if(m) out.address = m[0].replace(/^تعيين\s*(?:المحل|العقار)\s*(?:المؤجر|المملوك)?\s*/, '').replace(/\s+/g, ' ').trim();
+  return out;
+}
+function findRcAddress(t){
+  const m = t.match(/عنوان\s*القاعدة\s*التجارية[^\n:：]*[:：]?\s*([^\n]{5,200})/);
+  return m ? m[1].replace(/\s+/g, ' ').trim() : '';
+}
+function normAr(s){
+  return String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[^\u0621-\u064A0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+}
+const ADDR_STOP = ['رقم','حي','محل','بلدية','ولاية','قسم','مجموعة','ملكية','عنوان','القاعدة','التجارية','الثانوي','الرئيسي','التعيين','العقار','المحل','تعيين',
+  'تجاري','يمثل','جزء','مملوك','للمؤجر','المؤجر','واقع','والذي','بسعة','مسح','تقدر','من','على','في','الى','إلى'];
+/* كلمتان متطابقتان تقريبًا (خطأ قراءة حرف واحد) */
+function arSame(a, b){
+  if(a === b) return true;
+  if(Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for(let j = 1; j <= b.length; j++) d[0][j] = j;
+  for(let i = 1; i <= a.length; i++) for(let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length] <= 1;
+}
+function addrTokens(s){ return normAr(s).split(' ').filter(w => w.length >= 2 && !ADDR_STOP.includes(w)); }
+/* نسبة التشابه بين عنوانين (0 إلى 1) */
+function addrMatch(a, b){
+  const A = [...new Set(addrTokens(a))], B = [...new Set(addrTokens(b))];
+  if(!A.length || !B.length) return null;
+  // نسبة الكلمات الأقصر الموجودة في الأطول (وصف العقد غالبًا أطول من عنوان السجل)
+  const [S, L] = A.length <= B.length ? [A, B] : [B, A];
+  const hits = S.filter(w => L.some(x => arSame(w, x))).length;
+  return hits / S.length;
+}
+function leaseStatus(c){
+  if(c.lease_type === 'عقد ملكية') return { cls: 'info', msg: 'عقد ملكية: لا توجد مدة انتهاء' };
+  if(!c.lease_end) return (c.lease_type === 'عقد إيجار') ? { cls: 'warn', msg: 'لم تُحدد نهاية عقد الإيجار بعد' } : null;
+  const [y, mo, d] = c.lease_end.split('-').map(Number);
+  const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((new Date(y, mo - 1, d) - today) / 86400000);
+  const dd = c.lease_end.split('-').reverse().join('/');
+  if(days < 0) return { cls: 'bad', msg: `انتهى عقد الإيجار في ${dd} منذ ${-days} يومًا. يجب تجديده قبل تقديم الطلب.` };
+  if(days <= ALERT_DAYS) return { cls: 'warn', msg: `ينتهي عقد الإيجار في ${dd} أي بعد ${days} يومًا (أقل من شهرين). اطلب من الزبون تجديده الآن، فالحصول على التراخيص يستغرق وقتًا.` };
+  return { cls: 'ok', msg: `عقد الإيجار ساري حتى ${dd} (متبقٍ ${days} يومًا)` };
+}
+function checksHTML(){
+  const c = DB.client || {}, out = [];
+  const st = leaseStatus(c);
+  if(st) out.push(`<div class="st ${st.cls}">${esc(st.msg)}</div>`);
+  if(c.site_type && c.site_type !== 'محل تجاري')
+    out.push(`<div class="st info">نوع المكان: ${esc(c.site_type)}. لا يشترط السجل التجاري لهذا النوع من المكان.</div>`);
+  const m = addrMatch(c.lease_address, c.rc_address);
+  if(m !== null){
+    const cls = m >= 0.6 ? 'ok' : (m >= 0.3 ? 'warn' : 'bad');
+    const msg = m >= 0.6 ? 'عنوان العقد يطابق عنوان السجل التجاري تقريبًا'
+      : (m >= 0.3 ? 'عنوان العقد يشبه عنوان السجل التجاري جزئيًا، راجعه' : 'عنوان العقد يختلف عن عنوان السجل التجاري، راجع الطرفين');
+    out.push(`<div class="st ${cls}">${msg}</div>`);
+  }
+  return out.join('') || '<span class="note">أدخل مدة العقد وعنوانه لتظهر التنبيهات هنا.</span>';
+}
+function renderChecks(){
+  const h = checksHTML();
+  ['lease-status','doc-status'].forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = h; });
+}
+/* قائمة الوثائق المطلوبة: العقد إيجار أو ملكية، والسجل التجاري حسب نوع المكان */
+function renderChecklist(have){
+  const c = DB.client || {};
+  const commercial = !c.site_type || c.site_type === 'محل تجاري';
+  const rows = [];
+  const row = (label, ok, required, note) => rows.push(
+    `<div class="chk ${ok ? 'ok' : (required ? 'no' : '')}">${ok ? '✔' : (required ? '✘' : '○')} ${esc(label)}${note ? ' (' + esc(note) + ')' : ''}</div>`);
+  row('بطاقة التعريف الوطنية - الوجه الأمامي', have.has('nid_front'), true);
+  row('بطاقة التعريف الوطنية - الوجه الخلفي', have.has('nid_back'), true);
+  row('شهادة الميلاد', have.has('birth'), true);
+  row('عقد إيجار أو عقد ملكية', have.has('lease') || have.has('ownership'), true, 'أحدهما يكفي');
+  row('السجل التجاري - الوجه الأول', have.has('rc_front'), commercial, commercial ? '' : 'اختياري لهذا النوع من المكان');
+  row('السجل التجاري - الوجه الثاني', have.has('rc_back'), commercial, commercial ? '' : 'اختياري لهذا النوع من المكان');
+  row('صورة الموقع / مخطط', have.has('site'), false);
+  document.getElementById('checklist').innerHTML = rows.join('');
+}
+
+/* إظهار الحقول المناسبة لنوع الوثيقة فقط */
+function ocrGroupOf(kind){
+  if(kind === 'lease' || kind === 'ownership') return 'lease';
+  if(kind === 'rc_front' || kind === 'rc_back') return 'rc';
+  return 'id';
+}
+function ocrShowGroup(kind){
+  const g = ocrGroupOf(kind);
+  document.querySelectorAll('#ocr-panel [data-grp]').forEach(l => l.classList.toggle('hidden', l.dataset.grp !== g));
+}
+
 function ocrFillOptions(sel, dates, label){
   sel.innerHTML = `<option value="">— ${label} —</option>` +
     dates.map(d => `<option value="${d}">${d.split('-').reverse().join('/')}</option>`).join('');
@@ -149,12 +262,23 @@ async function ocrRun(id){
     document.getElementById('ocr-mother').value = names.mother;
     document.getElementById('ocr-fr-last').value = (mrz && mrz.surname) || '';
     document.getElementById('ocr-fr-first').value = (mrz && mrz.given) || '';
+    const lease = findLeaseInfo(text);
+    const rcAddr = findRcAddress(text);
+    ocrFillOptions(document.getElementById('ocr-start'), dates, 'اختر التاريخ');
+    ocrFillOptions(document.getElementById('ocr-end'), dates, 'اختر التاريخ');
+    if(lease.start) document.getElementById('ocr-start').value = lease.start;
+    if(lease.end) document.getElementById('ocr-end').value = lease.end;
+    document.getElementById('ocr-months').value = lease.months;
+    document.getElementById('ocr-lease-addr').value = lease.address;
+    document.getElementById('ocr-rc-addr').value = rcAddr;
+    if(doc.kind === 'ownership') document.getElementById('ocr-lease-addr').value = lease.address;
     const nin = findNin(text);
     const info = [];
     if(mrz && (mrz.surname || mrz.given)) info.push(`الاسم بالحروف اللاتينية (من المنطقة الآلية): ${mrz.surname} ${mrz.given}`);
     if(mrz && mrz.expiry) info.push(`تاريخ الانتهاء: ${mrz.expiry.split('-').reverse().join('/')}`);
     if(nin) info.push(`رقم التعريف الوطني (18 رقم): ${nin}`);
     document.getElementById('ocr-info').textContent = info.join(' | ');
+    ocrShowGroup(doc.kind);
     ocrStatus(dates.length
       ? 'تمت القراءة. راجع كل قيمة قبل التعبئة، فالقراءة من الصور قد تخطئ.'
       : 'تمت القراءة ولم يُعثر على تاريخ. أدخل القيم يدويًا أو صحح النص.');
@@ -170,24 +294,26 @@ document.getElementById('archive').addEventListener('click', e => {
   if(id) ocrRun(id);
 });
 document.getElementById('ocr-apply').addEventListener('click', () => {
-  const nid = document.getElementById('ocr-nid').value.trim();
-  const birth = document.getElementById('ocr-birth').value;
-  const issue = document.getElementById('ocr-issue').value;
   let n = 0;
-  const fields = [
-    ['ocr-last','client.last_name'], ['ocr-first','client.first_name'],
-    ['ocr-father','client.father'], ['ocr-mother','client.mother'],
-    ['ocr-fr-last','client.name_fr_last'], ['ocr-fr-first','client.name_fr_first']
-  ];
-  for(const [id, path] of fields){
-    const v = document.getElementById(id).value.trim();
+  const fields = {
+    'ocr-last': 'client.last_name', 'ocr-first': 'client.first_name',
+    'ocr-father': 'client.father', 'ocr-mother': 'client.mother',
+    'ocr-fr-last': 'client.name_fr_last', 'ocr-fr-first': 'client.name_fr_first',
+    'ocr-nid': 'client.nid', 'ocr-birth': 'client.birth_date', 'ocr-issue': 'client.nid_date',
+    'ocr-start': 'client.lease_start', 'ocr-end': 'client.lease_end', 'ocr-months': 'client.lease_months',
+    'ocr-lease-addr': 'client.lease_address', 'ocr-rc-addr': 'client.rc_address', 'ocr-rc': 'client.rc_number'
+  };
+  for(const [id, path] of Object.entries(fields)){
+    const el = document.getElementById(id);
+    if(el.closest('label').classList.contains('hidden')) continue;
+    const v = el.value.trim();
     if(v){ setPath(path, v); n++; }
   }
-  if(nid){ setPath('client.nid', nid); n++; }
-  if(birth){ setPath('client.birth_date', birth); n++; }
-  if(issue){ setPath('client.nid_date', issue); n++; }
+  const kind = OCR.cur && OCR.cur.kind;
+  if(kind === 'lease'){ setPath('client.lease_type', 'عقد إيجار'); }
+  if(kind === 'ownership'){ setPath('client.lease_type', 'عقد ملكية'); }
   if(!n) return flash('لا توجد قيم لتعبئتها');
-  save(); bindAll();
+  save(); bindAll(); renderChecks();
   flash(`تمت تعبئة ${n} حقل(ول) في بيانات الزبون`);
 });
 document.getElementById('ocr-close').addEventListener('click', () => {
