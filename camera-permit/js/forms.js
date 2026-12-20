@@ -254,7 +254,7 @@ function buildProforma(){
   const emptyRows = Array(Math.max(0, 8 - items.length)).fill('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>').join('');
   return `<div class="pf">
     <div class="pf-top">
-      <img class="pf-logo" src="forms/logo.png" alt="">
+      <img class="pf-logo" src="assets/pixteam-logo.png" alt="">
       <div class="pf-banner">
         <div><b>V</b>ente, Installation et &nbsp;Maintenance de &nbsp;Matériel de</div>
         <div>Vidéo Surveillance &nbsp;<span style="font-weight:normal">Informatique Et Réseaux</span></div>
