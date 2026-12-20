@@ -42,6 +42,9 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:13px}
 .tools input[type=range]{width:120px}
 .hidden{display:none!important}
+.ocr-wrap{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.ocr-img{max-width:380px;width:100%;border:1px solid var(--bd);background:#fff}
+.ocr-side{flex:1;min-width:260px;display:grid;gap:8px;align-content:start}
 .status{color:var(--ok);font-size:13px;margin-inline-start:8px}
 #print{display:none}
 @media (max-width:760px){.grid{grid-template-columns:1fr 1fr}.checklist{grid-template-columns:1fr}}
@@ -153,6 +156,20 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
     </fieldset>
     <fieldset><legend>الوثائق المطلوبة</legend><div class="checklist" id="checklist"></div></fieldset>
     <fieldset><legend>الوثائق المحفوظة</legend><div class="thumbs" id="archive"></div></fieldset>
+    <fieldset id="ocr-panel" class="hidden"><legend>استخراج البيانات من الوثيقة</legend>
+      <div class="ocr-wrap">
+        <img id="ocr-img" alt="" class="ocr-img">
+        <div class="ocr-side">
+          <p class="note" id="ocr-status"></p>
+          <label class="f"><span>رقم بطاقة التعريف</span><input id="ocr-nid"></label>
+          <label class="f"><span>تاريخ الازدياد</span><select id="ocr-birth"></select></label>
+          <label class="f"><span>تاريخ صدور البطاقة</span><select id="ocr-issue"></select></label>
+          <label class="f"><span>رقم السجل التجاري (للمعلومات فقط)</span><input id="ocr-rc"></label>
+          <div class="bar"><button id="ocr-apply">تعبئة بيانات الزبون</button><button class="sec" id="ocr-close">إغلاق</button></div>
+        </div>
+      </div>
+      <label class="f full"><span>النص المستخرج (للتصحيح والنسخ)</span><textarea id="ocr-text" rows="8"></textarea></label>
+    </fieldset>
   </section>
 
   <!-- المعدات -->
@@ -221,7 +238,9 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 <div id="print"></div>
 
 <script src="data/geo.js"></script>
+<script src="vendor/ocr/tesseract.min.js"></script>
 <script src="js/forms.js"></script>
+<script src="js/ocr.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم
@@ -476,7 +495,7 @@ async function refreshArchive(){
   const kindLabel = Object.fromEntries(DOC_KINDS);
   document.getElementById('archive').innerHTML = ARCH.map(f=>
     `<div class="thumb"><img src="${f.dataUrl}" alt=""><div>${esc(kindLabel[f.kind]||f.kind)}</div>
-     <button class="warn sm" data-deldoc="${f.id}">حذف</button></div>`).join('') || '<span class="note">لا توجد وثائق محفوظة بعد</span>';
+     <button class="sec sm" data-ocr="${f.id}">قراءة</button> <button class="warn sm" data-deldoc="${f.id}">حذف</button></div>`).join('') || '<span class="note">لا توجد وثائق محفوظة بعد</span>';
   const have = new Set(ARCH.map(f=>f.kind));
   document.getElementById('checklist').innerHTML = DOC_KINDS.filter(([k])=>k!=='other').map(([k,l])=>
     `<div class="chk ${have.has(k)?'ok':(REQUIRED_KINDS.includes(k)?'no':'')}">${have.has(k)?'✔':(REQUIRED_KINDS.includes(k)?'✘':'○')} ${esc(l)}${REQUIRED_KINDS.includes(k)?'':' (اختياري)'}</div>`).join('');
