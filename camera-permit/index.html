@@ -46,15 +46,14 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 .plan-wrap{border:1px solid var(--bd);background:#fff;overflow:auto;margin:8px 0}
 #plan-cv{width:100%;max-width:1000px;display:block;touch-action:none;margin:auto}
 .locstage{max-width:900px;margin:10px auto}
-.locw{position:relative;width:100%;overflow:hidden}
-.locw img{display:block;width:100%;height:auto;max-height:none;user-select:none}
-.locw .pin{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border:3px solid #d62828;border-radius:50%;background:rgba(214,40,40,.25);box-sizing:border-box;cursor:grab;touch-action:none}
-.locw .pin:after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#d62828}
-.sbox{position:absolute;width:48%;background:rgba(255,255,255,.94);border:1px solid #000;padding:2mm 3mm;font:10pt/1.5 Arial,Tahoma,sans-serif;color:#000;text-align:right;direction:rtl;box-sizing:border-box;overflow-wrap:anywhere}
-.sbox-t{font-weight:bold;border-bottom:1px solid #000;margin-bottom:1mm}
-.sbox.c-br{right:2%;bottom:2%}.sbox.c-bl{left:2%;bottom:2%}.sbox.c-tr{right:2%;top:2%}.sbox.c-tl{left:2%;top:2%}
-.locp{page-break-inside:avoid}
-.locp .locw img{max-height:none}
+.locw{width:100%;overflow:hidden}
+.locw img{display:block;width:100%;height:auto;user-select:none}
+.sinfo{border:1px solid #000;padding:2mm 3mm;margin-top:3mm;font:11pt/1.6 Arial,Tahoma,sans-serif;color:#000;text-align:right;direction:rtl;overflow-wrap:anywhere;background:#fff}
+.sinfo-t{font-weight:bold;border-bottom:1px solid #000;margin-bottom:1mm}
+.cropbox{max-width:900px;margin:10px auto;border:1px dashed var(--bd);padding:8px;border-radius:8px}
+#loc-cv{display:block;max-width:100%;height:auto;border:1px solid #999;cursor:crosshair;touch-action:none}
+.locp{page-break-inside:avoid;text-align:right}
+.locp .locw img{max-height:170mm;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
 .plp{page-break-after:always;text-align:center;padding:4mm}
 .plp .plt{font-weight:bold;font-size:13pt;margin-bottom:3mm}
 .plp img{width:100%;max-height:255mm;object-fit:contain}
@@ -296,17 +295,27 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
   <!-- موقع التركيب -->
   <section class="pg" id="p-location">
     <fieldset>
-      <legend>صورة موقع التركيب</legend>
+      <legend>لقطة موقع التركيب</legend>
+      <p class="note">افتح Google Earth في تبويب آخر، وحدد المكان، ثم اضغط "أخذ لقطة للموقع" واختر ذلك التبويب. بعدها حدد الجزء المطلوب قصّه، وأكّد.</p>
       <div class="bar">
-        <label>رفع صورة الموقع (لقطة من Google Earth أو الخريطة) <input type="file" id="loc-file" accept="image/*"></label>
-        <button class="warn sm" id="loc-del">حذف صورة الموقع</button>
+        <button id="loc-shot">أخذ لقطة للموقع</button>
+        <label class="sec sm">أو رفع صورة جاهزة <input type="file" id="loc-file" accept="image/*" hidden></label>
+        <button class="warn sm" id="loc-del">حذف اللقطة الحالية</button>
       </div>
-      <p class="note" id="loc-empty">ارفع لقطة شاشة من الخريطة تُظهر مكان التركيب. اسحب العلامة إلى موقع الكاميرات، وتُملأ معلومات صندوق الموقع تلقائيًا من بيانات الزبون.</p>
+      <div id="loc-crop" hidden class="cropbox">
+        <p class="note">اسحب على الصورة لتحديد الجزء الذي تريد قصّه. بدون تحديد تُؤخذ الصورة كاملة.</p>
+        <canvas id="loc-cv"></canvas>
+        <div class="bar">
+          <button id="loc-ok">تأكيد الاقتطاع وإضافته للملف</button>
+          <button class="sec" id="loc-retake">أخذ لقطة جديدة</button>
+          <button class="sec" id="loc-cancel">إلغاء</button>
+        </div>
+      </div>
+      <p class="note" id="loc-empty">لم تُؤخذ لقطة للموقع بعد.</p>
       <div class="bar">
         <label>مصدر الصورة <input data-bind="client.map.source" placeholder="مثال: Google Earth"></label>
         <label>تاريخ الالتقاط <input type="date" data-bind="client.map.date"></label>
-        <label>ملاحظة على العلامة <input data-bind="client.map.note" placeholder="مثال: المدخل الرئيسي"></label>
-        <label>مكان صندوق المعلومات <select id="loc-corner" data-bind="client.map.corner"></select></label>
+        <label>ملاحظة <input data-bind="client.map.note" placeholder="مثال: المدخل الرئيسي"></label>
       </div>
       <div id="loc-stage" class="locstage" style="display:none"></div>
     </fieldset>
