@@ -4,13 +4,35 @@
    حذف الزبائن والوثائق لا يكون نهائيًا: تبقى في سلة المحذوفات ويمكن استعادتها.
    ============================================================ */
 const AUDIT_MERGE_MS = 3000; // تعديلات الحقل نفسه خلال 3 ثوانٍ تُدمج في سطر واحد
+const LOG_KEY = 'permit-log-v1'; // السجل محفوظ في مفتاح منفصل عن بيانات الزبائن
+const LOG_MAX = 20000;           // أقصى عدد من تغييرات السجل
 const AUD = { plan: null };
 
 function clone(v){ return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
 function auditAdd(e){
   if(!DB.log) DB.log = [];
   DB.log.push(Object.assign({ id: uid(), t: new Date().toISOString(), clientId: DB.active, status: 'pending' }, e));
-  if(DB.log.length > 5000) DB.log.splice(0, DB.log.length - 5000);
+  if(DB.log.length > LOG_MAX) DB.log.splice(0, DB.log.length - LOG_MAX);
+  saveLog();
+}
+/* حفظ السجل في ملفه المنفصل */
+function saveLog(){ try{ localStorage.setItem(LOG_KEY, JSON.stringify(DB.log || [])); }catch(err){ flash('تعذر حفظ السجل: المساحة ممتلئة، صدّر السجل'); } }
+function loadLog(){
+  try{ const l = JSON.parse(localStorage.getItem(LOG_KEY) || 'null'); return Array.isArray(l) ? l : null; }
+  catch{ return null; }
+}
+/* تصدير السجل وحده كملف منفصل، واستيراده ودمجه بالمعرّف */
+function logExportBlob(){
+  return new Blob([JSON.stringify({ kind: 'permit-log', exported: new Date().toISOString(), log: DB.log || [] }, null, 1)], { type: 'application/json' });
+}
+function logMerge(list){
+  const have = new Set((DB.log || []).map(e => e.id));
+  let added = 0;
+  for(const e of list){ if(e && e.id && !have.has(e.id)){ DB.log.push(e); have.add(e.id); added++; } }
+  DB.log.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+  if(DB.log.length > LOG_MAX) DB.log.splice(0, DB.log.length - LOG_MAX);
+  saveLog();
+  return added;
 }
 /* تعديل حقل واحد (من الإدخال) */
 function auditSet(path, value){
@@ -21,7 +43,7 @@ function auditSet(path, value){
   const last = (DB.log || [])[(DB.log || []).length - 1];
   if(last && last.type === 'set' && last.path === path && last.clientId === DB.active && last.status === 'pending'
      && Date.now() - new Date(last.t).getTime() < AUDIT_MERGE_MS){
-    last.new = nw; last.t = new Date().toISOString(); return;
+    last.new = nw; last.t = new Date().toISOString(); saveLog(); return;
   }
   auditAdd({ type: 'set', path, old, new: nw });
 }
@@ -140,6 +162,7 @@ async function auditUndo(id){
     if(e.action === 'delete') clientRestore(e.clientId); else clientDelete(e.clientId);
   }
   e.status = 'undone'; e.undoneAt = new Date().toISOString();
+  saveLog();
   return true;
 }
 function auditPending(cid){ return (DB.log || []).filter(e => e.clientId === cid && e.status === 'pending').length; }
@@ -155,17 +178,17 @@ async function auditGuard(cid){
     const list = DB.log.filter(e => e.clientId === cid && e.status === 'pending').reverse();
     for(const e of list) await auditUndo(e.id);
   }
-  save();
+  saveLog(); save();
 }
 async function auditConfirmAll(){
   DB.log.forEach(e => { if(e.clientId === DB.active && e.status === 'pending') e.status = 'confirmed'; });
-  save(); renderLog(); flash('تم تأكيد كل التغييرات المعلّقة');
+  saveLog(); save(); renderLog(); flash('تم تأكيد كل التغييرات المعلّقة');
 }
 async function auditCancelAll(){
   if(!confirm('التراجع عن كل التغييرات المعلّقة للزبون الحالي؟')) return;
   const list = DB.log.filter(e => e.clientId === DB.active && e.status === 'pending').reverse();
   for(const e of list) await auditUndo(e.id);
-  save(); await refreshAll(); renderLog();
+  saveLog(); save(); await refreshAll(); renderLog();
   flash('تم التراجع عن التغييرات المعلّقة');
 }
 async function refreshAll(){
