@@ -181,7 +181,8 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
         <button data-form="pledge">التعهد (الملحق الثامن)</button>
         <button data-form="card">البطاقة التقنية</button>
         <button data-form="proforma">الفاتورة الشكلية</button>
-        <button class="sec" data-form="all">الملف كاملا</button>
+        <button class="sec" data-form="acq">ملف الاقتناء (الأول)</button>
+        <button class="sec" data-form="usage">ملف الاستغلال (الثاني)</button>
       </div>
       <p class="note">اضغط على الاستمارة لعرض معاينتها أسفل الصفحة، ثم اطبعها أو احفظها PDF من نافذة الطباعة.</p>
       <div class="bar"><button id="btn-print-preview" class="sec">طباعة المعاينة الحالية</button></div>
@@ -618,7 +619,8 @@ document.getElementById('nav').addEventListener('click', e=>{ if(e.target.datase
 
 document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click', ()=>{
   const k = b.dataset.form;
-  showPreview(k==='all' ? ALL_FORMS : [k]);
+  const SETS = { acq: ALL_FORMS, usage: ['use'] };
+  showPreview(SETS[k] || [k]);
 }));
 document.getElementById('btn-print-preview').addEventListener('click', printPreview);
 
