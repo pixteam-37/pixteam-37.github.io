@@ -51,7 +51,10 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 .sinfo{border:1px solid #000;padding:2mm 3mm;margin-top:3mm;font:11pt/1.6 Arial,Tahoma,sans-serif;color:#000;text-align:right;direction:rtl;overflow-wrap:anywhere;background:#fff}
 .sinfo-t{font-weight:bold;border-bottom:1px solid #000;margin-bottom:1mm}
 .cropbox{max-width:900px;margin:10px auto;border:1px dashed var(--bd);padding:8px;border-radius:8px}
-#loc-cv{display:block;max-width:100%;height:auto;border:1px solid #999;cursor:crosshair;touch-action:none}
+#loc-cv{display:block;max-width:100%;height:auto;border:1px solid #999;cursor:crosshair;touch-action:none;background:#eee}
+[data-lt].on{background:#1d4ed8;color:#fff}
+#loc-hint{height:1.6em;line-height:1.6em;overflow:hidden;white-space:nowrap;margin:4px 0}
+.cropbox input[type=range]{width:120px;vertical-align:middle}
 .locp{page-break-inside:avoid;text-align:right}
 .locp .locw img{max-height:170mm;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
 .plp{page-break-after:always;text-align:center;padding:4mm}
@@ -296,17 +299,35 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
   <section class="pg" id="p-location">
     <fieldset>
       <legend>لقطة موقع التركيب</legend>
-      <p class="note">افتح Google Earth في تبويب آخر، وحدد المكان، ثم اضغط "أخذ لقطة للموقع" واختر ذلك التبويب. بعدها حدد الجزء المطلوب قصّه، وأكّد.</p>
+      <p class="note">على الحاسوب (Chrome أو Edge): افتح Google Earth في تبويب، وحدد المكان، ثم اضغط "أخذ لقطة للموقع" واختر ذلك التبويب. على الهاتف أو أي جهاز آخر: التقط لقطة من تطبيق الخرائط ثم اضغط "رفع لقطة". بعدها اضبط الحواف والإضاءة وأضف العلامة والكتابة، وأكّد.</p>
       <div class="bar">
         <button id="loc-shot">أخذ لقطة للموقع</button>
-        <label class="sec sm">أو رفع صورة جاهزة <input type="file" id="loc-file" accept="image/*" hidden></label>
+        <label class="sec sm">رفع لقطة (هاتف أو جهاز آخر) <input type="file" id="loc-file" accept="image/*" hidden></label>
         <button class="warn sm" id="loc-del">حذف اللقطة الحالية</button>
       </div>
       <div id="loc-crop" hidden class="cropbox">
-        <p class="note">اسحب على الصورة لتحديد الجزء الذي تريد قصّه. بدون تحديد تُؤخذ الصورة كاملة.</p>
-        <canvas id="loc-cv"></canvas>
         <div class="bar">
-          <button id="loc-ok">تأكيد الاقتطاع وإضافته للملف</button>
+          <span class="note">الإضاءة والألوان:</span>
+          <label>سطوع <input type="range" id="loc-b" min="-100" max="100" value="0"></label>
+          <label>تباين <input type="range" id="loc-c" min="-100" max="100" value="0"></label>
+          <label>تشبع الألوان <input type="range" id="loc-s" min="-100" max="100" value="0"></label>
+        </div>
+        <div class="bar">
+          <span class="note">الرموز والكتابة:</span>
+          <button class="sec sm" data-lt="sel">تحديد الحواف</button>
+          <button class="sec sm" data-lt="pin">علامة المكان</button>
+          <button class="sec sm" data-lt="circle">دائرة</button>
+          <button class="sec sm" data-lt="arrow">سهم</button>
+          <button class="sec sm" data-lt="text">كتابة</button>
+          <button class="sec sm" id="loc-undo">تراجع عن آخر رمز</button>
+          <button class="sec sm" id="loc-clear">مسح الرموز</button>
+          <button class="sec sm" id="loc-full">الصورة كاملة</button>
+        </div>
+        <p class="note" id="loc-hint"></p>
+        <canvas id="loc-cv"></canvas>
+        <p class="note" id="loc-size"></p>
+        <div class="bar">
+          <button id="loc-ok">تأكيد وإضافته للملف</button>
           <button class="sec" id="loc-retake">أخذ لقطة جديدة</button>
           <button class="sec" id="loc-cancel">إلغاء</button>
         </div>
