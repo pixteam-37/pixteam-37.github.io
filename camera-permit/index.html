@@ -47,10 +47,10 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 @media (max-width:760px){.grid{grid-template-columns:1fr 1fr}.checklist{grid-template-columns:1fr}}
 @media print{
   body>*:not(#print){display:none!important}
-  #print{display:block!important;background:#fff}
-  .doc{page-break-after:always}
-  .doc:last-child{page-break-after:auto}
-  @page{size:A4;margin:12mm}
+  #print{display:block!important;background:#fff;padding:0!important;margin:0!important;box-shadow:none!important;max-width:none!important}
+  .ov{page-break-after:always;break-after:page;margin:0}
+  .ov:last-child{page-break-after:auto;break-after:auto}
+  @page{size:A4 portrait;margin:6mm}
 }
 /* ---- قوالب الاستمارات ---- */
 #print .doc{font-family:Arial,Tahoma,sans-serif;color:#000;font-size:13px;line-height:2;padding:6px 4px;min-height:260mm}
@@ -63,6 +63,9 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 #print td,#print th{border:1px solid #000;padding:4px 5px;text-align:center;vertical-align:middle;font-size:12px;line-height:1.5}
 #print .fn{font-size:11px;margin-top:14px;border-top:1px solid #000;padding-top:6px;line-height:1.5}
 #print .sig{margin-top:26px}
+.ov{position:relative;width:100%;container-type:inline-size;background-size:100% 100%;background-repeat:no-repeat;overflow:hidden;margin:0 auto 6px;color:#000;font-family:Arial,Tahoma,sans-serif}
+.ov .tx{position:absolute;direction:rtl;text-align:right;line-height:1.2;overflow:hidden;white-space:pre-wrap;display:flex;align-items:center;justify-content:flex-start;padding:0 2px}
+.ov .tx.cell{justify-content:center;text-align:center;line-height:1.1}
 #print table.kv td{text-align:right;font-size:12.5px;line-height:1.8}
 #print table.kv td.k{width:34%;font-weight:bold;background:#f5f5f5}
 </style>
@@ -153,8 +156,6 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
         <button data-form="card">البطاقة التقنية</button>
         <button class="sec" data-form="all">الملف كاملا</button>
       </div>
-      <div class="bar"><label>صفوف فارغة إضافية في كل جدول:
-        <input type="number" min="0" max="30" data-bind="extraRows" style="width:90px"></label></div>
       <p class="note">اضغط على الاستمارة لعرض معاينتها أسفل الصفحة، ثم اطبعها أو احفظها PDF من نافذة الطباعة.</p>
       <div class="bar"><button id="btn-print-preview" class="sec">طباعة المعاينة الحالية</button></div>
     </fieldset>

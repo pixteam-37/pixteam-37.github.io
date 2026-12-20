@@ -1,143 +1,168 @@
 /* ============================================================
-   قوالب الاستمارات للطباعة (تُستخدم DB و v() و esc() و fdate() من index.html)
-   كل استمارة لها ترتيب أعمدتها الخاص كما في النموذج الأصلي.
+   الكتابة فوق صور الاستمارات الأصلية.
+   كل حقل له مستطيل (x0,y0,x1,y1) بالبكسل في صورة الاستمارة الأصلية،
+   والقيم تكتب داخل هذا المستطيل. إحداثيات كل استمارة قيست من صورتها.
+   لتصحيح مكان حقل عدّل قيمه في FORM_CFG.
    ============================================================ */
 
-function head(){
-  const o = DB.org;
-  return `<div style="text-align:center;font-weight:bold;line-height:1.8;font-size:13px">
-    الجمهورية الجزائرية الديمقراطية الشعبية<br>ولاية ${v(o.wilaya)}<br>${v(o.directorate)}</div>`;
-}
-function clientName(){ const c = DB.client; return [c.first_name, c.last_name].filter(Boolean).join(' ') || '…………'; }
-function birthPlace(){ const c = DB.client; return `${fdate(c.birth_date)} بـ ${v(c.birth_commune)} ولاية ${v(c.birth_wilaya)}`; }
-function idCard(){ const c = DB.client; return `بطاقة التعريف رقم ${v(c.nid)} الصادرة في ${fdate(c.nid_date)} بـ ${v(c.nid_commune)} ولاية ${v(c.nid_wilaya)}`; }
+const FORM_CFG = {
+  /* ---------- طلب رخصة استغلال تجهيزات حساسة ---------- */
+  use: {
+    title: 'طلب رخصة استغلال', src: 'forms/use.jpg', W: 1623, H: 2296,
+    first: () => [
+      { x0: 300, y0: 600, x1: 1310, y1: 662, fs: 20, t: idLine() },
+      { x0: 330, y0: 670, x1: 1380, y1: 712, fs: 22, t: DB.client.address },
+      { x0: 330, y0: 728, x1: 1150, y1: 768, fs: 22, t: [DB.client.profession, DB.client.activity].filter(Boolean).join(' - ') }
+    ],
+    table: { top: 1014, bottom: 1860, rowH: 60, font: 20, cols: [
+      { x0: 1311, x1: 1568, f: e => e.des },
+      { x0: 1029, x1: 1311, f: e => e.model },
+      { x0: 904, x1: 1029, f: e => eqQty(e) },
+      { x0: 642, x1: 904, f: e => serialsText(e) },
+      { x0: 542, x1: 642, f: e => e.origin },
+      { x0: 219, x1: 542, f: e => e.usage },
+      { x0: 58, x1: 219, f: e => e.place }
+    ]},
+    last: () => signItems({ x0: 420, y0: 1895, x1: 630, y1: 1937 }, { x0: 70, y0: 1895, x1: 355, y1: 1937 })
+  },
+
+  /* ---------- طلب رخصة اقتناء تجهيزات حساسة من السوق الوطنية ---------- */
+  buy: {
+    title: 'طلب رخصة اقتناء', src: 'forms/buy.jpg', W: 1623, H: 2296,
+    first: () => [
+      { x0: 190, y0: 496, x1: 1330, y1: 540, fs: 18, t: `${clientName()} - بطاقة التعريف رقم ${DB.client.nid || '…'} الصادرة في ${fdate(DB.client.nid_date)} بـ ${DB.client.nid_commune || '…'} ولاية ${DB.client.nid_wilaya || '…'}، ابن ${DB.client.father || '…'} و${DB.client.mother || '…'}` },
+      { x0: 190, y0: 553, x1: 1390, y1: 592, fs: 20, t: birthPlace() },
+      { x0: 190, y0: 606, x1: 1390, y1: 645, fs: 20, t: DB.client.nationality },
+      { x0: 190, y0: 666, x1: 1420, y1: 706, fs: 20, t: DB.client.address },
+      { x0: 190, y0: 726, x1: 1420, y1: 766, fs: 20, t: DB.client.profession },
+      { x0: 190, y0: 786, x1: 1310, y1: 826, fs: 20, t: DB.client.activity },
+      { x0: 190, y0: 844, x1: 1300, y1: 884, fs: 20, t: DB.client.approval_ref }
+    ],
+    table: { top: 1107, bottom: 1722, rowH: 40, font: 19, cols: [
+      { x0: 1297, x1: 1547, f: e => e.des },
+      { x0: 999, x1: 1297, f: e => e.model },
+      { x0: 759, x1: 999, f: e => e.section },
+      { x0: 513, x1: 759, f: e => e.subsection },
+      { x0: 228, x1: 513, f: e => eqQty(e) }
+    ]},
+    last: () => signItems({ x0: 290, y0: 1905, x1: 570, y1: 1945 }, { x0: 60, y0: 1905, x1: 330, y1: 1945 })
+  },
+
+  /* ---------- استمارة معلومات خاصة بطالب رخصة اقتناء ---------- */
+  info: {
+    title: 'استمارة المعلومات', src: 'forms/info.jpg', W: 1623, H: 2296,
+    first: () => {
+      const c = DB.client, o = DB.org;
+      return [
+        { x0: 65, y0: 507, x1: 1185, y1: 557, fs: 22, t: clientName() },
+        { x0: 65, y0: 563, x1: 1185, y1: 614, fs: 19, t: `${clientName()} - بطاقة التعريف رقم ${c.nid || '…'}` },
+        { x0: 810, y0: 622, x1: 1310, y1: 672, fs: 20, t: fdate(c.birth_date) },
+        { x0: 65, y0: 622, x1: 740, y1: 672, fs: 20, t: `${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}` },
+        { x0: 520, y0: 680, x1: 1385, y1: 728, fs: 20, t: c.father },
+        { x0: 65, y0: 680, x1: 465, y1: 728, fs: 20, t: c.mother },
+        { x0: 65, y0: 736, x1: 1385, y1: 785, fs: 20, t: c.nationality },
+        { x0: 65, y0: 793, x1: 1345, y1: 842, fs: 20, t: c.address },
+        { x0: 320, y0: 985, x1: 1215, y1: 1030, fs: 22, t: c.nid },
+        { x0: 820, y0: 1035, x1: 1385, y1: 1075, fs: 20, t: `${c.nid_commune || ''} ولاية ${c.nid_wilaya || ''}` },
+        { x0: 60, y0: 1035, x1: 700, y1: 1075, fs: 20, t: fdate(c.nid_date) },
+        { x0: 760, y0: 1113, x1: 1345, y1: 1150, fs: 20, t: c.passport_no },
+        { x0: 60, y0: 1113, x1: 570, y1: 1150, fs: 20, t: c.passport_issuer },
+        { x0: 820, y0: 1163, x1: 1370, y1: 1200, fs: 20, t: fdate(c.passport_date) },
+        { x0: 60, y0: 1163, x1: 470, y1: 1200, fs: 20, t: fdate(c.passport_expiry) },
+        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: o.company },
+        { x0: 60, y0: 1318, x1: 1430, y1: 1358, fs: 22, t: o.company_address },
+        { x0: 1120, y0: 1420, x1: 1455, y1: 1460, fs: 19, t: c.phone },
+        { x0: 680, y0: 1420, x1: 1000, y1: 1460, fs: 19, t: c.fax },
+        { x0: 60, y0: 1420, x1: 430, y1: 1460, fs: 18, t: c.email },
+        { x0: 60, y0: 1478, x1: 1290, y1: 1600, fs: 22, t: c.shareholders }
+      ];
+    },
+    last: () => signItems({ x0: 290, y0: 1800, x1: 570, y1: 1842 }, { x0: 60, y0: 1800, x1: 220, y1: 1842 })
+  },
+
+  /* ---------- التعهد: الملحق الثامن ---------- */
+  pledge: {
+    title: 'التعهد', src: 'forms/pledge.jpg', W: 1623, H: 2296,
+    first: () => [
+      { x0: 170, y0: 712, x1: 1105, y1: 752, fs: 26, t: clientName() },
+      { x0: 130, y0: 822, x1: 950, y1: 862, fs: 22, t: DB.client.site_address }
+    ],
+    last: () => signItems({ x0: 420, y0: 1255, x1: 690, y1: 1295 }, { x0: 60, y0: 1255, x1: 355, y1: 1295 })
+  },
+
+  /* ---------- البطاقة التقنية للتجهيزات الحساسة ---------- */
+  card: {
+    title: 'البطاقة التقنية', src: 'forms/card_blank.jpg', W: 2184, H: 1688,
+    first: () => [
+      { x0: 120, y0: 398, x1: 1940, y1: 460, fs: 30, t: [DB.org.company, DB.org.company_address].filter(Boolean).join(' - ') }
+    ],
+    // حدود صفوف الجدول الفعلية كما في الصورة (17 صفا)
+    table: { rowsY: [628,673,718,764,809,854,899,944,989,1034,1080,1125,1170,1215,1260,1306,1351,1396], font: 22, cols: [
+      { x0: 1975, x1: 2110, f: (e, i) => String(i + 1).padStart(2, '0') },
+      { x0: 1641, x1: 1975, f: e => e.des },
+      { x0: 1250, x1: 1641, f: e => e.model },
+      { x0: 1113, x1: 1250, f: e => String(eqQty(e)).padStart(2, '0') },
+      { x0: 410, x1: 1113, f: e => serialsText(e) },
+      { x0: 98, x1: 410, f: e => e.origin }
+    ]},
+    last: () => [
+      { x0: 470, y0: 1405, x1: 1000, y1: 1450, fs: 24, t: DB.org.manager || '' },
+      { x0: 1500, y0: 1405, x1: 1950, y1: 1450, fs: 22, t: `التاريخ: ${fdate(DB.client.sign_date)}` }
+    ]
+  }
+};
+
+/* ---------- أدوات مساعدة ---------- */
+function clientName(){ const c = DB.client; return [c.first_name, c.last_name].filter(Boolean).join(' ') || ''; }
+function birthPlace(){ const c = DB.client; return `${fdate(c.birth_date)} بـ ${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}`; }
 function idLine(){
   const c = DB.client;
-  return `${v(clientName())} المولود(ة) في ${birthPlace()}، الجنسية ${v(c.nationality)}، ${idCard()}، ابن(ة) ${v(c.father)} و${v(c.mother)}`;
+  return `${clientName()} مولود(ة) في ${birthPlace()}، الجنسية ${c.nationality || ''}، بطاقة التعريف رقم ${c.nid || ''} الصادرة في ${fdate(c.nid_date)} بـ ${c.nid_commune || ''} ولاية ${c.nid_wilaya || ''}، ابن(ة) ${c.father || ''} و${c.mother || ''}`;
 }
-function signLine(label){
+function serialsText(e){ return (e.serials || '').split('\n').map(s => s.trim()).filter(Boolean).join('، '); }
+function signItems(place, date){
   const c = DB.client;
-  return `<div class="sig">حرر بـ: <span class="ln">${v(c.sign_place)}</span> &nbsp;&nbsp; في: <span class="ln">${fdate(c.sign_date)}</span></div>` +
-    `<div class="sig" style="text-align:left;padding-left:40px">(${label})</div>`;
-}
-function serialsHTML(e){ return esc(e.serials || '').replace(/\n/g, '<br>') || '&nbsp;'; }
-/* صفوف فارغة إضافية لتمديد الجداول حسب الحاجة (من صفحة الاستمارات) */
-function extraRows(cols){
-  const n = Math.max(0, Math.min(30, parseInt(DB.extraRows) || 0));
-  return Array(n).fill(`<tr>${'<td>&nbsp;</td>'.repeat(cols)}</tr>`).join('');
-}
-function emptyRow(cols){ return `<tr><td colspan="${cols}">&nbsp;</td></tr>`; }
-
-/* ---------- 1) طلب رخصة استغلال تجهيزات حساسة ---------- */
-function formUse(){
-  const c = DB.client;
-  const rows = DB.equip.map(e =>
-    `<tr><td>${v(e.des)}</td><td>${v(e.model)}</td><td>${eqQty(e)}</td><td>${serialsHTML(e)}</td>` +
-    `<td>${v(e.origin)}</td><td>${v(e.usage)}</td><td>${v(e.place)}</td></tr>`).join('');
-  return `<div class="doc">${head()}
-    <div class="t">طلب رخصة<br>استغلال تجهيزات حساسة</div>
-    <div><span class="lbl">هوية الطالب<sup>(1)</sup>:</span> ${idLine()}</div>
-    <div><span class="lbl">العنوان<sup>(2)</sup>:</span> ${v(c.address)}</div>
-    <div><span class="lbl">المهنة أو النشاطات الممارسة:</span> ${v(c.profession)}${c.activity ? ' - ' + esc(c.activity) : ''}</div>
-    <div>أطلب رخصة استغلال التجهيزات الحساسة المبينة أدناه:</div>
-    <table><thead><tr>
-      <th>تعيين التجهيزات</th><th>طبيعة التجهيزات (النوع والعلامة والنموذج)</th><th>الكمية</th>
-      <th>الرقم التسلسلي أو رقم التسجيل<sup>(3)</sup></th><th>البلد المنشأ</th><th>استعمال التجهيزات شخصي أو مهني</th><th>مكان الاستعمال</th>
-    </tr></thead>
-    <tbody>${(rows + extraRows(7)) || emptyRow(7)}</tbody></table>
-    ${signLine('إمضاء طالب الرخصة')}
-    <div class="fn">1 - اذكر أسماء وألقاب أو الغرض الاجتماعي لطالب الرخصة.<br>
-    2 - حدد العنوان الشخصي أو عنوان المقر الاجتماعي لطالب الرخصة.<br>
-    3 - حدد الرقم التسلسلي لما الطلب يتعلق بالتجهيزات الحساسة المصنفة في القسم الفرعي 1 من القسم "ب" و القسم الفرعي 1 من القسم "ج".</div>
-  </div>`;
+  const out = [];
+  if(place) out.push({ ...place, fs: 22, t: c.sign_place || '' });
+  if(date) out.push({ ...date, fs: 22, t: fdate(c.sign_date) });
+  return out;
 }
 
-/* ---------- 2) طلب رخصة اقتناء تجهيزات حساسة من السوق الوطنية ---------- */
-function formBuy(){
-  const c = DB.client;
-  const rows = DB.equip.map(e =>
-    `<tr><td>${v(e.des)}</td><td>${v(e.model)}</td><td>${v(e.section)}</td><td>${v(e.subsection)}</td><td>${eqQty(e)}</td></tr>`).join('');
-  return `<div class="doc">${head()}
-    <div class="t">طلب رخصة إقتناء تجهيزات حساسة<br>من السوق الوطنية</div>
-    <div><span class="lbl">هوية الطلب<sup>(01)</sup>:</span> ${v(clientName())} ، بطاقة التعريف رقم ${v(c.nid)} الصادرة في ${fdate(c.nid_date)} بـ ${v(c.nid_commune)} ولاية ${v(c.nid_wilaya)}، ابن(ة) ${v(c.father)} و${v(c.mother)}</div>
-    <div><span class="lbl">المولود في:</span> ${birthPlace()}</div>
-    <div><span class="lbl">الجنسية:</span> ${v(c.nationality)}</div>
-    <div><span class="lbl">العنوان<sup>(02)</sup>:</span> ${v(c.address)}</div>
-    <div><span class="lbl">المهنة<sup>(03)</sup>:</span> ${v(c.profession)}</div>
-    <div><span class="lbl">نوع النشاطات<sup>(04)</sup>:</span> ${v(c.activity)}</div>
-    <div><span class="lbl">مرجع الإعتماد<sup>(05)</sup>:</span> ${v(c.approval_ref)}</div>
-    <div>أطلب رخصة إقتناء وتعيين التجهيزات الحساسة المبينة أدناه:</div>
-    <table><thead><tr>
-      <th>تعيين التجهيزات</th><th>طبيعة التجهيزات (النوع والعلامة والنموذج)</th><th>القسم</th><th>القسم الفرعي</th><th>الكمية</th>
-    </tr></thead>
-    <tbody>${(rows + extraRows(5)) || emptyRow(5)}</tbody></table>
-    ${signLine('إمضاء طالب الرخصة')}
-    <div class="fn">01 - اذكر أسماء وألقاب أو الغرض الاجتماعي لطالب الرخصة.<br>
-    02 - حدد العنوان الشخصي أو عنوان المقر الاجتماعي لطالب الرخصة.<br>
-    03 - عندما يقدم الطلب من شخص طبيعي أو معنوي غير متعامل.<br>
-    04 - 05 عندما يقدم الطلب من متعامل معتمد.</div>
-  </div>`;
+/* ---------- بناء الصفحات ---------- */
+function ovPage(cfg, items, pageNo, pages){
+  const cells = items.map(it => {
+    const css = `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
+      `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;` +
+      `font-size:${(it.fs / cfg.W * 100).toFixed(3)}cqw;` + (it.cell ? '' : '');
+    return `<div class="tx${it.cell ? ' cell' : ''}" style="${css}">${esc(it.t)}</div>`;
+  }).join('');
+  return `<div class="ov" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
 
-/* ---------- 3) استمارة معلومات خاصة بطالب رخصة اقتناء تجهيزات حساسة ---------- */
-function formInfo(){
-  const c = DB.client, o = DB.org;
-  const row = (label, value) => `<tr><td class="k">${label}</td><td>${value}</td></tr>`;
-  return `<div class="doc">
-    <div style="text-align:center;font-weight:bold;line-height:1.9">الجمهورية الجزائرية الديمقراطية الشعبية<br>وزارة الداخلية والجماعات المحلية والتهيئة العمرانية</div>
-    <div class="t">استمارة معلومات<br><span style="font-size:14px">خاصة بطالب رخصة اقتناء تجهيزات حساسة</span></div>
-    <table class="kv">
-      ${row('الممضي أسفله:', v(clientName()))}
-      ${row('هوية صاحب الطلب<sup>(1)</sup>:', `${v(clientName())} - بطاقة التعريف رقم ${v(c.nid)}`)}
-      ${row('المولود(ة) بتاريخ:', `${fdate(c.birth_date)} &nbsp; بـ: ${v(c.birth_commune)} ولاية ${v(c.birth_wilaya)}`)}
-      ${row('ابن(ة):', `${v(c.father)} &nbsp; و: ${v(c.mother)}`)}
-      ${row('الجنسية:', v(c.nationality))}
-      ${row('العنوان<sup>(2)</sup>:', v(c.address))}
-      ${row('بطاقة التعريف الوطنية رقم:', `${v(c.nid)} &nbsp; الصادرة عن: ${v(c.nid_commune)} ولاية ${v(c.nid_wilaya)} &nbsp; بتاريخ: ${fdate(c.nid_date)}`)}
-      ${row('جواز السفر رقم:', `${v(c.passport_no)} &nbsp; الصادر عن: ${v(c.passport_issuer)} &nbsp; تاريخ الإصدار: ${fdate(c.passport_date)} &nbsp; تاريخ انتهاء مدة الصلاحية: ${fdate(c.passport_expiry)}`)}
-      ${row('بصفتي مسير للشركة:', v(o.company))}
-      ${row('الكائنة بـ:', v(o.company_address))}
-      ${row('الهاتف:', `${v(c.phone)} &nbsp; الفاكس: ${v(c.fax)} &nbsp; البريد الإلكتروني: ${v(c.email)}`)}
-      ${row('اسم ولقب المساهمين:', v(c.shareholders).replace(/\n/g, '<br>'))}
-    </table>
-    <div style="margin-top:14px">أطلب رخصة اقتناء تجهيزات حساسة.</div>
-    <div>يتعهد الممضي بشرفه أن المعلومات المذكورة في الاستمارة صحيحة.</div>
-    ${signLine('الختم والإمضاء')}
-    <div class="fn">(1) أذكر أسماء وألقاب أو الغرض الاجتماعي لطالب الرخصة.<br>(2) حدد العنوان الشخصي أو عنوان المقر الاجتماعي لطالب الرخصة.</div>
-  </div>`;
+function buildPages(key){
+  const cfg = FORM_CFG[key];
+  const rows = DB.equip;
+  const T = cfg.table;
+  if(!T) return ovPage(cfg, [...cfg.first(), ...cfg.last()], 1, 1);
+  // موضع كل صف: إما قائمة صفوف محددة، أو صفوف متساوية الارتفاع
+  const slots = T.rowsY
+    ? T.rowsY.slice(0, -1).map((y, i) => [y, T.rowsY[i + 1]])
+    : Array.from({ length: Math.floor((T.bottom - T.top) / T.rowH) }, (_, i) => [T.top + i * T.rowH, T.top + (i + 1) * T.rowH]);
+  const perPage = slots.length;
+  const chunks = [];
+  for(let i = 0; i < Math.max(rows.length, 1); i += perPage) chunks.push(rows.slice(i, i + perPage));
+  return chunks.map((chunk, pi) => {
+    let items = pi === 0 ? cfg.first() : [];
+    chunk.forEach((e, i) => {
+      const [y0, y1] = slots[i];
+      T.cols.forEach(col => items.push({ x0: col.x0, x1: col.x1, y0, y1, fs: T.font, cell: true, t: String(col.f(e, pi * perPage + i) ?? '') }));
+    });
+    if(pi === chunks.length - 1) items = items.concat(cfg.last());
+    return ovPage(cfg, items.map(it => ({ ...it, fs: it.fs })), pi + 1, chunks.length);
+  }).join('');
 }
 
-/* ---------- 4) التعهد: الملحق الثامن ---------- */
-function formPledge(){
-  const c = DB.client;
-  return `<div class="doc">
-    <div style="text-align:center;font-weight:bold;line-height:2">الملحق الثامن<br>الجمهورية الجزائرية الديمقراطية الشعبية<br>وزارة الداخلية و الجماعات المحلية و التهيئة العمرانية</div>
-    <div class="t" style="border:none;font-size:15px">تعهد بعدم ربط نظام المراقبة عن طريق الفيديو بشبكة الانترنيت</div>
-    <div style="margin-top:20px"><span class="lbl">أنا الممضي أسفله السيد(ة) <sup>(1)</sup>:</span> ${v(clientName())}</div>
-    <div><span class="lbl">عنوان مكان استغلال نظام كاميرات المراقبة <sup>(2)</sup>:</span> ${v(c.site_address)}</div>
-    <div style="margin:30px 0;font-size:16px;font-weight:bold;text-align:center">أتعهد بأنني لن أربط نظام كاميرات المراقبة عن طريق الفيديو بشبكة الانترنيت</div>
-    ${signLine('الختم والإمضاء')}
-    <div class="fn">1 - ذكر الاسم و اللقب أو عنوان الشركة<br>2 - تعيين عنوان سكن استغلال نظام كاميرات المراقبة</div>
-  </div>`;
-}
-
-/* ---------- 5) البطاقة التقنية للتجهيزات الحساسة ---------- */
-function formCard(){
-  const rows = DB.equip.map((e, i) =>
-    `<tr><td>${i + 1}</td><td>${v(e.des)}</td><td>${v(e.model)}</td><td>${eqQty(e)}</td>` +
-    `<td style="text-align:right">${serialsHTML(e)}</td><td>${v(e.origin)}</td></tr>`).join('');
-  return `<div class="doc">
-    <div class="t" style="border:none;font-size:15px">إستيراد، تصدير، صنع، بيع، تركيب، صيانة وتصليح التجهيزات الحساسة</div>
-    <div style="text-align:center">إعتماد رقم: ${v(DB.org.accred)}</div>
-    <div style="margin:10px 0"><span class="lbl">المستفيد:</span> ${v(DB.org.company)}${DB.org.company_address ? ' - ' + esc(DB.org.company_address) : ''}</div>
-    <div class="t" style="border:none">بطاقة تقنية وصفية للتجهيزات الحساسة</div>
-    <table><thead><tr><th>الرقم</th><th>تعيين التجهيزات</th><th>النوع والعلامة والنموذج</th><th>الكمية</th><th>الرقم التسلسلي أو رقم التسجيل</th><th>منشأ التجهيزات</th></tr></thead>
-    <tbody>${(rows + extraRows(6)) || emptyRow(6)}</tbody></table>
-    <div class="sig">المسير: <span class="ln">${v(DB.org.manager)}</span> &nbsp;&nbsp; حرر في: <span class="ln">${fdate(DB.client.sign_date)}</span></div>
-  </div>`;
-}
-
-const FORMS = { use: formUse, buy: formBuy, info: formInfo, pledge: formPledge, card: formCard };
+const FORMS = Object.fromEntries(Object.keys(FORM_CFG).map(k => [k, () => buildPages(k)]));
 const ALL_FORMS = ['buy', 'info', 'use', 'pledge', 'card'];
 let lastPreview = null;
 
@@ -148,7 +173,7 @@ function showPreview(keys){
   pr.style.maxWidth = '210mm';
   pr.style.margin = '20px auto';
   pr.style.boxShadow = '0 0 8px rgba(0,0,0,.2)';
-  pr.style.padding = '10mm';
+  pr.style.padding = '0';
   pr.style.background = '#fff';
   lastPreview = keys;
   pr.scrollIntoView({ behavior: 'smooth' });
