@@ -115,6 +115,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 <header>
   <h1>نظام ملفات تراخيص كاميرات المراقبة</h1>
   <nav id="nav"></nav>
+<div id="active-bar" class="note" style="padding:6px 10px"></div>
 </header>
 
 <main>
@@ -238,6 +239,29 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
     </fieldset>
   </section>
 
+  <!-- سجل الزبائن -->
+  <section class="pg" id="p-registry">
+    <fieldset>
+      <legend>سجل الزبائن</legend>
+      <div class="bar">
+        <button id="reg-new">زبون جديد (سجل منفصل)</button>
+        <input id="reg-q" placeholder="بحث بالاسم أو رقم البطاقة أو المكان" style="max-width:360px">
+      </div>
+      <div style="overflow-x:auto"><table class="eq" id="reg-table"></table></div>
+      <p class="note">كل زبون له سجل منفصل: بياناته ومعداته ومخططاته وفاتورته ووثائقه. اضغط "فتح" للعودة إلى سجل أي زبون.</p>
+    </fieldset>
+  </section>
+
+  <!-- الأسعار -->
+  <section class="pg" id="p-catalog">
+    <fieldset>
+      <legend>قائمة الأصناف والأسعار</legend>
+      <div class="bar"><button id="cat-add">إضافة صنف</button></div>
+      <div style="overflow-x:auto"><table class="eq" id="cat-table"></table></div>
+      <p class="note">تُضاف الأصناف والأسعار مرة واحدة، ثم تختار منها عند إنشاء فاتورة كل زبون. تغيير السعر هنا يسري على الفواتير الجديدة فقط، والفواتير السابقة تحتفظ بأسعارها.</p>
+    </fieldset>
+  </section>
+
   <!-- الاستمارات -->
   <section class="pg" id="p-forms">
     <fieldset>
@@ -264,6 +288,11 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
       <legend>الفاتورة الشكلية</legend>
       <div class="grid" id="pf-fields"></div>
       <h3 style="margin:14px 0 6px">الأصناف</h3>
+      <div class="bar">
+        <select id="pf-catalog" style="max-width:520px"></select>
+        <input type="number" id="pf-catalog-qty" value="1" min="1" style="width:90px">
+        <button id="pf-catalog-add">إضافة من قائمة الأسعار</button>
+      </div>
       <div style="overflow-x:auto"><table class="eq" id="pf-table"></table></div>
       <div class="bar"><button id="pf-add" class="sec">إضافة صنف</button></div>
       <p class="note">المجاميع والمبلغ بالحروف تُحسب تلقائيا. عند إعداد فاتورة زبون جديد غيّر الاسم والتاريخ والأصناف فقط.</p>
@@ -280,7 +309,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
         <button class="sec" id="btn-import">استيراد نسخة احتياطية</button>
         <input type="file" id="file-import" accept="application/json" hidden>
       </div>
-      <div class="bar"><button class="warn" id="btn-new">ملف زبون جديد (يمسح الحالي)</button></div>
+      <div class="bar"><button id="btn-new">زبون جديد (سجل منفصل)</button></div>
       <p class="note">البيانات والصور محفوظة في هذا المتصفح. استخدم النسخ الاحتياطي قبل مسح المتصفح أو تغيير الجهاز.</p>
     </fieldset>
   </section>
@@ -294,6 +323,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 <script src="js/forms.js"></script>
 <script src="js/ocr.js"></script>
 <script src="js/plan.js"></script>
+<script src="js/clients.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم
@@ -419,6 +449,7 @@ function defaults(){
           nif:'197370100917128000 00', nis:'1 997 3701 00917 16' },
     client:{nationality:'جزائرية'},
     plans:[{id:'f0', name:'الطابق الأرضي', bg:null, items:[]}],
+    records:{}, active:null, catalog:[],
     proforma:{date:'', buyer:'', objet:'Vente et Installation le système de caméras de surveillance', tva:0, items:[]},
     equip:[]
   };
@@ -436,7 +467,12 @@ function load(){
   try{ return mergeDB(JSON.parse(localStorage.getItem(KEY)||'{}')); }
   catch{ return defaults(); }
 }
-function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
+function save(){
+  if(DB.active && DB.records && DB.records[DB.active]){
+    Object.assign(DB.records[DB.active], { client: DB.client, equip: DB.equip, plans: DB.plans, proforma: DB.proforma, updated: new Date().toISOString() });
+  }
+  localStorage.setItem(KEY, JSON.stringify(DB));
+}
 
 function getPath(p){ return p.split('.').reduce((o,k)=>o==null?undefined:o[k], DB); }
 function setPath(p,val){
@@ -487,6 +523,7 @@ function renderProforma(){
     <td><input type="number" min="0" data-bind="proforma.items.${i}.qty" style="width:80px"></td>
     <td><input type="number" min="0" step="0.01" data-bind="proforma.items.${i}.pu" style="width:120px"></td>
     <td><button class="sec" data-del-item="${i}">حذف</button></td></tr>`).join('');
+  renderCatalogSelect();
   document.getElementById('pf-table').innerHTML =
     `<thead><tr><th>N°</th><th>Désignation</th><th>Quantité</th><th>P.U (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
   document.querySelectorAll('[data-del-item]').forEach(b=>b.addEventListener('click',()=>{
@@ -558,7 +595,7 @@ const idbClear = () => tx('readwrite', s=>s.clear());
 const idbAll = () => tx('readonly', s=>s.getAll());
 
 async function refreshArchive(){
-  ARCH = await idbAll();
+  ARCH = (await idbAll()).filter(f => f.clientId === DB.active);
   ARCH.sort((a,b)=>a.created.localeCompare(b.created));
   const kindLabel = Object.fromEntries(DOC_KINDS);
   document.getElementById('archive').innerHTML = ARCH.map(f=>
@@ -652,7 +689,7 @@ document.getElementById('files').addEventListener('change', e=>{
 });
 document.getElementById('save-doc').addEventListener('click', async ()=>{
   if(!ed.base) return;
-  await idbPut({ id: uid(), kind: document.getElementById('kind').value, name: queue[0]?.name||'', created: new Date().toISOString(), dataUrl: exportEdited() });
+  await idbPut({ id: uid(), clientId: DB.active, kind: document.getElementById('kind').value, name: queue[0]?.name||'', created: new Date().toISOString(), dataUrl: exportEdited() });
   queue.shift();
   flash('تم حفظ الوثيقة في الأرشيف');
   ed.base = null;
@@ -695,11 +732,14 @@ document.getElementById('btn-bulk').addEventListener('click', ()=>{
   flash(`تمت إضافة ${n} كاميرا`);
 });
 
-const PAGES = [['org','الإعدادات'],['client','الزبون'],['docs','الوثائق'],['equip','المعدات'],['plan','المخطط'],['forms','الاستمارات'],['proforma','الفاتورة'],['backup','نسخ احتياطي']];
+const PAGES = [['org','الإعدادات'],['registry','الزبائن'],['client','بيانات الزبون'],['docs','الوثائق'],['equip','المعدات'],['plan','المخطط'],['forms','الاستمارات'],['proforma','الفاتورة'],['catalog','الأسعار'],['backup','نسخ احتياطي']];
 function show(id){
   PAGES.forEach(([k])=>document.getElementById('p-'+k).classList.toggle('on', k===id));
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id));
   if(id==='docs') refreshArchive();
+  if(id==='registry') renderRegistry();
+  if(id==='catalog') renderCatalog();
+  if(id==='proforma') renderProforma();
 }
 document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}">${l}</button>`).join('');
 document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page) show(e.target.dataset.page); });
@@ -722,31 +762,36 @@ document.getElementById('file-import').addEventListener('change', async e=>{
   const f = e.target.files[0]; if(!f) return;
   try{
     const data = JSON.parse(await f.text());
-    DB = mergeDB(data.db || {}); save();
+    DB = mergeDB(data.db || {});
+    ensureRecords(); save();
     await idbClear();
     for(const d of (data.docs||[])) await idbPut(d);
-    renderStatic(); bindAll(); renderEquip(); await refreshArchive();
+    await migrateDocs();
+    await openClient(DB.active);
+    renderCatalog();
     flash('تم استيراد النسخة الاحتياطية');
   }catch{ flash('ملف غير صالح'); }
   e.target.value = '';
 });
-document.getElementById('btn-new').addEventListener('click', async ()=>{
-  if(!confirm('سيتم مسح بيانات الزبون الحالي والمعدات والوثائق المحفوظة. هل أنت متأكد؟')) return;
-  DB.client = {}; DB.equip = []; save();
-  await idbClear();
-  renderStatic(); bindAll(); renderEquip(); await refreshArchive();
-  flash('تم فتح ملف زبون جديد');
+document.getElementById('btn-new').addEventListener('click', createClient);
+document.getElementById('reg-new').addEventListener('click', createClient);
+document.getElementById('reg-q').addEventListener('input', renderRegistry);
+document.getElementById('cat-add').addEventListener('click', () => {
+  DB.catalog.push({ id: uid(), name: '', model: '', price: 0 }); save(); renderCatalog(); renderCatalogSelect();
 });
+document.getElementById('pf-catalog-add').addEventListener('click', addFromCatalog);
 
 /* ============================================================
    البداية
    ============================================================ */
-renderStatic();
-bindAll();
-renderEquip();
 initPlan();
-show('org');
-refreshArchive();
+ensureRecords(); save();
+(async () => {
+  await migrateDocs();
+  await openClient(DB.active);
+  renderCatalog();
+  show('org');
+})();
 </script>
 </body>
 </html>
