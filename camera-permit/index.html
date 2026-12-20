@@ -63,6 +63,8 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 #print td,#print th{border:1px solid #000;padding:4px 5px;text-align:center;vertical-align:middle;font-size:12px;line-height:1.5}
 #print .fn{font-size:11px;margin-top:14px;border-top:1px solid #000;padding-top:6px;line-height:1.5}
 #print .sig{margin-top:26px}
+#print table.kv td{text-align:right;font-size:12.5px;line-height:1.8}
+#print table.kv td.k{width:34%;font-weight:bold;background:#f5f5f5}
 </style>
 </head>
 <body>
@@ -87,6 +89,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
   <section class="pg" id="p-client">
     <fieldset><legend>هوية الزبون</legend><div class="grid" id="cl-id"></div></fieldset>
     <fieldset><legend>العنوان والنشاط</legend><div class="grid" id="cl-act"></div></fieldset>
+    <fieldset><legend>جواز السفر والاتصال والمساهمون</legend><div class="grid" id="cl-extra"></div></fieldset>
     <fieldset><legend>موقع التركيب</legend><div class="grid" id="cl-site"></div></fieldset>
     <fieldset><legend>التواريخ والإمضاء</legend><div class="grid" id="cl-date"></div></fieldset>
   </section>
@@ -143,12 +146,15 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
     <fieldset>
       <legend>الاستمارات</legend>
       <div class="bar">
-        <button data-form="use">طلب رخصة استغلال</button>
         <button data-form="buy">طلب رخصة اقتناء</button>
+        <button data-form="info">استمارة المعلومات</button>
+        <button data-form="use">طلب رخصة استغلال</button>
         <button data-form="pledge">التعهد (الملحق الثامن)</button>
         <button data-form="card">البطاقة التقنية</button>
         <button class="sec" data-form="all">الملف كاملا</button>
       </div>
+      <div class="bar"><label>صفوف فارغة إضافية في كل جدول:
+        <input type="number" min="0" max="30" data-bind="extraRows" style="width:90px"></label></div>
       <p class="note">اضغط على الاستمارة لعرض معاينتها أسفل الصفحة، ثم اطبعها أو احفظها PDF من نافذة الطباعة.</p>
       <div class="bar"><button id="btn-print-preview" class="sec">طباعة المعاينة الحالية</button></div>
     </fieldset>
@@ -173,6 +179,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 <div id="print"></div>
 
 <script src="data/geo.js"></script>
+<script src="js/forms.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم
@@ -240,6 +247,15 @@ const CLIENT_GROUPS = {
     {p:'client.site_address', l:'عنوان مكان استغلال نظام الكاميرات', t:'textarea', full:true},
     {p:'client.coords', l:'الإحداثيات (خط العرض، خط الطول)'},
     {p:'client.map_link', l:'رابط الموقع (Google Maps / Earth)'}
+  ],
+  'cl-extra': [
+    {p:'client.passport_no', l:'رقم جواز السفر'},
+    {p:'client.passport_issuer', l:'الصادر عن (الجواز)'},
+    {p:'client.passport_date', l:'تاريخ إصدار الجواز', t:'date'},
+    {p:'client.passport_expiry', l:'تاريخ انتهاء صلاحية الجواز', t:'date'},
+    {p:'client.fax', l:'الفاكس'},
+    {p:'client.email', l:'البريد الإلكتروني', t:'email'},
+    {p:'client.shareholders', l:'اسم ولقب المساهمين (إن وجدوا)', t:'textarea', full:true}
   ],
   'cl-date': [
     {p:'client.request_date', l:'تاريخ الطلب', t:'date'},
@@ -347,110 +363,6 @@ function renderEquip(){
   t.querySelectorAll('[data-bind]').forEach(el=>{ const val=getPath(el.dataset.bind); if(val!==undefined) el.value=val; });
 }
 function addEquip(e){ DB.equip.push(Object.assign({des:'كاميرا مراقبة',model:'',section:'',subsection:'',origin:'P.R.C',usage:'مهني',place:'',serials:''}, e)); save(); renderEquip(); }
-
-/* ============================================================
-   الاستمارات (قوالب الطباعة)
-   ============================================================ */
-function head(){
-  const o = DB.org;
-  return `<div class="hd"><div>الجمهورية الجزائرية الديمقراطية الشعبية<br>ولاية ${v(o.wilaya)}<br>${v(o.directorate)}</div></div>`;
-}
-function clientName(){ const c=DB.client; return [c.first_name,c.last_name].filter(Boolean).join(' ') || '…………'; }
-function idLine(){
-  const c = DB.client;
-  return `${v(clientName())} المولود في ${fdate(c.birth_date)} بـ ${v(c.birth_commune)} ولاية ${v(c.birth_wilaya)}، ` +
-    `الجنسية ${v(c.nationality)}، بطاقة التعريف رقم ${v(c.nid)} الصادرة في ${fdate(c.nid_date)} بـ ${v(c.nid_commune)} ولاية ${v(c.nid_wilaya)}، ` +
-    `ابن ${v(c.father)} و${v(c.mother)}`;
-}
-function signLine(label){
-  const c = DB.client;
-  return `<div class="sig">حرر بـ: <span class="ln">${v(c.sign_place)}</span> في: <span class="ln">${fdate(c.sign_date)}</span></div>` +
-    `<div class="sig" style="text-align:left;padding-left:40px">(${label})</div>`;
-}
-
-function formUse(){
-  const c = DB.client;
-  const rows = DB.equip.map((e,i)=>`<tr><td>${i+1}</td><td>${v(e.des)}</td><td>${v(e.model)}</td><td>${eqQty(e)}</td>` +
-    `<td>${esc(e.serials||'').replace(/\n/g,'<br>')||'…'}</td><td>${v(e.origin)}</td><td>${v(e.usage)}</td><td>${v(e.place)}</td></tr>`).join('');
-  return `<div class="doc">${head()}
-    <div class="t">طلب رخصة استغلال تجهيزات حساسة</div>
-    <div><span class="lbl">هوية الطالب<sup>(1)</sup>:</span> ${idLine()}</div>
-    <div><span class="lbl">العنوان<sup>(2)</sup>:</span> ${v(c.address)}</div>
-    <div><span class="lbl">المهنة أو النشاطات الممارسة:</span> ${v(c.profession)} ${c.activity?'- '+esc(c.activity):''}</div>
-    <div>أطلب رخصة استغلال التجهيزات الحساسة المبينة أدناه:</div>
-    <table><thead><tr><th>الرقم</th><th>تعيين التجهيزات</th><th>النوع والعلامة والنموذج</th><th>الكمية</th><th>الرقم التسلسلي أو رقم التسجيل<sup>(3)</sup></th><th>البلد المنشأ</th><th>شخصي أو مهني</th><th>مكان الاستعمال</th></tr></thead>
-    <tbody>${rows || '<tr><td colspan="8">&nbsp;</td></tr>'}</tbody></table>
-    ${signLine('إمضاء طالب الرخصة')}
-    <div class="fn">1 - اذكر أسماء وألقاب أو الغرض الاجتماعي لطالب الرخصة.<br>2 - حدد العنوان الشخصي أو عنوان المقر الاجتماعي لطالب الرخصة.<br>3 - حدد الرقم التسلسلي لما الطلب يتعلق بالتجهيزات الحساسة المصنفة في القسم الفرعي 1 من القسم "ب" و القسم الفرعي 1 من القسم "ج".</div>
-  </div>`;
-}
-
-function formBuy(){
-  const c = DB.client;
-  const rows = DB.equip.map((e,i)=>`<tr><td>${i+1}</td><td>${v(e.des)}</td><td>${v(e.model)}</td><td>${v(e.section)}</td><td>${v(e.subsection)}</td><td>${eqQty(e)}</td></tr>`).join('');
-  return `<div class="doc">${head()}
-    <div class="t">طلب رخصة إقتناء تجهيزات حساسة من السوق الوطنية</div>
-    <div><span class="lbl">هوية الطلب:</span> ${idLine()}</div>
-    <div><span class="lbl">العنوان:</span> ${v(c.address)}</div>
-    <div><span class="lbl">المهنة:</span> ${v(c.profession)}</div>
-    <div><span class="lbl">نوع النشاطات:</span> ${v(c.activity)}</div>
-    <div><span class="lbl">مرجع الإعتماد:</span> ${v(c.approval_ref)}</div>
-    <div>أطلب رخصة إقتناء وتعيين التجهيزات الحساسة المبينة أدناه:</div>
-    <table><thead><tr><th>الرقم</th><th>تعيين التجهيزات</th><th>طبيعة التجهيزات (النوع والعلامة والنموذج)</th><th>القسم</th><th>القسم الفرعي</th><th>الكمية</th></tr></thead>
-    <tbody>${rows || '<tr><td colspan="6">&nbsp;</td></tr>'}</tbody></table>
-    ${signLine('إمضاء طالب الرخصة')}
-    <div class="fn">01 - اذكر أسماء و ألقاب أو الغرض الاجتماعي لطالب الرخصة.<br>02 - حدد العنوان الشخصي أو عنوان المقر الاجتماعي لطالب الرخصة.<br>03 - عندما يقدم الطلب من شخص طبيعي أو معنوي غير متعامل.<br>04 - 05 عندما يقدم الطلب من متعامل معتمد.</div>
-  </div>`;
-}
-
-function formPledge(){
-  const c = DB.client;
-  return `<div class="doc">
-    <div style="text-align:center;font-weight:bold;line-height:2">الملحق الثامن<br>الجمهورية الجزائرية الديمقراطية الشعبية<br>وزارة الداخلية و الجماعات المحلية و التهيئة العمرانية</div>
-    <div class="t" style="border:none;font-size:15px">تعهد بعدم ربط نظام المراقبة عن طريق الفيديو بشبكة الانترنيت</div>
-    <div style="margin-top:20px"><span class="lbl">أنا الممضي أسفله السيد(ة) <sup>(1)</sup>:</span> ${v(clientName())}</div>
-    <div><span class="lbl">عنوان مكان استغلال نظام كاميرات المراقبة <sup>(2)</sup>:</span> ${v(c.site_address)}</div>
-    <div style="margin:30px 0;font-size:16px;font-weight:bold;text-align:center">أتعهد بأنني لن أربط نظام كاميرات المراقبة عن طريق الفيديو بشبكة الانترنيت</div>
-    ${signLine('الختم والإمضاء')}
-    <div class="fn">1 - ذكر الاسم و اللقب أو عنوان الشركة<br>2 - تعيين عنوان سكن استغلال نظام كاميرات المراقبة</div>
-  </div>`;
-}
-
-function formCard(){
-  const rows = DB.equip.map((e,i)=>`<tr><td>${i+1}</td><td>${v(e.des)}</td><td>${v(e.model)}</td><td>${eqQty(e)}</td>` +
-    `<td style="text-align:right">${esc(e.serials||'').replace(/\n/g,'<br>')||'&nbsp;'}</td><td>${v(e.origin)}</td></tr>`).join('');
-  return `<div class="doc">
-    <div class="t" style="border:none;font-size:15px">إستيراد، تصدير، صنع، بيع، تركيب، صيانة وتصليح التجهيزات الحساسة</div>
-    <div style="text-align:center">إعتماد رقم: ${v(DB.org.accred)}</div>
-    <div style="margin:10px 0"><span class="lbl">المستفيد:</span> ${v(DB.org.company)} ${DB.org.company_address?'- '+esc(DB.org.company_address):''}</div>
-    <div class="t" style="border:none">بطاقة تقنية وصفية للتجهيزات الحساسة</div>
-    <table><thead><tr><th>الرقم</th><th>تعيين التجهيزات</th><th>النوع والعلامة والنموذج</th><th>الكمية</th><th>الرقم التسلسلي أو رقم التسجيل</th><th>منشأ التجهيزات</th></tr></thead>
-    <tbody>${rows || '<tr><td colspan="6">&nbsp;</td></tr>'}</tbody></table>
-    <div class="sig">المسير: <span class="ln">${v(DB.org.manager)}</span> &nbsp;&nbsp; حرر في: <span class="ln">${fdate(DB.client.sign_date)}</span></div>
-  </div>`;
-}
-
-const FORMS = { use:formUse, buy:formBuy, pledge:formPledge, card:formCard };
-let lastPreview = null;
-
-function showPreview(keys){
-  const pr = document.getElementById('print');
-  pr.innerHTML = keys.map(k=>FORMS[k]()).join('');
-  pr.style.display = 'block';
-  pr.style.maxWidth = '210mm';
-  pr.style.margin = '20px auto';
-  pr.style.boxShadow = '0 0 8px rgba(0,0,0,.2)';
-  pr.style.padding = '10mm';
-  pr.style.background = '#fff';
-  lastPreview = keys;
-  pr.scrollIntoView({behavior:'smooth'});
-}
-function printPreview(){
-  if(!lastPreview){ flash('اختر استمارة أولا'); return; }
-  const keys = lastPreview;
-  showPreview(keys);
-  window.print();
-}
 
 /* ============================================================
    الوثائق: التخزين (IndexedDB) والمحرر
@@ -618,7 +530,7 @@ document.getElementById('nav').addEventListener('click', e=>{ if(e.target.datase
 
 document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click', ()=>{
   const k = b.dataset.form;
-  showPreview(k==='all' ? ['use','buy','pledge','card'] : [k]);
+  showPreview(k==='all' ? ALL_FORMS : [k]);
 }));
 document.getElementById('btn-print-preview').addEventListener('click', printPreview);
 
