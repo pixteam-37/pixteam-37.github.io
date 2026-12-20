@@ -76,15 +76,10 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
   <section class="pg" id="p-org">
     <fieldset><legend>معلومات المؤسسة (ثابتة)</legend><div class="grid" id="org-fields"></div></fieldset>
     <fieldset>
-      <legend>القوائم</legend>
-      <div class="grid">
-        <label class="f full"><span>البلديات: سطر لكل بلدية بالشكل: اسم الولاية;اسم البلدية</span>
-          <textarea id="communes-txt" rows="6" placeholder="تندوف;تندوف&#10;تندوف;أم العش"></textarea></label>
-        <label class="f full"><span>الأنشطة التجارية: سطر لكل نشاط بالشكل: الكود - اسم النشاط</span>
-          <textarea id="activities-txt" rows="6" placeholder="0000 - بيع أجهزة الإعلام الآلي"></textarea></label>
-      </div>
-      <div class="bar"><button id="btn-lists">حفظ القوائم</button><span class="note" id="lists-info"></span></div>
-      <p class="note">قائمة الولايات تشمل 58 ولاية (من 01 إلى 58). الولايات 59 إلى 69 تحتاج قائمتها الرسمية لإضافتها.</p>
+      <legend>القوائم الرسمية (مدمجة)</legend>
+      <p class="note">69 ولاية و1541 بلدية و2136 نشاطا تجاريا بأكوادها، مدمجة في التطبيق ولا تحتاج إلى إدخال.<br>
+      المصادر: القانون 26-06 (الجريدة الرسمية رقم 25 بتاريخ 5 أفريل 2026) عبر GeoAlgeria، وقائمة CNRC 2026 عبر upgrowth.dz.<br>
+      حالة النشاط: بدون علامة = حر، (منظم) = يتطلب ترخيصا، (محظور) = غير مسموح. تحقق منها لدى CNRC قبل الاعتماد.</p>
     </fieldset>
   </section>
 
@@ -177,12 +172,22 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 
 <div id="print"></div>
 
+<script src="data/geo.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم
    ============================================================ */
 const KEY = 'permit-app-v2';
-const WILAYAS = ['أدرار','الشلف','الأغواط','أم البواقي','باتنة','بجاية','بسكرة','بشار','البليدة','البويرة','تمنراست','تبسة','تلمسان','تيارت','تيزي وزو','الجزائر','الجلفة','جيجل','سطيف','سعيدة','سكيكدة','سيدي بلعباس','عنابة','قالمة','قسنطينة','المدية','مستغانم','المسيلة','معسكر','ورقلة','وهران','البيض','إليزي','برج بوعريريج','بومرداس','الطارف','تندوف','تيسمسيلت','الوادي','خنشلة','سوق أهراس','تيبازة','ميلة','عين الدفلى','النعامة','عين تموشنت','غرداية','غليزان','تيميمون','برج باجي مختار','أولاد جلال','بني عباس','عين صالح','عين قزام','تقرت','جانت','المغير','المنيعة'];
+// الولايات (69) والبلديات (1541) والأنشطة (2136) من data/geo.js
+const WILAYAS = GEO.WILAYAS.map(w => w.ar);
+const WILAYA_CODE = Object.fromEntries(GEO.WILAYAS.map(w => [w.ar, w.code]));
+const COMMUNES_BY_WILAYA = {};
+GEO.COMMUNES.forEach(([wc, ar]) => {
+  const name = GEO.WILAYAS.find(w => w.code === wc).ar;
+  (COMMUNES_BY_WILAYA[name] ||= []).push(ar);
+});
+const STATUS_LABEL = { normal: '', green: ' (منظم)', red: ' (محظور)' };
+const ACTIVITY_OPTIONS = GEO.ACTIVITIES.map(([code, ar, , st]) => ({ value: `${code} - ${ar}${STATUS_LABEL[st] || ''}`, st }));
 
 const DOC_KINDS = [
   ['nid_front','بطاقة التعريف الوطنية - الوجه الأمامي'],
@@ -252,7 +257,7 @@ function defaults(){
     org:{ directorate:'مديرية التقنين والشؤون العامة', wilaya:'تندوف',
           accred:'606 م.ع.ج.ع.ش.ق / م.ت.ش.غ / م.ف.أ.خ.ت.ج / 2022',
           company:'', manager:'', company_address:'', company_phone:'' },
-    client:{nationality:'جزائرية'}, equip:[], communes:{}, activities:[]
+    client:{nationality:'جزائرية'}, equip:[]
   };
 }
 function load(){
@@ -283,7 +288,7 @@ function fieldHTML(f){
   else if(f.t==='textarea') ctl = `<textarea ${b} rows="2"></textarea>`;
   else if(f.t==='wilaya') ctl = `<select ${b}><option value="">— اختر الولاية —</option>${WILAYAS.map(w=>`<option>${w}</option>`).join('')}</select>`;
   else if(f.t==='commune') ctl = `<input ${b} list="dl-${f.p}" placeholder="اكتب أو اختر">`;
-  else if(f.t==='activity') ctl = `<select ${b} data-src="activities"><option value="">— اختر —</option></select>`;
+  else if(f.t==='activity') ctl = `<input ${b} list="dl-activities" placeholder="اكتب الكود أو الاسم للبحث">`;
   else ctl = `<input type="${f.t||'text'}" ${b}>`;
   const dl = f.t==='commune' ? `<datalist id="dl-${f.p}"></datalist>` : '';
   return `<label class="f${f.full?' full':''}"><span>${esc(f.l)}</span>${ctl}${dl}</label>`;
@@ -294,21 +299,17 @@ function renderStatic(){
   for(const [id,fields] of Object.entries(CLIENT_GROUPS))
     document.getElementById(id).innerHTML = fields.map(fieldHTML).join('');
   document.getElementById('kind').innerHTML = DOC_KINDS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
-  document.getElementById('communes-txt').value =
-    Object.entries(DB.communes).flatMap(([w,list])=>list.map(c=>`${w};${c}`)).join('\n');
-  document.getElementById('activities-txt').value = DB.activities.join('\n');
+  const act = document.createElement('datalist');
+  act.id = 'dl-activities';
+  act.innerHTML = ACTIVITY_OPTIONS.map(o => `<option value="${esc(o.value)}">`).join('');
+  document.body.appendChild(act);
 }
 
 function refreshLists(){
   const all = [...ORG_FIELDS, ...Object.values(CLIENT_GROUPS).flat()];
   all.filter(f=>f.t==='commune').forEach(f=>{
     const dl = document.getElementById('dl-'+f.p);
-    if(dl) dl.innerHTML = (DB.communes[getPath(f.w)]||[]).map(c=>`<option value="${esc(c)}">`).join('');
-  });
-  document.querySelectorAll('select[data-src="activities"]').forEach(sel=>{
-    const cur = sel.value;
-    sel.innerHTML = '<option value="">— اختر —</option>' + DB.activities.map(a=>`<option>${esc(a)}</option>`).join('');
-    sel.value = cur;
+    if(dl) dl.innerHTML = (COMMUNES_BY_WILAYA[getPath(f.w)]||[]).map(c=>`<option value="${esc(c)}">`).join('');
   });
 }
 
@@ -604,18 +605,6 @@ document.getElementById('btn-bulk').addEventListener('click', ()=>{
   const model = document.getElementById('bulk-model').value.trim();
   for(let i=0;i<n;i++) addEquip({des:'كاميرا مراقبة', model});
   flash(`تمت إضافة ${n} كاميرا`);
-});
-document.getElementById('btn-lists').addEventListener('click', ()=>{
-  const communes = {};
-  let cnt = 0;
-  document.getElementById('communes-txt').value.split('\n').forEach(line=>{
-    const [w,c] = line.split(';').map(s=>s&&s.trim());
-    if(w && c){ (communes[w] ||= []).push(c); cnt++; }
-  });
-  DB.communes = communes;
-  DB.activities = document.getElementById('activities-txt').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  save(); refreshLists();
-  document.getElementById('lists-info').textContent = `تم حفظ ${cnt} بلدية و${DB.activities.length} نشاط`;
 });
 
 const PAGES = [['org','الإعدادات'],['client','الزبون'],['docs','الوثائق'],['equip','المعدات'],['forms','الاستمارات'],['backup','نسخ احتياطي']];
