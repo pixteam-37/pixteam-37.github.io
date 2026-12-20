@@ -68,6 +68,32 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 .ov .tx.cell{justify-content:center;text-align:center;line-height:1.1}
 #print table.kv td{text-align:right;font-size:12.5px;line-height:1.8}
 #print table.kv td.k{width:34%;font-weight:bold;background:#f5f5f5}
+
+/* الفاتورة الشكلية */
+.pf{width:100%;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:11pt;direction:ltr;text-align:left;padding:6mm 8mm;box-sizing:border-box;min-height:270mm;position:relative}
+.pf-top{display:flex;align-items:center;gap:6mm;border-bottom:1px solid #000;padding-bottom:3mm}
+.pf-logo{width:32mm;height:auto}
+.pf-banner{flex:1;background:#2f6fb0;color:#fff;padding:3mm 4mm;font-weight:bold;font-size:12pt;line-height:1.4}
+.pf-mid{display:flex;justify-content:space-between;gap:6mm;margin-top:5mm;align-items:flex-start}
+.pf-sup{line-height:1.6;font-size:10.5pt}
+.pf-name{font-weight:bold;font-size:12pt}
+.pf-date{font-weight:bold;margin-top:6mm}
+.pf-doit{border:1px solid #000;padding:2mm 4mm;min-width:70mm;min-height:22mm;font-weight:bold}
+.pf-buyer{margin-top:2mm;font-weight:normal;white-space:pre-line}
+.pf-title{margin:7mm auto 3mm;width:max-content;border:1px solid #000;padding:2mm 14mm;font-weight:bold;font-size:14pt;text-decoration:underline}
+.pf-objet{margin-bottom:4mm}
+.pf-tbl{width:100%;border-collapse:collapse}
+.pf-tbl th,.pf-tbl td{border:1px solid #000;padding:2mm 2.5mm;vertical-align:top;font-size:10.5pt}
+.pf-tbl th{background:#2f6fb0;color:#fff;font-weight:bold}
+.pf-tbl td.c{text-align:center}
+.pf-tbl td.r{text-align:right}
+.pf-tbl td.l{white-space:pre-line}
+.pf-tot{width:60%;margin:0 0 0 auto;border-collapse:collapse;margin-top:2mm}
+.pf-tot td{border:1px solid #000;padding:1.5mm 3mm;font-size:10.5pt}
+.pf-tot td.r{text-align:right;font-weight:bold}
+.pf-tot td.lb{font-weight:bold}
+.pf-words{margin-top:5mm;font-size:10.5pt;line-height:1.6}
+.pf-sign{margin-top:12mm;text-align:right;padding-right:20mm}
 </style>
 </head>
 <body>
@@ -154,10 +180,24 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
         <button data-form="use">طلب رخصة استغلال</button>
         <button data-form="pledge">التعهد (الملحق الثامن)</button>
         <button data-form="card">البطاقة التقنية</button>
+        <button data-form="proforma">الفاتورة الشكلية</button>
         <button class="sec" data-form="all">الملف كاملا</button>
       </div>
       <p class="note">اضغط على الاستمارة لعرض معاينتها أسفل الصفحة، ثم اطبعها أو احفظها PDF من نافذة الطباعة.</p>
       <div class="bar"><button id="btn-print-preview" class="sec">طباعة المعاينة الحالية</button></div>
+    </fieldset>
+  </section>
+
+  <!-- الفاتورة الشكلية -->
+  <section class="pg" id="p-proforma">
+    <fieldset>
+      <legend>الفاتورة الشكلية</legend>
+      <div class="grid" id="pf-fields"></div>
+      <h3 style="margin:14px 0 6px">الأصناف</h3>
+      <div style="overflow-x:auto"><table class="eq" id="pf-table"></table></div>
+      <div class="bar"><button id="pf-add" class="sec">إضافة صنف</button></div>
+      <p class="note">المجاميع والمبلغ بالحروف تُحسب تلقائيا. عند إعداد فاتورة زبون جديد غيّر الاسم والتاريخ والأصناف فقط.</p>
+      <div class="bar"><button data-form="proforma">معاينة الفاتورة</button></div>
     </fieldset>
   </section>
 
@@ -216,7 +256,20 @@ const ORG_FIELDS = [
   {p:'org.company', l:'اسم المؤسسة'},
   {p:'org.manager', l:'اسم المسير'},
   {p:'org.company_address', l:'عنوان المؤسسة', full:true},
-  {p:'org.company_phone', l:'هاتف المؤسسة'}
+  {p:'org.company_phone', l:'هاتف المؤسسة'},
+  {p:'org.supplier_name', l:'اسم المورد (الفاتورة)'},
+  {p:'org.supplier_address', l:'عنوان المورد (الفاتورة)', full:true},
+  {p:'org.bdl', l:'رقم BDL'},
+  {p:'org.bna', l:'رقم BNA'},
+  {p:'org.rc', l:'رقم السجل التجاري RC'},
+  {p:'org.nif', l:'رقم NIF'},
+  {p:'org.nis', l:'رقم NIS'}
+];
+const PF_FIELDS = [
+  {p:'proforma.date', l:'التاريخ', t:'date'},
+  {p:'proforma.buyer', l:'المشتري (DOIT)', full:true},
+  {p:'proforma.objet', l:'الموضوع', full:true},
+  {p:'proforma.tva', l:'نسبة TVA %', t:'number'}
 ];
 const CLIENT_GROUPS = {
   'cl-id': [
@@ -273,12 +326,26 @@ function defaults(){
   return {
     org:{ directorate:'مديرية التقنين والشؤون العامة', wilaya:'تندوف',
           accred:'606 م.ع.ج.ع.ش.ق / م.ت.ش.غ / م.ف.أ.خ.ت.ج / 2022',
-          company:'', manager:'', company_address:'', company_phone:'' },
-    client:{nationality:'جزائرية'}, equip:[]
+          company:'', manager:'', company_address:'', company_phone:'',
+          supplier_name:'Alloun AbdelHay', supplier_address:'Cité El Nasser - Tindouf',
+          bdl:'005004630000020838 9', bna:'0010041103000190763', rc:'37/00-3218396 B22',
+          nif:'197370100917128000 00', nis:'1 997 3701 00917 16' },
+    client:{nationality:'جزائرية'},
+    proforma:{date:'', buyer:'', objet:'Vente et Installation le système de caméras de surveillance', tva:0, items:[]},
+    equip:[]
   };
 }
+/* دمج المحفوظ مع القيم الافتراضية على مستوى الحقول (لا يفقد الحقول الجديدة) */
+function mergeDB(saved){
+  const d = defaults();
+  for(const k of Object.keys(saved||{})){
+    if(d[k] && typeof d[k]==='object' && !Array.isArray(d[k])) d[k] = Object.assign(d[k], saved[k]);
+    else d[k] = saved[k];
+  }
+  return d;
+}
 function load(){
-  try{ return Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY)||'{}')); }
+  try{ return mergeDB(JSON.parse(localStorage.getItem(KEY)||'{}')); }
   catch{ return defaults(); }
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
@@ -313,6 +380,7 @@ function fieldHTML(f){
 
 function renderStatic(){
   document.getElementById('org-fields').innerHTML = ORG_FIELDS.map(fieldHTML).join('');
+  renderProforma();
   for(const [id,fields] of Object.entries(CLIENT_GROUPS))
     document.getElementById(id).innerHTML = fields.map(fieldHTML).join('');
   document.getElementById('kind').innerHTML = DOC_KINDS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
@@ -321,6 +389,25 @@ function renderStatic(){
   act.innerHTML = ACTIVITY_OPTIONS.map(o => `<option value="${esc(o.value)}">`).join('');
   document.body.appendChild(act);
 }
+
+function renderProforma(){
+  document.getElementById('pf-fields').innerHTML = PF_FIELDS.map(f=>fieldHTML(f)).join('');
+  const items = DB.proforma.items;
+  const rows = items.map((it,i)=>`<tr>
+    <td>${String(i+1).padStart(2,'0')}</td>
+    <td><textarea data-bind="proforma.items.${i}.des" rows="2"></textarea></td>
+    <td><input type="number" min="0" data-bind="proforma.items.${i}.qty" style="width:80px"></td>
+    <td><input type="number" min="0" step="0.01" data-bind="proforma.items.${i}.pu" style="width:120px"></td>
+    <td><button class="sec" data-del-item="${i}">حذف</button></td></tr>`).join('');
+  document.getElementById('pf-table').innerHTML =
+    `<thead><tr><th>N°</th><th>Désignation</th><th>Quantité</th><th>P.U (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+  document.querySelectorAll('[data-del-item]').forEach(b=>b.addEventListener('click',()=>{
+    DB.proforma.items.splice(+b.dataset.delItem,1); save(); renderProforma(); bindAll();
+  }));
+}
+document.getElementById('pf-add').addEventListener('click', ()=>{
+  DB.proforma.items.push({des:'', qty:1, pu:0}); save(); renderProforma(); bindAll();
+});
 
 function refreshLists(){
   const all = [...ORG_FIELDS, ...Object.values(CLIENT_GROUPS).flat()];
@@ -520,7 +607,7 @@ document.getElementById('btn-bulk').addEventListener('click', ()=>{
   flash(`تمت إضافة ${n} كاميرا`);
 });
 
-const PAGES = [['org','الإعدادات'],['client','الزبون'],['docs','الوثائق'],['equip','المعدات'],['forms','الاستمارات'],['backup','نسخ احتياطي']];
+const PAGES = [['org','الإعدادات'],['client','الزبون'],['docs','الوثائق'],['equip','المعدات'],['forms','الاستمارات'],['proforma','الفاتورة'],['backup','نسخ احتياطي']];
 function show(id){
   PAGES.forEach(([k])=>document.getElementById('p-'+k).classList.toggle('on', k===id));
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id));
@@ -546,7 +633,7 @@ document.getElementById('file-import').addEventListener('change', async e=>{
   const f = e.target.files[0]; if(!f) return;
   try{
     const data = JSON.parse(await f.text());
-    DB = Object.assign(defaults(), data.db || {}); save();
+    DB = mergeDB(data.db || {}); save();
     await idbClear();
     for(const d of (data.docs||[])) await idbPut(d);
     renderStatic(); bindAll(); renderEquip(); await refreshArchive();

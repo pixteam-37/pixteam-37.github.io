@@ -163,7 +163,7 @@ function buildPages(key){
 }
 
 const FORMS = Object.fromEntries(Object.keys(FORM_CFG).map(k => [k, () => buildPages(k)]));
-const ALL_FORMS = ['buy', 'info', 'use', 'pledge', 'card'];
+const ALL_FORMS = ['buy', 'pledge', 'info', 'card', 'proforma'];
 let lastPreview = null;
 
 function showPreview(keys){
@@ -183,3 +183,110 @@ function printPreview(){
   showPreview(lastPreview);
   window.print();
 }
+
+/* ============================================================
+   الفاتورة الشكلية (Proforma) - تُبنى من صفحة "الفاتورة" في التطبيق
+   ============================================================ */
+
+const UNITS_FR = ['', 'UN', 'DEUX', 'TROIS', 'QUATRE', 'CINQ', 'SIX', 'SEPT', 'HUIT', 'NEUF', 'DIX', 'ONZE', 'DOUZE', 'TREIZE', 'QUATORZE', 'QUINZE', 'SEIZE', 'DIX-SEPT', 'DIX-HUIT', 'DIX-NEUF'];
+const TENS_FR = ['', '', 'VINGT', 'TRENTE', 'QUARANTE', 'CINQUANTE', 'SOIXANTE'];
+
+function under100FR(n){
+  if(n < 20) return UNITS_FR[n];
+  if(n < 70){
+    const t = TENS_FR[Math.floor(n / 10)], u = n % 10;
+    if(!u) return t;
+    return u === 1 ? t + ' ET UN' : t + '-' + UNITS_FR[u];
+  }
+  if(n < 80){
+    const r = n - 60;
+    return r === 11 ? 'SOIXANTE ET ONZE' : 'SOIXANTE-' + UNITS_FR[r];
+  }
+  const r = n - 80;
+  return r === 0 ? 'QUATRE-VINGTS' : 'QUATRE-VINGT-' + UNITS_FR[r];
+}
+function under1000FR(n){
+  const h = Math.floor(n / 100), r = n % 100;
+  let s = '';
+  if(h === 1) s = 'CENT';
+  else if(h > 1) s = UNITS_FR[h] + ' CENT';
+  if(r) s = s ? s + ' ' + under100FR(r) : under100FR(r);
+  return s;
+}
+function intToWordsFR(n){
+  if(n === 0) return 'ZÉRO';
+  const parts = [];
+  const mill = Math.floor(n / 1000000), thou = Math.floor((n % 1000000) / 1000), rest = n % 1000;
+  if(mill) parts.push(mill === 1 ? 'UN MILLION' : under1000FR(mill) + ' MILLIONS');
+  if(thou) parts.push(thou === 1 ? 'MILLE' : under1000FR(thou) + ' MILLE');
+  if(rest) parts.push(under1000FR(rest));
+  return parts.join(' ');
+}
+/* المبلغ بالحروف: "CENT TREIZE MILLE NEUF CENT DINARS" */
+function amountWordsFR(x){
+  const cents = Math.round((Math.abs(x) - Math.floor(Math.abs(x))) * 100);
+  const dinars = Math.floor(Math.abs(x));
+  let s = intToWordsFR(dinars) + (dinars === 1 ? ' DINAR' : ' DINARS');
+  if(cents) s += ' ET ' + intToWordsFR(cents) + (cents === 1 ? ' CENTIME' : ' CENTIMES');
+  return s;
+}
+function money(x){
+  const [i, d] = Math.abs(Number(x) || 0).toFixed(2).split('.');
+  return i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + d;
+}
+function proformaTotals(){
+  const p = DB.proforma || {};
+  const total = (p.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.pu) || 0), 0);
+  const tva = total * (Number(p.tva) || 0) / 100;
+  return { total, tva, ttc: total + tva };
+}
+
+function buildProforma(){
+  const p = DB.proforma || {}, o = DB.org;
+  const { total, tva, ttc } = proformaTotals();
+  const items = (p.items || []).filter(it => it.des || it.qty || it.pu);
+  const rows = items.map((it, i) => {
+    const amt = (Number(it.qty) || 0) * (Number(it.pu) || 0);
+    const des = esc(it.des || '').replace(/\n/g, '<br>');
+    return `<tr><td class="c">${String(i + 1).padStart(2, '0')}</td><td class="l">${des}</td>` +
+      `<td class="c">${String(Number(it.qty) || 0).padStart(2, '0')}</td><td class="r">${money(it.pu)}</td><td class="r">${money(amt)}</td></tr>`;
+  }).join('');
+  const emptyRows = Array(Math.max(0, 8 - items.length)).fill('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>').join('');
+  return `<div class="pf">
+    <div class="pf-top">
+      <img class="pf-logo" src="forms/logo.png" alt="">
+      <div class="pf-banner">
+        <div><b>V</b>ente, Installation et &nbsp;Maintenance de &nbsp;Matériel de</div>
+        <div>Vidéo Surveillance &nbsp;<span style="font-weight:normal">Informatique Et Réseaux</span></div>
+      </div>
+    </div>
+    <div class="pf-mid">
+      <div class="pf-sup">
+        <div class="pf-name">${v(o.supplier_name)}</div>
+        <div>Adresse : ${v(o.supplier_address)}</div>
+        <div>N° BDL: ${v(o.bdl)}</div>
+        <div>N° BNA: ${v(o.bna)}</div>
+        <div>N° R.C: ${v(o.rc)}</div>
+        <div>N° NIF: ${v(o.nif)}</div>
+        <div>N° NIS: ${v(o.nis)}</div>
+      </div>
+      <div class="pf-date">Tindouf le: ${fdate(p.date)}</div>
+      <div class="pf-doit"><div>DOIT :</div><div class="pf-buyer">${v(p.buyer)}</div></div>
+    </div>
+    <div class="pf-title"><span>Facteur Proforma</span></div>
+    <div class="pf-objet"><b>Objet :</b> ${v(p.objet)} .</div>
+    <table class="pf-tbl">
+      <thead><tr><th style="width:7%">N°</th><th>Désignation</th><th style="width:12%">Quantité</th><th style="width:16%">P.U</th><th style="width:18%">Montant</th></tr></thead>
+      <tbody>${rows}${emptyRows}</tbody>
+    </table>
+    <table class="pf-tot">
+      <tr><td class="lb">TOTAL</td><td class="r">${money(total)}</td></tr>
+      <tr><td class="lb">TVA${Number(p.tva) || 0}%</td><td class="r">${money(tva)}</td></tr>
+      <tr><td class="lb">TTC</td><td class="r">${money(ttc)}</td></tr>
+    </table>
+    <div class="pf-words"><u><b>Arrêtée La Présente Facture en TTC a La Somme De :</b></u><br>${esc(amountWordsFR(ttc))}.</div>
+    <div class="pf-sign"><u><b>Le gérant</b></u></div>
+  </div>`;
+}
+
+FORMS.proforma = buildProforma;
