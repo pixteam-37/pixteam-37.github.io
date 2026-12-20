@@ -145,7 +145,7 @@ function sortedEquip(){
 }
 function buildPages(key){
   const cfg = FORM_CFG[key];
-  const rows = key === 'card' ? sortedEquip() : DB.equip;
+  const rows = (key === 'card' || key === 'use') ? sortedEquip() : DB.equip;
   const T = cfg.table;
   if(!T) return ovPage(cfg, [...cfg.first(), ...cfg.last()], 1, 1);
   // موضع كل صف: إما قائمة صفوف محددة، أو صفوف متساوية الارتفاع
