@@ -282,7 +282,12 @@ async function ocrRun(id){
     if(nin) info.push(`رقم التعريف الوطني (18 رقم): ${nin}`);
     document.getElementById('ocr-info').textContent = info.join(' | ');
     if(doc.kind === 'cam_label'){
-      const cands = [...new Set((text.match(/\b[A-Z0-9]{8,24}\b/g) || []).filter(x => /[A-Z]/.test(x) && /\d/.test(x)))];
+      // الرقم التسلسلي يأتي بعد "S/N"، وطوله ونوعه (أرقام فقط أو أرقام وحروف) يختلفان حسب الموديل
+      const sn = [...text.matchAll(/S\s*\/?\s*N\s*[:.]?\s*([A-Z0-9]{6,24})/gi)].map(m => m[1].toUpperCase());
+      const generic = (text.toUpperCase().match(/\b[A-Z0-9]{8,24}\b/g) || []).filter(x => /[A-Z]/.test(x) && /\d/.test(x));
+      const cands = [...new Set([...sn, ...generic])];
+      const model = (text.toUpperCase().match(/\b(?:DH|DAHUA\s*DH)[ -]?[A-Z0-9][A-Z0-9-]{4,}\b|\bXVR[A-Z0-9-]{4,}\b/) || [''])[0].replace(/^DAHUA\s*/, '');
+      document.getElementById('ocr-model').value = model;
       document.getElementById('ocr-serials').value = cands.join('\n');
       ocrStatus(cands.length ? 'وجدت ' + cands.length + ' رقمًا محتملًا. راجعها وصححها، ثم اضغط "تعبئة" لإضافتها إلى قائمة المعدات.' : 'لم يُعثر على أرقام تسلسلية واضحة. اكتبها يدويًا أو صوّر الملصق من قريب.');
     }
@@ -306,7 +311,9 @@ document.getElementById('ocr-apply').addEventListener('click', () => {
   if(OCR.cur && OCR.cur.kind === 'cam_label'){
     const list = document.getElementById('ocr-serials').value.split('\n').map(x => x.trim()).filter(Boolean);
     if(!list.length) return flash('لا توجد أرقام لإضافتها');
-    addEquip({ des: 'كاميرا مراقبة', serials: list.join('\n') });
+    const model = document.getElementById('ocr-model').value.trim();
+    const isRec = /XVR|NVR|DVR/i.test(model);
+    addEquip({ des: isRec ? 'جهاز تسجيل' : 'كاميرا مراقبة', model, serials: list.join('\n') });
     save(); bindAll(); renderChecks();
     return flash(`أُضيفت ${list.length} رقم تسلسلي إلى قائمة المعدات. اربط كل رقم بكاميرته في المخطط.`);
   }

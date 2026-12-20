@@ -47,7 +47,9 @@ function plCounts(floor){
 }
 /* كل الأرقام التسلسلية المسجلة في قائمة المعدات */
 function plAllSerials(){
-  return DB.equip.flatMap(e => (e.serials || '').split('\n').map(x => x.trim()).filter(Boolean));
+  // أجهزة التسجيل (XVR) ليست كاميرات، فلا تُربط بالمخطط
+  return DB.equip.filter(e => e.des !== 'جهاز تسجيل')
+    .flatMap(e => (e.serials || '').split('\n').map(x => x.trim()).filter(Boolean));
 }
 /* الأرقام المرتبطة بكاميرات في كل الطوابق */
 function plUsedSerials(exceptId){
