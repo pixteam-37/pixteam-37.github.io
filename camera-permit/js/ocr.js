@@ -210,11 +210,13 @@ function renderChecklist(have){
   row('السجل التجاري - الوجه الأول', have.has('rc_front'), commercial, commercial ? '' : 'اختياري لهذا النوع من المكان');
   row('السجل التجاري - الوجه الثاني', have.has('rc_back'), commercial, commercial ? '' : 'اختياري لهذا النوع من المكان');
   row('صورة الموقع / مخطط', have.has('site'), false);
+  row('ملصقات الكاميرات (الأرقام التسلسلية)', have.has('cam_label'), false);
   document.getElementById('checklist').innerHTML = rows.join('');
 }
 
 /* إظهار الحقول المناسبة لنوع الوثيقة فقط */
 function ocrGroupOf(kind){
+  if(kind === 'cam_label') return 'cam';
   if(kind === 'lease' || kind === 'ownership') return 'lease';
   if(kind === 'rc_front' || kind === 'rc_back') return 'rc';
   return 'id';
@@ -222,6 +224,7 @@ function ocrGroupOf(kind){
 function ocrShowGroup(kind){
   const g = ocrGroupOf(kind);
   document.querySelectorAll('#ocr-panel [data-grp]').forEach(l => l.classList.toggle('hidden', l.dataset.grp !== g));
+  if(kind === 'cam_label') return;
 }
 
 function ocrFillOptions(sel, dates, label){
@@ -278,6 +281,11 @@ async function ocrRun(id){
     if(mrz && mrz.expiry) info.push(`تاريخ الانتهاء: ${mrz.expiry.split('-').reverse().join('/')}`);
     if(nin) info.push(`رقم التعريف الوطني (18 رقم): ${nin}`);
     document.getElementById('ocr-info').textContent = info.join(' | ');
+    if(doc.kind === 'cam_label'){
+      const cands = [...new Set((text.match(/\b[A-Z0-9]{8,24}\b/g) || []).filter(x => /[A-Z]/.test(x) && /\d/.test(x)))];
+      document.getElementById('ocr-serials').value = cands.join('\n');
+      ocrStatus(cands.length ? 'وجدت ' + cands.length + ' رقمًا محتملًا. راجعها وصححها، ثم اضغط "تعبئة" لإضافتها إلى قائمة المعدات.' : 'لم يُعثر على أرقام تسلسلية واضحة. اكتبها يدويًا أو صوّر الملصق من قريب.');
+    }
     ocrShowGroup(doc.kind);
     ocrStatus(dates.length
       ? 'تمت القراءة. راجع كل قيمة قبل التعبئة، فالقراءة من الصور قد تخطئ.'
@@ -295,6 +303,13 @@ document.getElementById('archive').addEventListener('click', e => {
 });
 document.getElementById('ocr-apply').addEventListener('click', () => {
   let n = 0;
+  if(OCR.cur && OCR.cur.kind === 'cam_label'){
+    const list = document.getElementById('ocr-serials').value.split('\n').map(x => x.trim()).filter(Boolean);
+    if(!list.length) return flash('لا توجد أرقام لإضافتها');
+    addEquip({ des: 'كاميرا مراقبة', serials: list.join('\n') });
+    save(); bindAll(); renderChecks();
+    return flash(`أُضيفت ${list.length} رقم تسلسلي إلى قائمة المعدات. اربط كل رقم بكاميرته في المخطط.`);
+  }
   const fields = {
     'ocr-last': 'client.last_name', 'ocr-first': 'client.first_name',
     'ocr-father': 'client.father', 'ocr-mother': 'client.mother',

@@ -184,6 +184,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
           <label class="f" data-grp="id"><span>رقم بطاقة التعريف</span><input id="ocr-nid"></label>
           <label class="f" data-grp="id"><span>تاريخ الازدياد</span><select id="ocr-birth"></select></label>
           <label class="f" data-grp="id"><span>تاريخ صدور البطاقة</span><select id="ocr-issue"></select></label>
+          <label class="f" data-grp="cam"><span>أرقام تسلسلية محتملة (سطر لكل رقم)</span><textarea id="ocr-serials" rows="4"></textarea></label>
           <label class="f" data-grp="rc"><span>رقم السجل التجاري</span><input id="ocr-rc"></label>
           <label class="f" data-grp="rc"><span>عنوان القاعدة التجارية</span><input id="ocr-rc-addr"></label>
           <label class="f" data-grp="lease"><span>بداية العقد</span><select id="ocr-start"></select></label>
@@ -316,6 +317,7 @@ const DOC_KINDS = [
   ['lease','عقد الإيجار'],
   ['ownership','عقد الملكية (بدل الإيجار)'],
   ['birth','شهادة الميلاد'],
+  ['cam_label','ملصقات الكاميرات (الأرقام التسلسلية)'],
   ['site','صورة الموقع / مخطط'],
   ['other','وثيقة أخرى']
 ];

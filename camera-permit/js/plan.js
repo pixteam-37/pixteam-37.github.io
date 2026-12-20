@@ -45,6 +45,16 @@ function plCounts(floor){
   }
   return c;
 }
+/* كل الأرقام التسلسلية المسجلة في قائمة المعدات */
+function plAllSerials(){
+  return DB.equip.flatMap(e => (e.serials || '').split('\n').map(x => x.trim()).filter(Boolean));
+}
+/* الأرقام المرتبطة بكاميرات في كل الطوابق */
+function plUsedSerials(exceptId){
+  const used = new Map();
+  DB.plans.forEach((f, fi) => f.items.forEach(it => { if(it.serial && it.id !== exceptId) used.set(it.serial, `${f.name} - C${plCamNumber(f, it)}`); }));
+  return used;
+}
 function plCamNumber(floor, it){
   let n = 0;
   for(const x of floor.items){ if(PL_CAM_TYPES.includes(x.t)) n++; if(x === it) return n; }
@@ -100,8 +110,11 @@ function plDrawFloor(ctx, floor, opts){
   for(const it of floor.items){
     if(it.t === 'wall' || it.t === 'text') continue;
     let label = it.label || '';
-    if(PL_CAM_TYPES.includes(it.t)) label = 'C' + plCamNumber(floor, it) + (it.label ? ' ' + it.label : '');
-    if(label) ctx.fillText(label, it.x, it.y + 16);
+    if(PL_CAM_TYPES.includes(it.t)){
+      label = 'C' + plCamNumber(floor, it) + (it.label ? ' ' + it.label : '');
+      if(it.serial) label += '\n' + it.serial;
+    }
+    if(label) label.split('\n').forEach((ln, k) => ctx.fillText(ln, it.x, it.y + 16 + k * 16));
   }
   if(opts.legend) plDrawLegend(ctx);
   ctx.restore();
@@ -167,8 +180,10 @@ function plRenderFloorSelect(){
 function plRenderSummary(){
   const f = plFloor(), c = plCounts(f);
   const total = DB.plans.reduce((s, x) => s + x.items.filter(i => PL_CAM_TYPES.includes(i.t)).length, 0);
+  const serials = plAllSerials(), linked = plUsedSerials(null);
   document.getElementById('pl-summary').textContent =
-    `كاميرات داخلية: ${c.in} | خارجية: ${c.out} | أبواب: ${c.door} | نوافذ: ${c.window} | سلالم: ${c.stair} — إجمالي الكاميرات في كل الطوابق: ${total}`;
+    `كاميرات داخلية: ${c.in} | خارجية: ${c.out} | أبواب: ${c.door} | نوافذ: ${c.window} | سلالم: ${c.stair} — إجمالي الكاميرات في كل الطوابق: ${total} — ` +
+    `الأرقام التسلسلية المسجلة: ${serials.length} | مربوطة بكاميرا: ${linked.size} | غير مربوطة: ${serials.filter(x => !linked.has(x)).length}`;
 }
 function plRenderProps(){
   const box = document.getElementById('pl-props');
@@ -179,11 +194,20 @@ function plRenderProps(){
   if(PL_ANGLE_TYPES.includes(it.t)){
     html += `<label>الاتجاه <input type="range" id="pl-angle" min="0" max="359" value="${it.a || 0}"> <span id="pl-angle-v">${it.a || 0}°</span></label> `;
   }
+  if(PL_CAM_TYPES.includes(it.t)){
+    const used = plUsedSerials(it.id);
+    const opts = plAllSerials().map(sn => used.has(sn)
+      ? `<option value="${esc(sn)}" disabled>${esc(sn)} (مربوط بـ ${esc(used.get(sn))})</option>`
+      : `<option value="${esc(sn)}" ${it.serial === sn ? 'selected' : ''}>${esc(sn)}</option>`).join('');
+    html += `<label>الرقم التسلسلي <select id="pl-serial"><option value="">— بدون —</option>${opts}</select></label> `;
+  }
   if(it.t !== 'wall') html += `<label>وسم <input id="pl-label" value="${esc(it.label || '')}" placeholder="اختياري"></label> `;
   html += `<button class="warn sm" id="pl-del">حذف الرمز</button>`;
   box.innerHTML = html;
   const ang = document.getElementById('pl-angle');
   if(ang) ang.addEventListener('input', () => { it.a = +ang.value; document.getElementById('pl-angle-v').textContent = it.a + '°'; plRedraw(); plSave(); });
+  const sn = document.getElementById('pl-serial');
+  if(sn) sn.addEventListener('change', () => { it.serial = sn.value; plSave(); plRedraw(); plRenderProps(); plRenderSummary(); });
   const lab = document.getElementById('pl-label');
   if(lab) lab.addEventListener('input', () => { it.label = lab.value; plRedraw(); plSave(); });
   document.getElementById('pl-del').addEventListener('click', plDeleteSelected);
