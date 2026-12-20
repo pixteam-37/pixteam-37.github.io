@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استمارة طلب تصريح تركيب كاميرات مراقبة</title>
+<style>
+:root{--p:#1d4ed8;--bd:#cbd5e1;--bg:#f1f5f9;--err:#dc2626;--ok:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:#0f172a;line-height:1.6}
+header{background:var(--p);color:#fff;padding:16px 24px}
+header h1{margin:0;font-size:20px}
+main{max-width:920px;margin:24px auto;padding:0 16px 40px}
+fieldset{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:18px;margin:0 0 18px}
+legend{font-weight:700;color:var(--p);padding:0 8px;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.full{grid-column:1/-1}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.req::after{content:" *";color:var(--err)}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:6px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid #93c5fd;border-color:var(--p)}
+input[type=checkbox]{width:auto}
+.invalid{border-color:var(--err)!important;background:#fef2f2!important}
+.err{color:var(--err);font-size:12px;min-height:16px}
+.checks label{display:flex;gap:8px;font-weight:400;align-items:center;margin:6px 0}
+.checks input{width:auto}
+.actions{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--bd)}
+button{padding:10px 18px;border:0;border-radius:8px;background:var(--p);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button.sec{background:#475569}
+button.warn{background:#b91c1c}
+#errors{display:none;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;padding:12px 16px;border-radius:8px;margin-bottom:16px}
+#errors ul{margin:6px 0 0;padding-inline-start:20px}
+#status{font-size:14px;color:var(--ok);margin-inline-start:auto}
+#printable{display:none}
+@media (max-width:640px){.grid{grid-template-columns:1fr}}
+@media print{
+  body *{visibility:hidden}
+  #printable,#printable *{visibility:visible}
+  #printable{display:block;position:absolute;inset:0 0 auto 0;padding:10mm;background:#fff}
+  header,main{display:none}
+}
+#printable h2{text-align:center;margin:0 0 4px;font-size:18px}
+#printable table{width:100%;border-collapse:collapse;margin-bottom:12px}
+#printable td{border:1px solid #000;padding:5px 8px;vertical-align:top;font-size:13px}
+#printable td.k{width:35%;background:#f3f4f6;font-weight:700}
+#printable h3{margin:14px 0 6px;font-size:15px;border-bottom:2px solid #000}
+</style>
+</head>
+<body>
+<header><h1>استمارة طلب تصريح تركيب كاميرات مراقبة</h1></header>
+
+<main>
+  <div id="errors" role="alert"><strong>يرجى تصحيح الحقول التالية قبل الطباعة:</strong><ul id="errorList"></ul></div>
+
+  <form id="permitForm" novalidate></form>
+
+  <div class="actions">
+    <button type="button" id="btnPrint">معاينة وطباعة / حفظ PDF</button>
+    <button type="button" class="sec" id="btnSave">حفظ مسودة</button>
+    <button type="button" class="sec" id="btnExport">تصدير JSON</button>
+    <button type="button" class="sec" id="btnImport">استيراد JSON</button>
+    <input type="file" id="fileImport" accept="application/json" hidden>
+    <button type="button" class="warn" id="btnReset">مسح النموذج</button>
+    <span id="status" aria-live="polite"></span>
+  </div>
+</main>
+
+<div id="printable"></div>
+
+<script>
+/* ==========================================================
+   تعريف الاستمارة: لتعديل أو إضافة حقل عدّل هذه المصفوفة فقط.
+   type: text | tel | email | number | date | select | textarea | checkbox | checks
+   required: مطلوب  |  pattern: تعبير نمطي  |  msg: رسالة الخطأ عند عدم المطابقة
+   full: يأخذ العرض كاملا
+   ========================================================== */
+const STORAGE_KEY = 'camera-permit-draft-v1';
+
+const SECTIONS = [
+  {
+    title: 'أولاً: بيانات مقدم الطلب',
+    fields: [
+      { id: 'applicant_name', label: 'الاسم الكامل', type: 'text', required: true },
+      { id: 'national_id', label: 'رقم الهوية', type: 'text', required: true,
+        pattern: /^\d{8,15}$/, msg: 'رقم الهوية يجب أن يتكون من أرقام فقط (8 - 15 خانة)' },
+      { id: 'phone', label: 'رقم الجوال', type: 'tel', required: true,
+        pattern: /^\+?\d{9,15}$/, msg: 'رقم الجوال غير صحيح' },
+      { id: 'email', label: 'البريد الإلكتروني', type: 'email',
+        pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, msg: 'البريد الإلكتروني غير صحيح' },
+      { id: 'applicant_type', label: 'صفة مقدم الطلب', type: 'select', required: true,
+        options: ['مالك العقار', 'مستأجر', 'ممثل شركة', 'وكيل بموجب تفويض'] },
+      { id: 'applicant_address', label: 'عنوان مقدم الطلب', type: 'textarea', full: true }
+    ]
+  },
+  {
+    title: 'ثانياً: بيانات موقع التركيب',
+    fields: [
+      { id: 'site_name', label: 'اسم الموقع / المبنى', type: 'text', required: true, full: true },
+      { id: 'city', label: 'المدينة', type: 'text', required: true },
+      { id: 'district', label: 'الحي', type: 'text', required: true },
+      { id: 'site_address', label: 'العنوان التفصيلي', type: 'textarea', required: true, full: true, minLength: 10,
+        msg: 'العنوان التفصيلي قصير جدا' },
+      { id: 'lat', label: 'خط العرض (Latitude)', type: 'number', step: 'any', required: true, min: -90, max: 90 },
+      { id: 'lng', label: 'خط الطول (Longitude)', type: 'number', step: 'any', required: true, min: -180, max: 180 },
+      { id: 'property_type', label: 'نوع العقار', type: 'select', required: true,
+        options: ['سكني', 'تجاري', 'حكومي', 'صناعي', 'أرض فضاء', 'أخرى'] },
+      { id: 'owner_name', label: 'اسم مالك العقار', type: 'text', required: true },
+      { id: 'owner_consent', label: 'يوجد موافقة خطية من مالك العقار', type: 'checkbox', required: true, full: true }
+    ]
+  },
+  {
+    title: 'ثالثاً: بيانات الكاميرات',
+    fields: [
+      { id: 'camera_count', label: 'عدد الكاميرات', type: 'number', required: true, min: 1, max: 500 },
+      { id: 'camera_type', label: 'نوع الكاميرا', type: 'select', required: true,
+        options: ['ثابتة (Bullet)', 'قبة (Dome)', 'PTZ (قابلة للتحريك)', 'حرارية', 'قراءة لوحات السيارات (ANPR)'] },
+      { id: 'resolution', label: 'الدقة', type: 'select', required: true,
+        options: ['2 ميجابكسل', '4 ميجابكسل', '5 ميجابكسل', '8 ميجابكسل (4K)', 'أخرى'] },
+      { id: 'mount_height', label: 'ارتفاع التركيب (متر)', type: 'number', step: '0.1', required: true, min: 2, max: 30 },
+      { id: 'purpose', label: 'الغرض من المراقبة', type: 'select', required: true,
+        options: ['أمني', 'مروري', 'مراقبة داخلية', 'مراقبة عامة', 'أخرى'] },
+      { id: 'storage', label: 'مكان تخزين التسجيلات', type: 'select', required: true,
+        options: ['جهاز تسجيل محلي (NVR / DVR)', 'خادم سحابي', 'الاثنان معا'] },
+      { id: 'retention_days', label: 'مدة حفظ التسجيلات (يوم)', type: 'number', required: true, min: 1, max: 365 },
+      { id: 'audio', label: 'تسجيل صوت مع الفيديو', type: 'checkbox' },
+      { id: 'coverage', label: 'وصف مجال التغطية وأماكن الكاميرات', type: 'textarea', required: true, full: true, minLength: 10,
+        msg: 'يرجى وصف مجال التغطية بتفصيل أكبر' }
+    ]
+  },
+  {
+    title: 'رابعاً: بيانات الشركة والفني المنفذ',
+    fields: [
+      { id: 'company', label: 'اسم الشركة المنفذة', type: 'text', required: true },
+      { id: 'license_no', label: 'رقم ترخيص الشركة', type: 'text', required: true },
+      { id: 'tech_name', label: 'اسم الفني المسؤول', type: 'text', required: true },
+      { id: 'tech_phone', label: 'جوال الفني المسؤول', type: 'tel', required: true,
+        pattern: /^\+?\d{9,15}$/, msg: 'رقم جوال الفني غير صحيح' },
+      { id: 'start_date', label: 'تاريخ بداية التركيب المتوقع', type: 'date', required: true },
+      { id: 'end_date', label: 'تاريخ نهاية التركيب المتوقع', type: 'date', required: true }
+    ]
+  },
+  {
+    title: 'خامساً: المرفقات',
+    fields: [
+      { id: 'attachments', label: 'المستندات المرفقة (المستندات المعلّمة بـ * إلزامية)', type: 'checks', required: true, full: true,
+        options: [
+          'صورة الهوية الوطنية لمقدم الطلب *',
+          'صك الملكية أو عقد الإيجار *',
+          'موافقة خطية من مالك العقار *',
+          'مخطط توزيع الكاميرات ومجال الرؤية *',
+          'مخطط الموقع',
+          'رخصة الشركة المنفذة',
+          'المواصفات الفنية للكاميرات والجهاز',
+          'صور الموقع قبل التركيب'
+        ],
+        mandatory: ['صورة الهوية الوطنية لمقدم الطلب *', 'صك الملكية أو عقد الإيجار *', 'موافقة خطية من مالك العقار *', 'مخطط توزيع الكاميرات ومجال الرؤية *'] }
+    ]
+  },
+  {
+    title: 'سادساً: ملاحظات وإقرار',
+    fields: [
+      { id: 'notes', label: 'ملاحظات إضافية (اختياري)', type: 'textarea', full: true },
+      { id: 'declaration', label: 'أقر بأن المعلومات أعلاه صحيحة، وألتزم بالأنظمة المتعلقة بالخصوصية وحماية البيانات، وبعدم توجيه الكاميرات نحو أماكن خاصة خارج نطاق التصريح', type: 'checkbox', required: true, full: true },
+      { id: 'sign_name', label: 'اسم الموقّع', type: 'text', required: true },
+      { id: 'sign_date', label: 'تاريخ التوقيع', type: 'date', required: true }
+    ]
+  }
+];
+
+const form = document.getElementById('permitForm');
+
+/* ---------- أدوات ---------- */
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function allFields() { return SECTIONS.flatMap(s => s.fields); }
+function flash(msg) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => el.textContent = '', 4000);
+}
+
+/* ---------- بناء النموذج ---------- */
+function buildField(f) {
+  const wrap = document.createElement('div');
+  wrap.className = 'field' + (f.full ? ' full' : '');
+  const req = f.required ? ' req' : '';
+
+  if (f.type === 'checkbox') {
+    wrap.innerHTML = `<label class="checks"><input type="checkbox" id="${f.id}" name="${f.id}">
+      <span>${esc(f.label)}${f.required ? ' <b style="color:#dc2626">*</b>' : ''}</span></label>
+      <div class="err" data-err="${f.id}"></div>`;
+  } else if (f.type === 'checks') {
+    wrap.innerHTML = `<label class="${req.trim()}">${esc(f.label)}</label>
+      <div class="checks" id="${f.id}">${f.options.map(o =>
+        `<label><input type="checkbox" name="${f.id}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>
+      <div class="err" data-err="${f.id}"></div>`;
+  } else {
+    let input;
+    if (f.type === 'select') {
+      input = `<select id="${f.id}" name="${f.id}"><option value="">— اختر —</option>${f.options.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
+    } else if (f.type === 'textarea') {
+      input = `<textarea id="${f.id}" name="${f.id}" rows="3"></textarea>`;
+    } else {
+      const attrs = ['min', 'max', 'step'].filter(a => f[a] !== undefined).map(a => `${a}="${f[a]}"`).join(' ');
+      input = `<input type="${f.type}" id="${f.id}" name="${f.id}" ${attrs}>`;
+    }
+    wrap.innerHTML = `<label for="${f.id}" class="${req.trim()}">${esc(f.label)}</label>${input}
+      <div class="err" data-err="${f.id}"></div>`;
+  }
+  return wrap;
+}
+
+function renderForm() {
+  form.innerHTML = '';
+  SECTIONS.forEach(sec => {
+    const fs = document.createElement('fieldset');
+    fs.innerHTML = `<legend>${esc(sec.title)}</legend><div class="grid"></div>`;
+    const grid = fs.querySelector('.grid');
+    sec.fields.forEach(f => grid.appendChild(buildField(f)));
+    form.appendChild(fs);
+  });
+}
+
+/* ---------- قراءة / كتابة البيانات ---------- */
+function readForm() {
+  const data = {};
+  allFields().forEach(f => {
+    if (f.type === 'checkbox') data[f.id] = document.getElementById(f.id).checked;
+    else if (f.type === 'checks') data[f.id] = [...form.querySelectorAll(`input[name="${f.id}"]:checked`)].map(i => i.value);
+    else data[f.id] = document.getElementById(f.id).value.trim();
+  });
+  return data;
+}
+
+function writeForm(data) {
+  allFields().forEach(f => {
+    const v = data[f.id];
+    if (f.type === 'checkbox') document.getElementById(f.id).checked = !!v;
+    else if (f.type === 'checks') form.querySelectorAll(`input[name="${f.id}"]`).forEach(i => i.checked = (v || []).includes(i.value));
+    else document.getElementById(f.id).value = v ?? '';
+  });
+}
+
+/* ---------- التحقق ---------- */
+function validate(d) {
+  const errs = {};
+  const add = (id, msg) => { if (!errs[id]) errs[id] = msg; };
+
+  allFields().forEach(f => {
+    const v = d[f.id];
+
+    if (f.type === 'checkbox') {
+      if (f.required && !v) add(f.id, 'هذا الحقل مطلوب');
+      return;
+    }
+    if (f.type === 'checks') {
+      if (f.required && v.length === 0) add(f.id, 'اختر مرفقا واحدا على الأقل');
+      const missing = (f.mandatory || []).filter(m => !v.includes(m));
+      if (missing.length) add(f.id, 'المرفقات الإلزامية الناقصة: ' + missing.map(m => m.replace(' *', '')).join('، '));
+      return;
+    }
+
+    if (f.required && v === '') add(f.id, 'هذا الحقل مطلوب');
+    if (v === '') return;
+
+    if (f.pattern && !f.pattern.test(v)) add(f.id, f.msg || 'القيمة غير صحيحة');
+    if (f.minLength && v.length < f.minLength) add(f.id, f.msg || `يجب ألا يقل عن ${f.minLength} أحرف`);
+    if (f.type === 'number') {
+      const n = Number(v);
+      if (Number.isNaN(n)) add(f.id, 'يجب إدخال رقم');
+      else if (f.min !== undefined && n < f.min) add(f.id, `الحد الأدنى ${f.min}`);
+      else if (f.max !== undefined && n > f.max) add(f.id, `الحد الأعلى ${f.max}`);
+    }
+  });
+
+  if (d.start_date && d.end_date && d.end_date < d.start_date)
+    add('end_date', 'تاريخ النهاية يجب أن يكون بعد تاريخ البداية');
+
+  return errs;
+}
+
+function showErrors(errs) {
+  form.querySelectorAll('.invalid').forEach(e => e.classList.remove('invalid'));
+  document.querySelectorAll('[data-err]').forEach(e => e.textContent = '');
+  const box = document.getElementById('errors');
+  const keys = Object.keys(errs);
+
+  if (!keys.length) { box.style.display = 'none'; return true; }
+
+  keys.forEach(k => {
+    const el = document.getElementById(k);
+    if (el && el.tagName !== 'DIV') el.classList.add('invalid');
+    const e = document.querySelector(`[data-err="${k}"]`);
+    if (e) e.textContent = errs[k];
+  });
+  document.getElementById('errorList').innerHTML = keys.map(k => `<li>${esc(errs[k])}</li>`).join('');
+  box.style.display = 'block';
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return false;
+}
+
+/* ---------- المعاينة والطباعة ---------- */
+function buildPrintable(d) {
+  const fmt = f => {
+    const v = d[f.id];
+    if (f.type === 'checkbox') return v ? '☑ نعم' : '☐ لا';
+    if (f.type === 'checks') return v.length ? v.map(esc).join('، ') : '—';
+    return v === '' || v === undefined ? '—' : esc(v).replace(/\n/g, '<br>');
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('printable').innerHTML =
+    `<h2>استمارة طلب تصريح تركيب كاميرات مراقبة</h2>
+     <p style="text-align:center;margin:0 0 12px;font-size:12px">تاريخ الإعداد: ${today}</p>` +
+    SECTIONS.map(s => `<h3>${esc(s.title)}</h3><table>` +
+      s.fields.map(f => `<tr><td class="k">${esc(f.label)}</td><td>${fmt(f)}</td></tr>`).join('') +
+      `</table>`).join('') +
+    `<p style="margin-top:28px">توقيع مقدم الطلب: ________________________</p>`;
+}
+
+/* ---------- الأزرار ---------- */
+document.getElementById('btnPrint').addEventListener('click', () => {
+  const d = readForm();
+  if (!showErrors(validate(d))) return;
+  buildPrintable(d);
+  window.print();
+});
+
+document.getElementById('btnSave').addEventListener('click', () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(readForm()));
+  flash('تم حفظ المسودة في هذا المتصفح');
+});
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(readForm(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `camera-permit-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  flash('تم تصدير الملف');
+});
+
+document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileImport').click());
+document.getElementById('fileImport').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    writeForm(JSON.parse(await file.text()));
+    flash('تم استيراد البيانات');
+  } catch {
+    flash('الملف غير صالح');
+  }
+  e.target.value = '';
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (!confirm('هل تريد مسح جميع البيانات؟')) return;
+  renderForm();
+  localStorage.removeItem(STORAGE_KEY);
+  document.getElementById('errors').style.display = 'none';
+  flash('تم مسح النموذج');
+});
+
+/* ---------- البداية ---------- */
+renderForm();
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) { writeForm(JSON.parse(saved)); flash('تم تحميل المسودة المحفوظة'); }
+} catch { /* مسودة تالفة: نتجاهلها */ }
+</script>
+</body>
+</html>
