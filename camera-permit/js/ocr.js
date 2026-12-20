@@ -329,11 +329,11 @@ document.getElementById('ocr-apply').addEventListener('click', () => {
     const el = document.getElementById(id);
     if(el.closest('label').classList.contains('hidden')) continue;
     const v = el.value.trim();
-    if(v){ setPath(path, v); n++; }
+    if(v){ auditSet(path, v); n++; }
   }
   const kind = OCR.cur && OCR.cur.kind;
-  if(kind === 'lease'){ setPath('client.lease_type', 'عقد إيجار'); }
-  if(kind === 'ownership'){ setPath('client.lease_type', 'عقد ملكية'); }
+  if(kind === 'lease'){ auditSet('client.lease_type', 'عقد إيجار'); }
+  if(kind === 'ownership'){ auditSet('client.lease_type', 'عقد ملكية'); }
   if(!n) return flash('لا توجد قيم لتعبئتها');
   save(); bindAll(); renderChecks();
   flash(`تمت تعبئة ${n} حقل(ول) في بيانات الزبون`);

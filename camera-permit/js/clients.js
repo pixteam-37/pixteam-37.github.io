@@ -40,12 +40,13 @@ function renderActiveBar(){
 }
 async function openClient(id){
   if(!DB.records[id]) return;
+  if(DB.active && DB.records[DB.active] && DB.active !== id) await auditGuard(DB.active);
   save();
   const r = DB.records[id];
   DB.active = id;
   DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma;
   save();
-  PL.floor = 0; PL.sel = null;
+  PL.floor = 0; PL.sel = null; AUD.plan = null;
   renderStatic(); bindAll(); renderEquip();
   plRenderFloorSelect(); plRedraw(); plRenderProps();
   await refreshArchive();
@@ -62,17 +63,16 @@ async function createClient(){
 async function deleteClient(id){
   const r = DB.records[id];
   if(!r) return;
-  if(!confirm(`حذف سجل "${clientLabel(r)}" وكل وثائقه ومخططاته وفاتورته؟ لا يمكن التراجع.`)) return;
-  const docs = await idbAll();
-  for(const d of docs) if(d.clientId === id) await idbDel(d.id);
-  delete DB.records[id];
+  if(!confirm(`نقل سجل "${clientLabel(r)}" إلى المحذوفات؟ يمكن استعادته لاحقًا من صفحة السجل.`)) return;
+  if(id === DB.active) await auditGuard(id);
+  clientDelete(id);
   if(DB.active === id){
     DB.active = null;
     const rest = Object.keys(DB.records);
     if(rest.length) await openClient(rest[0]); else await createClient();
   }
   save(); renderRegistry(); renderActiveBar();
-  flash('تم حذف السجل');
+  flash('نُقل السجل إلى المحذوفات ويمكن استعادته من صفحة السجل');
 }
 function renderRegistry(){
   const q = (document.getElementById('reg-q').value || '').trim().toLowerCase();
@@ -108,7 +108,7 @@ function renderCatalog(){
     `<thead><tr><th>الصنف</th><th>الموديل</th><th>السعر (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
   document.querySelectorAll('[data-catdel]').forEach(b => b.addEventListener('click', () => {
     if(!confirm('حذف هذا الصنف من القائمة؟ الفواتير السابقة لن تتغير.')) return;
-    DB.catalog.splice(+b.dataset.catdel, 1); save(); renderCatalog(); renderCatalogSelect();
+    auditMutate('catalog', ()=>DB.catalog.splice(+b.dataset.catdel, 1)); save(); renderCatalog(); renderCatalogSelect();
   }));
   bindAll();
 }
@@ -125,7 +125,7 @@ function addFromCatalog(){
   if(c === undefined) return flash('اختر صنفًا من القائمة');
   const qty = Math.max(1, +document.getElementById('pf-catalog-qty').value || 1);
   // نسخ السعر الحالي إلى الفاتورة: تغيير السعر لاحقًا لا يغيّر هذه الفاتورة
-  DB.proforma.items.push({ des: [c.name, c.model].filter(Boolean).join(' '), qty, pu: Number(c.price) || 0 });
+  auditMutate('proforma.items', ()=>DB.proforma.items.push({ des: [c.name, c.model].filter(Boolean).join(' '), qty, pu: Number(c.price) || 0 }));
   save(); renderProforma(); bindAll();
   flash('أُضيف الصنف إلى الفاتورة');
 }

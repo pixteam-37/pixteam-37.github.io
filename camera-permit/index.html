@@ -252,6 +252,27 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
     </fieldset>
   </section>
 
+  <!-- السجل والتراجع -->
+  <section class="pg" id="p-log">
+    <fieldset>
+      <legend>سجل التغييرات</legend>
+      <div class="bar">
+        <select id="log-scope">
+          <option value="current">الزبون الحالي</option>
+          <option value="all">كل الزبائن</option>
+        </select>
+        <button id="log-confirm" class="sec">تأكيد كل التغييرات المعلّقة للزبون الحالي</button>
+        <button id="log-cancel" class="warn">التراجع عن كل المعلّق للزبون الحالي</button>
+      </div>
+      <p class="note">كل تعديل يُسجَّل مع قيمته القديمة والجديدة. عند مغادرة الزبون يُطلب منك تأكيد التغييرات المعلّقة أو إلغاؤها. التغييرات المؤكدة يمكن التراجع عنها من هنا ما دامت لم تُلغ.</p>
+      <div style="overflow-x:auto"><table class="eq" id="log-table"></table></div>
+    </fieldset>
+    <fieldset>
+      <legend>المحذوفات (قابلة للاستعادة)</legend>
+      <div id="trash-box"></div>
+    </fieldset>
+  </section>
+
   <!-- الأسعار -->
   <section class="pg" id="p-catalog">
     <fieldset>
@@ -324,6 +345,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 <script src="js/ocr.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/clients.js"></script>
+<script src="js/audit.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم
@@ -449,7 +471,7 @@ function defaults(){
           nif:'197370100917128000 00', nis:'1 997 3701 00917 16' },
     client:{nationality:'جزائرية'},
     plans:[{id:'f0', name:'الطابق الأرضي', bg:null, items:[]}],
-    records:{}, active:null, catalog:[],
+    records:{}, active:null, catalog:[], log:[], trash:{},
     proforma:{date:'', buyer:'', objet:'Vente et Installation le système de caméras de surveillance', tva:0, items:[]},
     equip:[]
   };
@@ -527,11 +549,11 @@ function renderProforma(){
   document.getElementById('pf-table').innerHTML =
     `<thead><tr><th>N°</th><th>Désignation</th><th>Quantité</th><th>P.U (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
   document.querySelectorAll('[data-del-item]').forEach(b=>b.addEventListener('click',()=>{
-    DB.proforma.items.splice(+b.dataset.delItem,1); save(); renderProforma(); bindAll();
+    auditMutate('proforma.items', ()=>DB.proforma.items.splice(+b.dataset.delItem,1)); save(); renderProforma(); bindAll();
   }));
 }
 document.getElementById('pf-add').addEventListener('click', ()=>{
-  DB.proforma.items.push({des:'', qty:1, pu:0}); save(); renderProforma(); bindAll();
+  auditMutate('proforma.items', ()=>DB.proforma.items.push({des:'', qty:1, pu:0})); save(); renderProforma(); bindAll();
 });
 
 function refreshLists(){
@@ -575,7 +597,7 @@ function renderEquip(){
   // تعبئة القيم
   t.querySelectorAll('[data-bind]').forEach(el=>{ const val=getPath(el.dataset.bind); if(val!==undefined) el.value=val; });
 }
-function addEquip(e){ DB.equip.push(Object.assign({des:'كاميرا مراقبة',model:'',section:'',subsection:'',origin:'P.R.C',usage:'مهني',place:'',serials:''}, e)); save(); renderEquip(); }
+function addEquip(e){ auditMutate('equip', ()=>DB.equip.push(Object.assign({des:'كاميرا مراقبة',model:'',section:'',subsection:'',origin:'P.R.C',usage:'مهني',place:'',serials:''}, e))); save(); renderEquip(); }
 
 /* ============================================================
    الوثائق: التخزين (IndexedDB) والمحرر
@@ -595,7 +617,7 @@ const idbClear = () => tx('readwrite', s=>s.clear());
 const idbAll = () => tx('readonly', s=>s.getAll());
 
 async function refreshArchive(){
-  ARCH = (await idbAll()).filter(f => f.clientId === DB.active);
+  ARCH = (await idbAll()).filter(f => f.clientId === DB.active && !f.deletedAt);
   ARCH.sort((a,b)=>a.created.localeCompare(b.created));
   const kindLabel = Object.fromEntries(DOC_KINDS);
   document.getElementById('archive').innerHTML = ARCH.map(f=>
@@ -689,7 +711,9 @@ document.getElementById('files').addEventListener('change', e=>{
 });
 document.getElementById('save-doc').addEventListener('click', async ()=>{
   if(!ed.base) return;
-  await idbPut({ id: uid(), clientId: DB.active, kind: document.getElementById('kind').value, name: queue[0]?.name||'', created: new Date().toISOString(), dataUrl: exportEdited() });
+  const docId = uid(), kind = document.getElementById('kind').value;
+  await idbPut({ id: docId, clientId: DB.active, kind, name: queue[0]?.name||'', created: new Date().toISOString(), dataUrl: exportEdited() });
+  auditAdd({ type: 'doc', action: 'add', docId, kind, clientId: DB.active }); save();
   queue.shift();
   flash('تم حفظ الوثيقة في الأرشيف');
   ed.base = null;
@@ -701,7 +725,7 @@ document.getElementById('cancel-doc').addEventListener('click', ()=>{
 });
 document.getElementById('archive').addEventListener('click', async e=>{
   const id = e.target.dataset.deldoc;
-  if(id && confirm('حذف هذه الوثيقة من الأرشيف؟')){ await idbDel(id); refreshArchive(); }
+  if(id && confirm('نقل هذه الوثيقة إلى المحذوفات؟ يمكن استعادتها لاحقًا.')){ await docDelete(id); }
 });
 
 /* ============================================================
@@ -710,7 +734,7 @@ document.getElementById('archive').addEventListener('click', async e=>{
 document.addEventListener('input', e=>{
   const p = e.target.dataset && e.target.dataset.bind;
   if(!p) return;
-  setPath(p, e.target.value); save(); renderChecks();
+  auditSet(p, e.target.value); save(); renderChecks();
   if(p.endsWith('.serials')){
     const td = e.target.closest('tr').querySelector('td.qty');
     if(td) td.textContent = eqQty(DB.equip[+p.split('.')[1]]);
@@ -718,11 +742,11 @@ document.addEventListener('input', e=>{
 });
 document.addEventListener('change', e=>{
   const p = e.target.dataset && e.target.dataset.bind;
-  if(p){ setPath(p, e.target.value); save(); refreshLists(); renderChecks(); }
+  if(p){ auditSet(p, e.target.value); save(); refreshLists(); renderChecks(); }
 });
 document.getElementById('eq-table').addEventListener('click', e=>{
   const i = e.target.dataset.del;
-  if(i!==undefined && confirm('حذف هذا التجهيز؟')){ DB.equip.splice(+i,1); save(); renderEquip(); }
+  if(i!==undefined && confirm('حذف هذا التجهيز؟')){ auditMutate('equip', ()=>DB.equip.splice(+i,1)); save(); renderEquip(); }
 });
 document.getElementById('btn-add').addEventListener('click', ()=>{ addEquip({}); });
 document.getElementById('btn-bulk').addEventListener('click', ()=>{
@@ -732,7 +756,7 @@ document.getElementById('btn-bulk').addEventListener('click', ()=>{
   flash(`تمت إضافة ${n} كاميرا`);
 });
 
-const PAGES = [['org','الإعدادات'],['registry','الزبائن'],['client','بيانات الزبون'],['docs','الوثائق'],['equip','المعدات'],['plan','المخطط'],['forms','الاستمارات'],['proforma','الفاتورة'],['catalog','الأسعار'],['backup','نسخ احتياطي']];
+const PAGES = [['org','الإعدادات'],['registry','الزبائن'],['client','بيانات الزبون'],['docs','الوثائق'],['equip','المعدات'],['plan','المخطط'],['forms','الاستمارات'],['proforma','الفاتورة'],['catalog','الأسعار'],['log','السجل والتراجع'],['backup','نسخ احتياطي']];
 function show(id){
   PAGES.forEach(([k])=>document.getElementById('p-'+k).classList.toggle('on', k===id));
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id));
@@ -740,6 +764,7 @@ function show(id){
   if(id==='registry') renderRegistry();
   if(id==='catalog') renderCatalog();
   if(id==='proforma') renderProforma();
+  if(id==='log') renderLog();
 }
 document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}">${l}</button>`).join('');
 document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page) show(e.target.dataset.page); });
@@ -777,9 +802,13 @@ document.getElementById('btn-new').addEventListener('click', createClient);
 document.getElementById('reg-new').addEventListener('click', createClient);
 document.getElementById('reg-q').addEventListener('input', renderRegistry);
 document.getElementById('cat-add').addEventListener('click', () => {
-  DB.catalog.push({ id: uid(), name: '', model: '', price: 0 }); save(); renderCatalog(); renderCatalogSelect();
+  auditMutate('catalog', ()=>DB.catalog.push({ id: uid(), name: '', model: '', price: 0 })); save(); renderCatalog(); renderCatalogSelect();
 });
 document.getElementById('pf-catalog-add').addEventListener('click', addFromCatalog);
+document.getElementById('log-scope').addEventListener('change', renderLog);
+document.getElementById('log-confirm').addEventListener('click', auditConfirmAll);
+document.getElementById('log-cancel').addEventListener('click', auditCancelAll);
+window.addEventListener('beforeunload', e => { if(auditPending(DB.active)){ e.preventDefault(); e.returnValue = ''; } });
 
 /* ============================================================
    البداية

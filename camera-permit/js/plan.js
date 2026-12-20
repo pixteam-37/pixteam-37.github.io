@@ -219,7 +219,7 @@ function plDeleteSelected(){
   f.items = f.items.filter(x => x.id !== PL.sel);
   PL.sel = null; plSave(); plRedraw(); plRenderProps();
 }
-function plSave(){ save(); }
+function plSave(){ auditPlans(); save(); }
 function plSetTool(t){
   PL.tool = t;
   document.querySelectorAll('#pl-tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
