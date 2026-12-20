@@ -195,7 +195,7 @@ async function refreshAll(){
   renderStatic(); bindAll(); renderEquip();
   plRenderFloorSelect(); plRedraw(); plRenderProps();
   renderCatalog(); renderRegistry(); renderActiveBar(); renderChecks();
-  await refreshArchive();
+  await refreshArchive(); renderLocation();
 }
 
 /* ---------- صفحة السجل ---------- */
