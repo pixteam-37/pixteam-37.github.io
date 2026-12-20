@@ -139,9 +139,13 @@ function ovPage(cfg, items, pageNo, pages){
   return `<div class="ov" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
 
+/* ترتيب صفوف البطاقة التقنية حسب الموديل (ثم حسب ترتيب الإدخال داخل الموديل) */
+function sortedEquip(){
+  return [...DB.equip].sort((a, b) => (a.model || '').trim().localeCompare((b.model || '').trim(), 'en', { numeric: true, sensitivity: 'base' }));
+}
 function buildPages(key){
   const cfg = FORM_CFG[key];
-  const rows = DB.equip;
+  const rows = key === 'card' ? sortedEquip() : DB.equip;
   const T = cfg.table;
   if(!T) return ovPage(cfg, [...cfg.first(), ...cfg.last()], 1, 1);
   // موضع كل صف: إما قائمة صفوف محددة، أو صفوف متساوية الارتفاع
