@@ -163,7 +163,7 @@ function buildPages(key){
 }
 
 const FORMS = Object.fromEntries(Object.keys(FORM_CFG).map(k => [k, () => buildPages(k)]));
-const ALL_FORMS = ['buy', 'pledge', 'info', 'card', 'proforma'];
+const ALL_FORMS = ['buy', 'pledge', 'info', 'card', 'plans', 'proforma'];
 let lastPreview = null;
 
 function showPreview(keys){

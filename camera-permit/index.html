@@ -42,6 +42,12 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:13px}
 .tools input[type=range]{width:120px}
 .hidden{display:none!important}
+#pl-tools button.on{background:var(--ac,#2563eb);color:#fff}
+.plan-wrap{border:1px solid var(--bd);background:#fff;overflow:auto;margin:8px 0}
+#plan-cv{width:100%;max-width:1000px;display:block;touch-action:none;margin:auto}
+.plp{page-break-after:always;text-align:center;padding:4mm}
+.plp .plt{font-weight:bold;font-size:13pt;margin-bottom:3mm}
+.plp img{width:100%;max-height:255mm;object-fit:contain}
 .ocr-wrap{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}
 .ocr-img{max-width:380px;width:100%;border:1px solid var(--bd);background:#fff}
 .ocr-side{flex:1;min-width:260px;display:grid;gap:8px;align-content:start}
@@ -194,6 +200,30 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
     </fieldset>
   </section>
 
+  <!-- المخطط -->
+  <section class="pg" id="p-plan">
+    <fieldset>
+      <legend>مخطط الكاميرات</legend>
+      <div class="bar">
+        <label>الطابق <select id="pl-floor"></select></label>
+        <label>اسم الطابق <input id="pl-fname"></label>
+        <button class="sec sm" id="pl-add-floor">إضافة طابق</button>
+        <button class="sec sm" id="pl-del-floor">حذف الطابق</button>
+      </div>
+      <div class="bar" id="pl-tools"></div>
+      <div class="bar">
+        <label>صورة خلفية (مخطط أو صورة للموقع) <input type="file" id="pl-bg" accept="image/*"></label>
+        <button class="sec sm" id="pl-bg-clear">إزالة الخلفية</button>
+        <button class="sec sm" id="pl-clear">مسح رموز الطابق</button>
+        <button class="sec sm" id="pl-export">تحميل الطابق كصورة</button>
+      </div>
+      <div class="plan-wrap"><canvas id="plan-cv"></canvas></div>
+      <div class="bar" id="pl-props"></div>
+      <p class="note" id="pl-summary"></p>
+      <p class="note">اختر أداة ثم اضغط على المخطط لوضع الرمز. الكاميرات تُرقَّم تلقائيًا (C1، C2 …). اختر رمزًا لتغيير اتجاهه أو وسمه أو حذفه. مفتاح الرموز يظهر تلقائيًا في الصورة المطبوعة.</p>
+    </fieldset>
+  </section>
+
   <!-- الاستمارات -->
   <section class="pg" id="p-forms">
     <fieldset>
@@ -204,6 +234,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
         <button data-form="use">طلب رخصة استغلال</button>
         <button data-form="pledge">التعهد (الملحق الثامن)</button>
         <button data-form="card">البطاقة التقنية</button>
+        <button data-form="plans">مخططات الطوابق</button>
         <button data-form="proforma">الفاتورة الشكلية</button>
         <button class="sec" data-form="acq">ملف الاقتناء (الأول)</button>
         <button class="sec" data-form="usage">ملف الاستغلال (الثاني)</button>
@@ -248,6 +279,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 <script src="vendor/ocr/tesseract.min.js"></script>
 <script src="js/forms.js"></script>
 <script src="js/ocr.js"></script>
+<script src="js/plan.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم
@@ -360,6 +392,7 @@ function defaults(){
           bdl:'005004630000020838 9', bna:'0010041103000190763', rc:'37/00-3218396 B22',
           nif:'197370100917128000 00', nis:'1 997 3701 00917 16' },
     client:{nationality:'جزائرية'},
+    plans:[{id:'f0', name:'الطابق الأرضي', bg:null, items:[]}],
     proforma:{date:'', buyer:'', objet:'Vente et Installation le système de caméras de surveillance', tva:0, items:[]},
     equip:[]
   };
@@ -636,7 +669,7 @@ document.getElementById('btn-bulk').addEventListener('click', ()=>{
   flash(`تمت إضافة ${n} كاميرا`);
 });
 
-const PAGES = [['org','الإعدادات'],['client','الزبون'],['docs','الوثائق'],['equip','المعدات'],['forms','الاستمارات'],['proforma','الفاتورة'],['backup','نسخ احتياطي']];
+const PAGES = [['org','الإعدادات'],['client','الزبون'],['docs','الوثائق'],['equip','المعدات'],['plan','المخطط'],['forms','الاستمارات'],['proforma','الفاتورة'],['backup','نسخ احتياطي']];
 function show(id){
   PAGES.forEach(([k])=>document.getElementById('p-'+k).classList.toggle('on', k===id));
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id));
@@ -685,6 +718,7 @@ document.getElementById('btn-new').addEventListener('click', async ()=>{
 renderStatic();
 bindAll();
 renderEquip();
+initPlan();
 show('org');
 refreshArchive();
 </script>
