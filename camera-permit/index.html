@@ -162,6 +162,12 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
         <div class="ocr-side">
           <p class="note" id="ocr-status"></p>
           <p class="note" id="ocr-info"></p>
+          <label class="f"><span>اللقب (عربي)</span><input id="ocr-last"></label>
+          <label class="f"><span>الاسم (عربي)</span><input id="ocr-first"></label>
+          <label class="f"><span>اسم الأب</span><input id="ocr-father"></label>
+          <label class="f"><span>اسم الأم</span><input id="ocr-mother"></label>
+          <label class="f"><span>اللقب بالحروف اللاتينية</span><input id="ocr-fr-last"></label>
+          <label class="f"><span>الاسم بالحروف اللاتينية</span><input id="ocr-fr-first"></label>
           <label class="f"><span>رقم بطاقة التعريف</span><input id="ocr-nid"></label>
           <label class="f"><span>تاريخ الازدياد</span><select id="ocr-birth"></select></label>
           <label class="f"><span>تاريخ صدور البطاقة</span><select id="ocr-issue"></select></label>
@@ -296,6 +302,8 @@ const CLIENT_GROUPS = {
   'cl-id': [
     {p:'client.last_name', l:'اللقب'},
     {p:'client.first_name', l:'الاسم'},
+    {p:'client.name_fr_last', l:'اللقب بالحروف اللاتينية'},
+    {p:'client.name_fr_first', l:'الاسم بالحروف اللاتينية'},
     {p:'client.father', l:'اسم الأب'},
     {p:'client.mother', l:'اسم الأم'},
     {p:'client.birth_date', l:'تاريخ الازدياد', t:'date'},

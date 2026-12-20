@@ -43,6 +43,53 @@ function findNid(t){ const m = t.match(/\b\d{9}\b/); return m ? m[0] : ''; }
 function findNin(t){ const m = t.match(/\b\d{18}\b/); return m ? m[0] : ''; }
 function yy2(yy, past){ const n = +yy; const cur = new Date().getFullYear() % 100; return past ? (n > cur ? 1900 + n : 2000 + n) : 2000 + n; }
 
+/* أسماء عربية: تنظيف النص المقروء وإزالة الرموز والكلمات القصيرة الناتجة عن الضوضاء */
+function arTokens(s){
+  return String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[^\u0621-\u064A\s]/g,' ')
+    .split(/\s+/).filter(w => w.length >= 2);
+}
+function lineAfterLabel(lines, re){
+  const i = lines.findIndex(l => re.test(l));
+  if(i < 0) return { value: '', index: -1 };
+  return { value: lines[i].replace(re, ''), index: i };
+}
+/* يستخرج الاسم واللقب والأب والأم من النص العربي (بطاقة التعريف أو شهادة الميلاد) */
+function parseArabicNames(text){
+  const lines = text.split(/\n/).map(l => l.trim()).filter(Boolean);
+  const out = { last: '', first: '', father: '', mother: '' };
+  // شهادة الميلاد: "المسمى: اللقب الاسم" ثم "ابن: ..." ثم "و...: ..."
+  const named = lineAfterLabel(lines, /^.*?ال\s*م?\s*س[مى]\S*\s*/);
+  if(named.index >= 0){
+    const t = arTokens(named.value);
+    if(t.length >= 2){ out.last = t[0]; out.first = t.slice(1).join(' '); }
+  }
+  const fa = lineAfterLabel(lines, /^.*?ابن(?=\s|\(|$)\s*/);
+  if(fa.index >= 0){ const t = arTokens(fa.value); out.father = t[0] || ''; }
+  if(fa.index >= 0 && out.last){
+    // اسم الأم يحمل عادة لقب العائلة نفسه: نبحث عن السطر الذي يحوي اللقب بعد سطر الأب
+    for(let j = fa.index + 1; j < Math.min(lines.length, fa.index + 5) && !out.mother; j++){
+      const t = arTokens(lines[j]);
+      const k = t.indexOf(out.last);
+      if(k >= 1 && t[k - 1].length >= 3) out.mother = t[k - 1] + ' ' + out.last;
+    }
+  }
+  // بطاقة التعريف: الاسم بعد عبارة "الإسم"، واللقب في السطر الذي يسبقه
+  if(!out.first){
+    const nm = lines.findIndex(l => /(?:الإسم|الاسم|الإم|الأسم)\s*[:：]/.test(l));
+    if(nm >= 0){
+      const t = arTokens(lines[nm].replace(/^.*?[:：]/, ''));
+      if(t.length) out.first = t.join(' ');
+      if(!out.last){
+        for(let j = nm - 1; j >= Math.max(0, nm - 3); j--){
+          const p = arTokens(lines[j]).filter(w => w.length >= 3);
+          if(p.length){ out.last = p[0]; break; }
+        }
+      }
+    }
+  }
+  return out;
+}
+
 /* قراءة منطقة القراءة الآلية (MRZ) في ظهر بطاقة التعريف: رقم الوثيقة وتاريخ الازدياد والانتهاء والاسم بالحروف اللاتينية */
 function parseMRZ(t){
   const lines = t.split(/\n/).map(l => l.toUpperCase().replace(/[^A-Z0-9<]/g, '')).filter(l => l.length >= 20);
@@ -95,6 +142,13 @@ async function ocrRun(id){
     ocrFillOptions(document.getElementById('ocr-issue'), dates, 'اختر التاريخ');
     if(mrz && mrz.birth) document.getElementById('ocr-birth').value = mrz.birth;
     else if(doc.kind === 'birth' && dates.length) document.getElementById('ocr-birth').value = dates[0];
+    const names = parseArabicNames(text);
+    document.getElementById('ocr-last').value = names.last;
+    document.getElementById('ocr-first').value = names.first;
+    document.getElementById('ocr-father').value = names.father;
+    document.getElementById('ocr-mother').value = names.mother;
+    document.getElementById('ocr-fr-last').value = (mrz && mrz.surname) || '';
+    document.getElementById('ocr-fr-first').value = (mrz && mrz.given) || '';
     const nin = findNin(text);
     const info = [];
     if(mrz && (mrz.surname || mrz.given)) info.push(`الاسم بالحروف اللاتينية (من المنطقة الآلية): ${mrz.surname} ${mrz.given}`);
@@ -120,6 +174,15 @@ document.getElementById('ocr-apply').addEventListener('click', () => {
   const birth = document.getElementById('ocr-birth').value;
   const issue = document.getElementById('ocr-issue').value;
   let n = 0;
+  const fields = [
+    ['ocr-last','client.last_name'], ['ocr-first','client.first_name'],
+    ['ocr-father','client.father'], ['ocr-mother','client.mother'],
+    ['ocr-fr-last','client.name_fr_last'], ['ocr-fr-first','client.name_fr_first']
+  ];
+  for(const [id, path] of fields){
+    const v = document.getElementById(id).value.trim();
+    if(v){ setPath(path, v); n++; }
+  }
   if(nid){ setPath('client.nid', nid); n++; }
   if(birth){ setPath('client.birth_date', birth); n++; }
   if(issue){ setPath('client.nid_date', issue); n++; }
