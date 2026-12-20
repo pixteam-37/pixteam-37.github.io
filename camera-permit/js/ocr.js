@@ -40,6 +40,28 @@ function findDates(t){
   return [...new Set(out.filter(Boolean))];
 }
 function findNid(t){ const m = t.match(/\b\d{9}\b/); return m ? m[0] : ''; }
+function findNin(t){ const m = t.match(/\b\d{18}\b/); return m ? m[0] : ''; }
+function yy2(yy, past){ const n = +yy; const cur = new Date().getFullYear() % 100; return past ? (n > cur ? 1900 + n : 2000 + n) : 2000 + n; }
+
+/* قراءة منطقة القراءة الآلية (MRZ) في ظهر بطاقة التعريف: رقم الوثيقة وتاريخ الازدياد والانتهاء والاسم بالحروف اللاتينية */
+function parseMRZ(t){
+  const lines = t.split(/\n/).map(l => l.toUpperCase().replace(/[^A-Z0-9<]/g, '')).filter(l => l.length >= 20);
+  const i = lines.findIndex(l => l.includes('IDDZA'));
+  if(i < 0 || !lines[i + 1] || !lines[i + 2]) return null;
+  const l1 = lines[i], l2 = lines[i + 1], l3 = lines[i + 2];
+  const docNo = l1.slice(l1.indexOf('IDDZA') + 5, l1.indexOf('IDDZA') + 14).replace(/</g, '');
+  const bd = l2.slice(0, 6), ex = l2.slice(8, 14);
+  const names = l3.split('<<');
+  const ok = v => /^\d{6}$/.test(v);
+  const birth = ok(bd) ? isoDate(yy2(bd.slice(0,2), true), +bd.slice(2,4), +bd.slice(4,6)) : null;
+  const expiry = ok(ex) ? isoDate(yy2(ex.slice(0,2), false), +ex.slice(2,4), +ex.slice(4,6)) : null;
+  return {
+    docNo: /^\d{9}$/.test(docNo) ? docNo : '',
+    birth, expiry,
+    surname: (names[0] || '').replace(/</g, ' ').trim(),
+    given: (names[1] || '').replace(/</g, ' ').trim()
+  };
+}
 function findRc(t){ const m = t.match(/\b\d{2}\/\d{2}-\d{6,8}(?:\s?[A-Z]\d{2})?/); return m ? m[0] : ''; }
 
 function ocrFillOptions(sel, dates, label){
@@ -56,22 +78,31 @@ async function ocrRun(id){
   panel.classList.remove('hidden');
   document.getElementById('ocr-img').src = doc.dataUrl;
   document.getElementById('ocr-text').value = '';
+  document.getElementById('ocr-info').textContent = '';
   panel.scrollIntoView({ behavior: 'smooth' });
   try{
     const w = await ocrGetWorker();
     ocrStatus('جاري القراءة...');
     const { data } = await w.recognize(doc.dataUrl);
     const text = normDigits(data.text || '');
-    const dates = findDates(text);
-    OCR.cur = { id, kind: doc.kind, text, dates };
+    const mrz = parseMRZ(text);
+    const dates = [...new Set([...(mrz && mrz.birth ? [mrz.birth] : []), ...findDates(text), ...(mrz && mrz.expiry ? [mrz.expiry] : [])])];
+    OCR.cur = { id, kind: doc.kind, text, dates, mrz };
     document.getElementById('ocr-text').value = text;
-    document.getElementById('ocr-nid').value = findNid(text) || DB.client.nid || '';
+    document.getElementById('ocr-nid').value = (mrz && mrz.docNo) || findNid(text) || DB.client.nid || '';
     document.getElementById('ocr-rc').value = findRc(text);
     ocrFillOptions(document.getElementById('ocr-birth'), dates, 'اختر التاريخ');
     ocrFillOptions(document.getElementById('ocr-issue'), dates, 'اختر التاريخ');
-    if(doc.kind === 'birth' && dates.length) document.getElementById('ocr-birth').value = dates[0];
+    if(mrz && mrz.birth) document.getElementById('ocr-birth').value = mrz.birth;
+    else if(doc.kind === 'birth' && dates.length) document.getElementById('ocr-birth').value = dates[0];
+    const nin = findNin(text);
+    const info = [];
+    if(mrz && (mrz.surname || mrz.given)) info.push(`الاسم بالحروف اللاتينية (من المنطقة الآلية): ${mrz.surname} ${mrz.given}`);
+    if(mrz && mrz.expiry) info.push(`تاريخ الانتهاء: ${mrz.expiry.split('-').reverse().join('/')}`);
+    if(nin) info.push(`رقم التعريف الوطني (18 رقم): ${nin}`);
+    document.getElementById('ocr-info').textContent = info.join(' | ');
     ocrStatus(dates.length
-      ? 'تمت القراءة. راجع القيم قبل التعبئة، فالقراءة من الصور قد تخطئ.'
+      ? 'تمت القراءة. راجع كل قيمة قبل التعبئة، فالقراءة من الصور قد تخطئ.'
       : 'تمت القراءة ولم يُعثر على تاريخ. أدخل القيم يدويًا أو صحح النص.');
   }catch(err){
     ocrStatus('تعذرت القراءة: ' + (err.message || err));
