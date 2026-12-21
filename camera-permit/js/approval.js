@@ -25,9 +25,12 @@ function apprLines(){
   const c = DB.client || {};
   const name = [c.last_name, c.first_name].filter(Boolean).join(' ') || '…………………';
   const n = apprCameraCount();
+  const place = c.site_type || '…………………';
   return [
     'خاصة بملف السيد:',
     name,
+    'نوع مكان التركيب:',
+    place,
     'عدد الكميرات:',
     `كميرا ${String(n).padStart(2, '0')}`
   ];
