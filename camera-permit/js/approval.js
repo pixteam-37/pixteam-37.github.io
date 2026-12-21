@@ -31,8 +31,8 @@ function apprLines(){
     name,
     'نوع مكان التركيب:',
     place,
-    'عدد الكميرات:',
-    `كميرا ${String(n).padStart(2, '0')}`
+    'عدد الكاميرات:',
+    `كاميرا ${String(n).padStart(2, '0')}`
   ];
 }
 function apprPage(num, src){
