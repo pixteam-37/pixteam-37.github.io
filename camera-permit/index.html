@@ -404,18 +404,15 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
     <fieldset>
       <legend>النسخ الاحتياطي</legend>
       <fieldset>
-        <legend>الحفظ التلقائي في Google Drive</legend>
-        <p class="note">يحفظ البرنامج نسخة كاملة في Drive بعد كل تغيير، ويمكنك فتحها من أي جهاز بنفس البريد. يحتاج مرة واحدة إلى معرّف عميل من Google Cloud (انظر التعليمات في الأسفل).</p>
-        <label>معرّف العميل (Client ID) <input id="cloud-client" placeholder="xxxxx.apps.googleusercontent.com" dir="ltr"></label>
-        <label>البريد المسموح <input id="cloud-email" type="email" placeholder="name@gmail.com" dir="ltr"></label>
+        <legend>الحساب والحفظ في Google Drive</legend>
+        <p class="note" id="cloud-status"></p>
         <div class="bar">
-          <button class="sec" id="cloud-save">حفظ الإعدادات</button>
-          <button id="cloud-in">تسجيل الدخول بـ Google</button>
-          <button class="sec" id="cloud-out">تسجيل الخروج</button>
+          <button id="cloud-in">تسجيل الدخول بحساب Google</button>
+          <button class="sec" id="cloud-out" hidden>تسجيل الخروج (العمل كضيف)</button>
           <button class="sec" id="cloud-up">حفظ الآن</button>
           <button class="sec" id="cloud-down">استعادة من Drive</button>
         </div>
-        <p class="note" id="cloud-status"></p>
+        <p class="note">عند تسجيل الدخول يُنشأ في Drive مجلد "بيانات تراخيص الكاميرات" ويُحفظ فيه كل شيء تلقائيًا. بدون تسجيل الدخول يعمل البرنامج على هذا الجهاز فقط.</p>
       </fieldset>
       <div class="bar">
         <button id="btn-export">تصدير نسخة احتياطية (JSON مع الصور)</button>
