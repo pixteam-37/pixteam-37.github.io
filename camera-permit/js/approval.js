@@ -1,0 +1,73 @@
+/* ============================================================
+   صفحة الاعتماد (من النوع الأول): الوثيقة الرسمية ثابتة ولا تتغير.
+   القالب (صورتا الصفحتين الفارغتين) يرفعه المستخدم مرة واحدة من جهازه،
+   ويُحفظ في متصفحه فقط، ولا يُنشر مع البرنامج ولا يظهر في المستودع.
+   يتغير فقط المربع الذي يحمل اسم الزبون وعدد الكاميرات.
+   ============================================================ */
+const APPR_KEY = 'permit-approval-tpl-v1';
+const APPR_W = 1623, APPR_H = 2296; // أبعاد صفحات الاعتماد
+/* مواضع المربع بالنسبة إلى الصفحة (من قياس الصفحات الأصلية) */
+const APPR_BOX = {
+  1: { right: 10.7, top: 71.4, width: 24.0, size: 4.6, align: 'right' },
+  2: { left: 25.9, top: 50.5, width: 52.0, size: 6.6, align: 'center' }
+};
+function apprTpl(){
+  try{ return JSON.parse(localStorage.getItem(APPR_KEY) || 'null') || {}; }
+  catch{ return {}; }
+}
+function apprSave(t){ localStorage.setItem(APPR_KEY, JSON.stringify(t)); }
+function apprCameraCount(){
+  let n = 0;
+  (DB.plans || []).forEach(f => (f.items || []).forEach(it => { if(it.t === 'cam_in' || it.t === 'cam_out') n++; }));
+  return n;
+}
+function apprLines(){
+  const c = DB.client || {};
+  const name = [c.last_name, c.first_name].filter(Boolean).join(' ') || '…………………';
+  const n = apprCameraCount();
+  return [
+    'خاصة بملف السيد:',
+    name,
+    'عدد الكميرات:',
+    `كميرا ${String(n).padStart(2, '0')}`
+  ];
+}
+function apprPage(num, src){
+  const b = APPR_BOX[num];
+  const pos = b.align === 'right'
+    ? `right:${b.right}%;top:${b.top}%;text-align:right`
+    : `left:${b.left}%;top:${b.top}%;text-align:center`;
+  const lines = apprLines().map(l => `<div>${esc(l)}</div>`).join('');
+  return `<div class="ov appr" style="aspect-ratio:${APPR_W}/${APPR_H};background-image:url('${src}')">
+    <div class="apprbox" style="${pos};width:${b.width}%;font-size:${b.size}cqw">${lines}</div>
+  </div>`;
+}
+function buildApproval(){
+  const t = apprTpl();
+  if(!t.p1 || !t.p2){
+    return `<div class="plp"><div class="plt">صفحتا الاعتماد</div><p class="note">لم يُرفع قالب الاعتماد بعد. ارفع صورتي الصفحتين من صفحة "الاستمارات" ثم أعد المعاينة.</p></div>`;
+  }
+  return apprPage(1, t.p1) + apprPage(2, t.p2);
+}
+FORMS.approval = buildApproval;
+
+function apprRenderStatus(){
+  const t = apprTpl();
+  const el = document.getElementById('appr-status');
+  if(el) el.textContent = (t.p1 && t.p2) ? 'القالب مرفوع في هذا الجهاز.' : 'لم يُرفع القالب بعد.';
+}
+function initApproval(){
+  ['1', '2'].forEach(n => {
+    document.getElementById('appr-file' + n).addEventListener('change', async e => {
+      const f = e.target.files[0]; if(!f) return;
+      const src = await plLoadScaled(f, 1800);
+      const t = apprTpl(); t['p' + n] = src; apprSave(t);
+      e.target.value = ''; apprRenderStatus(); flash(`تم رفع صفحة الاعتماد ${n}`);
+    });
+  });
+  document.getElementById('appr-clear').addEventListener('click', () => {
+    if(!confirm('حذف قالب الاعتماد من هذا الجهاز؟')) return;
+    localStorage.removeItem(APPR_KEY); apprRenderStatus();
+  });
+  apprRenderStatus();
+}

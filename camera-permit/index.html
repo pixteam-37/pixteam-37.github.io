@@ -61,6 +61,8 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 #loc-hint{height:1.6em;line-height:1.6em;overflow:hidden;white-space:nowrap;margin:4px 0}
 .cropbox input[type=range]{width:120px;vertical-align:middle}
 .locp{page-break-inside:avoid;text-align:right}
+.appr{position:relative;page-break-after:always;margin:0 auto 6mm;max-width:210mm}
+.apprbox{position:absolute;background:#fff;color:#000;font-weight:700;line-height:1.55;padding:.8cqw 1.2cqw;font-family:Arial,Tahoma,sans-serif;box-sizing:border-box}
 .locp .locw img{max-height:170mm;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
 .plp{page-break-after:always;text-align:center;padding:4mm}
 .plp .plt{font-weight:bold;font-size:13pt;margin-bottom:3mm}
@@ -350,6 +352,16 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
   <!-- الاستمارات -->
   <section class="pg" id="p-forms">
     <fieldset>
+      <legend>قالب صفحتي الاعتماد</legend>
+      <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
+      <div class="bar">
+        <label class="sec sm">رفع الصفحة الأولى <input type="file" id="appr-file1" accept="image/*" hidden></label>
+        <label class="sec sm">رفع الصفحة الثانية <input type="file" id="appr-file2" accept="image/*" hidden></label>
+        <button class="warn sm" id="appr-clear">حذف القالب من هذا الجهاز</button>
+      </div>
+      <p class="note" id="appr-status"></p>
+    </fieldset>
+    <fieldset>
       <legend>الاستمارات</legend>
       <div class="bar">
         <button data-form="buy">طلب رخصة اقتناء</button>
@@ -357,6 +369,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
         <button data-form="use">طلب رخصة استغلال</button>
         <button data-form="pledge">التعهد (الملحق الثامن)</button>
         <button data-form="card">البطاقة التقنية</button>
+        <button data-form="approval">صفحتا الاعتماد</button>
         <button data-form="plans">مخططات الطوابق</button>
         <button data-form="location">صورة موقع التركيب</button>
         <button data-form="proforma">الفاتورة الشكلية</button>
@@ -415,6 +428,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 <script src="js/ocr.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/site.js"></script>
+<script src="js/approval.js"></script>
 <script src="js/clients.js"></script>
 <script src="js/audit.js"></script>
 <script>
@@ -921,6 +935,7 @@ window.addEventListener('beforeunload', e => { if(auditPending(DB.active)){ e.pr
    ============================================================ */
 initPlan();
 initLocation();
+initApproval();
 ensureRecords(); save();
 (async () => {
   await migrateDocs();
