@@ -403,6 +403,20 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
   <section class="pg" id="p-backup">
     <fieldset>
       <legend>النسخ الاحتياطي</legend>
+      <fieldset>
+        <legend>الحفظ التلقائي في Google Drive</legend>
+        <p class="note">يحفظ البرنامج نسخة كاملة في Drive بعد كل تغيير، ويمكنك فتحها من أي جهاز بنفس البريد. يحتاج مرة واحدة إلى معرّف عميل من Google Cloud (انظر التعليمات في الأسفل).</p>
+        <label>معرّف العميل (Client ID) <input id="cloud-client" placeholder="xxxxx.apps.googleusercontent.com" dir="ltr"></label>
+        <label>البريد المسموح <input id="cloud-email" type="email" placeholder="name@gmail.com" dir="ltr"></label>
+        <div class="bar">
+          <button class="sec" id="cloud-save">حفظ الإعدادات</button>
+          <button id="cloud-in">تسجيل الدخول بـ Google</button>
+          <button class="sec" id="cloud-out">تسجيل الخروج</button>
+          <button class="sec" id="cloud-up">حفظ الآن</button>
+          <button class="sec" id="cloud-down">استعادة من Drive</button>
+        </div>
+        <p class="note" id="cloud-status"></p>
+      </fieldset>
       <div class="bar">
         <button id="btn-export">تصدير نسخة احتياطية (JSON مع الصور)</button>
         <button class="sec" id="btn-import">استيراد نسخة احتياطية</button>
@@ -431,6 +445,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 <script src="js/approval.js"></script>
 <script src="js/clients.js"></script>
 <script src="js/audit.js"></script>
+<script src="js/cloud.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم
@@ -586,6 +601,7 @@ function save(){
   }
   const { log, ...rest } = DB; // السجل لا يُحفظ مع البيانات، بل في ملفه المنفصل
   localStorage.setItem(KEY, JSON.stringify(rest));
+  if(typeof cloudTouch === 'function') cloudTouch();
 }
 
 function getPath(p){ return p.split('.').reduce((o,k)=>o==null?undefined:o[k], DB); }
@@ -936,6 +952,7 @@ window.addEventListener('beforeunload', e => { if(auditPending(DB.active)){ e.pr
 initPlan();
 initLocation();
 initApproval();
+initCloud();
 ensureRecords(); save();
 (async () => {
   await migrateDocs();
