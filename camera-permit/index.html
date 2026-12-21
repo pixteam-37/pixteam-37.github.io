@@ -6,27 +6,29 @@
 <title>نظام ملفات تراخيص كاميرات المراقبة</title>
 <link rel="icon" href="assets/pixteam-logo.png">
 <style>
-:root{--p:#1d4ed8;--bd:#cbd5e1;--bg:#f1f5f9;--err:#dc2626;--ok:#15803d}
+:root{--p:#262626;--gold:#d89018;--gold-d:#a86f0f;--bd:#d9d4c7;--bg:#f7f5ef;--err:#dc2626;--ok:#15803d}
 *{box-sizing:border-box}
 fieldset{min-width:0;max-width:100%;box-sizing:border-box}
 body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:#0f172a;line-height:1.6}
-header{background:var(--p);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5}
+header{background:linear-gradient(90deg,#1a1a1a,#303030);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.25)}
 header h1{margin:0 0 8px;font-size:18px}
 nav{display:flex;gap:6px;flex-wrap:wrap}
-nav button{background:rgba(255,255,255,.15);color:#fff;border:0;padding:7px 12px;border-radius:6px;cursor:pointer;font:inherit;font-size:14px}
-nav button.on{background:#fff;color:var(--p);font-weight:700}
+nav button{background:rgba(216,144,24,.18);color:#fff;border:1px solid rgba(216,144,24,.35);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;transition:background .15s}
+nav button:hover{background:rgba(216,144,24,.45)}
+nav button.on{background:var(--gold);color:#1a1a1a;font-weight:700;border-color:var(--gold)}
 main{max-width:1000px;margin:20px auto;padding:0 14px 60px}
 .pg{display:none}.pg.on{display:block}
-fieldset{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin:0 0 16px}
-legend{font-weight:700;color:var(--p);padding:0 6px}
+fieldset{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin:0 0 16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+legend{font-weight:700;color:var(--p);padding:0 6px;border-inline-start:4px solid var(--gold);padding-inline-start:8px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .f{display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:3px}
 .f.full{grid-column:1/-1}
 input,select,textarea{padding:8px 9px;border:1px solid var(--bd);border-radius:6px;font:inherit;font-weight:400;background:#fff;width:100%}
 textarea{resize:vertical}
-input:focus,select:focus,textarea:focus{outline:2px solid #93c5fd;border-color:var(--p)}
-button{padding:9px 14px;border:0;border-radius:7px;background:var(--p);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button.sec{background:#475569}button.warn{background:#b91c1c}button.sm{padding:4px 8px;font-size:12px}
+input:focus,select:focus,textarea:focus{outline:2px solid #f2c46d;border-color:var(--gold)}
+button{padding:9px 14px;border:0;border-radius:8px;background:var(--p);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:background .15s}
+button:hover{background:var(--gold-d)}
+button.sec{background:#6b6b6b}button.sec:hover{background:#4d4d4d}button.warn{background:#b91c1c}button.sm{padding:4px 8px;font-size:12px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
 .note{font-size:12px;color:#475569}
 table.eq{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
@@ -54,7 +56,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 .sinfo-t{font-weight:bold;border-bottom:1px solid #000;margin-bottom:1mm}
 .cropbox{max-width:900px;margin:10px auto;border:1px dashed var(--bd);padding:8px;border-radius:8px}
 #loc-cv{display:block;max-width:100%;height:auto;border:1px solid #999;cursor:crosshair;touch-action:none;background:#eee}
-[data-lt].on{background:#1d4ed8;color:#fff}
+[data-lt].on{background:var(--gold);color:#1a1a1a}
 #loc-hint{height:1.6em;line-height:1.6em;overflow:hidden;white-space:nowrap;margin:4px 0}
 .cropbox input[type=range]{width:120px;vertical-align:middle}
 .locp{page-break-inside:avoid;text-align:right}
