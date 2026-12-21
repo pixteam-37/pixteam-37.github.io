@@ -1,107 +1,78 @@
 /* ============================================================
-   الحساب والحفظ في Google Drive (اختياري)
-   - الوضع الافتراضي "ضيف": يعمل البرنامج ويحفظ على هذا الجهاز فقط.
-   - تسجيل الدخول بحساب Google يُنشئ مجلدًا في Drive لذلك الحساب،
-     ويُحفظ فيه نسخة كاملة تلقائيًا بعد كل تغيير.
-   - تسجيل الخروج يعيد البرنامج إلى وضع الضيف، والبيانات تبقى على الجهاز.
-   - الصلاحية المطلوبة drive.file فقط: يرى البرنامج ملفاته هو، لا باقي ملفات Drive.
+   الحفظ التلقائي في مجلد Google Drive على الحاسوب (اختياري، بدون حساب ولا إعداد سحابي)
+   - على الحاسوب (Chrome أو Edge): تختار مرة واحدة مجلد Drive المتزامن
+     (يظهر في جهازك بعد تثبيت "Google Drive for desktop")، فيحفظ البرنامج فيه نسخة تلقائيًا.
+   - على أي جهاز آخر يربط مجلد Drive نفسه، فتصله البيانات بعد المزامنة.
+   - على الهاتف: تُحفظ البيانات على الهاتف فقط، مع إمكانية التصدير اليدوي.
    ============================================================ */
-// معرّف العميل من Google Cloud (إعداد يقوم به مالك البرنامج مرة واحدة).
-const CLOUD_CLIENT_ID = '';
-const CLOUD_FOLDER = 'بيانات تراخيص الكاميرات';
 const CLOUD_FILE = 'permit-data.json';
-const CLOUD_SCOPE = 'https://www.googleapis.com/auth/drive.file email';
-const CLOUD_DELAY_MS = 15000;
+const CLOUD_DELAY_MS = 5000;
 const CLOUD_LAST_KEY = 'permit-cloud-last';
-const CLOUD_EMAIL_KEY = 'permit-cloud-email';
+const CLOUD_SUPPORTED = typeof window.showDirectoryPicker === 'function';
 
-const cloud = { token: null, email: '', folderId: null, fileId: null, timer: null, busy: false, pending: false, remoteAt: '', lastSync: '' };
+const cloud = { dir: null, timer: null, busy: false, pending: false, lastSync: '' };
 
 function cloudStatus(msg){
   const el = document.getElementById('cloud-status');
   if(el) el.textContent = msg;
 }
 
-function cloudLoadGIS(){
-  if(window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+// تخزين مقبض المجلد في IndexedDB (لا يُحفظ في localStorage)
+function cloudDB(){
   return new Promise((resolve, reject)=>{
-    const s = document.createElement('script');
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.onload = resolve;
-    s.onerror = ()=>reject(new Error('تعذر الاتصال بخدمة Google. تحقق من الإنترنت.'));
-    document.head.appendChild(s);
+    const r = indexedDB.open('permit-cloud', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function cloudStore(value){
+  const db = await cloudDB();
+  return new Promise((resolve, reject)=>{
+    const t = db.transaction('kv', 'readwrite');
+    if(value === undefined) t.objectStore('kv').delete('dir'); else t.objectStore('kv').put(value, 'dir');
+    t.oncomplete = () => resolve(); t.onerror = () => reject(t.error);
+  });
+}
+async function cloudLoadHandle(){
+  const db = await cloudDB();
+  return new Promise((resolve, reject)=>{
+    const r = db.transaction('kv').objectStore('kv').get('dir');
+    r.onsuccess = () => resolve(r.result || null); r.onerror = () => reject(r.error);
   });
 }
 
-async function cloudApi(url, opts = {}){
-  const r = await fetch(url, Object.assign({}, opts, {
-    headers: Object.assign({ Authorization: 'Bearer ' + cloud.token }, opts.headers || {})
-  }));
-  if(r.status === 401){ cloud.token = null; throw new Error('انتهت الجلسة، سجّل الدخول مجددًا.'); }
-  if(!r.ok) throw new Error('خطأ من Google (' + r.status + ')');
-  return r;
-}
-
-async function cloudSignIn(){
-  if(!CLOUD_CLIENT_ID){ cloudStatus('الحفظ السحابي غير مفعّل بعد في هذه النسخة من البرنامج. يعمل البرنامج حاليًا كضيف.'); return; }
+async function cloudChooseFolder(){
+  if(!CLOUD_SUPPORTED){ cloudStatus('هذا الخيار متاح على Chrome أو Edge في الحاسوب. على الهاتف تُحفظ البيانات على الهاتف، ويمكنك تصدير نسخة يدويًا.'); return; }
   try{
-    await cloudLoadGIS();
-    cloudStatus('جارٍ فتح نافذة Google...');
-    const tokenResp = await new Promise((resolve, reject)=>{
-      const client = google.accounts.oauth2.initTokenClient({
-        client_id: CLOUD_CLIENT_ID,
-        scope: CLOUD_SCOPE,
-        callback: r => r.error ? reject(new Error(r.error)) : resolve(r),
-        error_callback: e => reject(new Error(e.type || 'أُلغي تسجيل الدخول'))
-      });
-      client.requestAccessToken({ prompt: '' });
-    });
-    cloud.token = tokenResp.access_token;
-    const info = await (await cloudApi('https://www.googleapis.com/oauth2/v3/userinfo')).json();
-    cloud.email = info.email || '';
-    localStorage.setItem(CLOUD_EMAIL_KEY, cloud.email);
-    await cloudFindFiles();
+    const dir = await window.showDirectoryPicker({ id: 'permit-drive', mode: 'readwrite' });
+    cloud.dir = dir;
+    await cloudStore(dir);
     cloudRefreshUI();
-    if(cloud.remoteAt && (!cloud.lastSync || cloud.remoteAt > cloud.lastSync)){
-      cloudStatus('متصل بـ ' + cloud.email + '. توجد نسخة أحدث في Drive.');
-      if(confirm('توجد نسخة أحدث في Google Drive لهذا الحساب. هل تريد استعادتها على هذا الجهاز؟')){
-        await cloudRestore(true);
-        return;
-      }
+    // إن وُجد ملف أحدث من هذا الجهاز نقترح الاستعادة
+    const remote = await cloudReadRemote();
+    if(remote && remote.savedAt && (!cloud.lastSync || remote.savedAt > cloud.lastSync)){
+      if(confirm('يوجد في هذا المجلد نسخة أحدث من آخر حفظ على هذا الجهاز. هل تريد استعادتها؟')){ await cloudApply(remote); return; }
     }
-    // حساب جديد أو نسخة الجهاز أحدث: نرفع البيانات الحالية الآن
     await cloudUpload();
   }catch(e){
-    cloudStatus('تعذر تسجيل الدخول: ' + e.message);
+    if(e && e.name === 'AbortError') return;
+    cloudStatus('تعذر اختيار المجلد: ' + e.message);
   }
 }
 
-function cloudSignOut(){
-  if(cloud.token && window.google && google.accounts) google.accounts.oauth2.revoke(cloud.token, ()=>{});
-  cloud.token = null; cloud.email = ''; cloud.folderId = null; cloud.fileId = null;
-  localStorage.removeItem(CLOUD_EMAIL_KEY);
-  clearTimeout(cloud.timer);
-  cloudRefreshUI();
-  cloudStatus('تم تسجيل الخروج. أنت الآن تعمل كضيف، والبيانات محفوظة على هذا الجهاز فقط.');
+async function cloudEnsurePermission(){
+  if(!cloud.dir) return false;
+  const opts = { mode: 'readwrite' };
+  if((await cloud.dir.queryPermission(opts)) === 'granted') return true;
+  return (await cloud.dir.requestPermission(opts)) === 'granted';
 }
 
-// يبحث عن مجلد البيانات، وينشئه إن لم يكن موجودًا
-async function cloudFindFiles(){
-  const fq = encodeURIComponent(`name='${CLOUD_FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
-  const folders = await (await cloudApi(`https://www.googleapis.com/drive/v3/files?q=${fq}&spaces=drive&fields=files(id)`)).json();
-  if(folders.files && folders.files[0]) cloud.folderId = folders.files[0].id;
-  else {
-    const made = await (await cloudApi('https://www.googleapis.com/drive/v3/files', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: CLOUD_FOLDER, mimeType: 'application/vnd.google-apps.folder' })
-    })).json();
-    cloud.folderId = made.id;
-  }
-  const ff = encodeURIComponent(`name='${CLOUD_FILE}' and '${cloud.folderId}' in parents and trashed=false`);
-  const files = await (await cloudApi(`https://www.googleapis.com/drive/v3/files?q=${ff}&spaces=drive&fields=files(id,modifiedTime)`)).json();
-  const f = (files.files || [])[0];
-  cloud.fileId = f ? f.id : null;
-  cloud.remoteAt = f ? f.modifiedTime : '';
+async function cloudReadRemote(){
+  try{
+    const fh = await cloud.dir.getFileHandle(CLOUD_FILE);
+    return JSON.parse(await (await fh.getFile()).text());
+  }catch{ return null; }
 }
 
 async function cloudSnapshot(){
@@ -111,27 +82,20 @@ async function cloudSnapshot(){
 }
 
 async function cloudUpload(){
-  if(!cloud.token) return;
+  if(!cloud.dir) return;
   if(cloud.busy){ cloud.pending = true; return; }
   cloud.busy = true;
   try{
-    cloudStatus('جارٍ الحفظ في Drive...');
+    if(!(await cloudEnsurePermission())){ cloudStatus('لم تُمنح إذن الكتابة في المجلد. اضغط "إعادة تفعيل الحفظ".'); return; }
+    cloudStatus('جارٍ الحفظ في مجلد Drive...');
     const body = await cloudSnapshot();
-    if(!cloud.folderId || !cloud.fileId) await cloudFindFiles();
-    if(!cloud.fileId){
-      const created = await (await cloudApi('https://www.googleapis.com/drive/v3/files', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: CLOUD_FILE, mimeType: 'application/json', parents: [cloud.folderId] })
-      })).json();
-      cloud.fileId = created.id;
-    }
-    const r = await (await cloudApi(`https://www.googleapis.com/upload/drive/v3/files/${cloud.fileId}?uploadType=media&fields=modifiedTime`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body
-    })).json();
-    cloud.remoteAt = r.modifiedTime;
-    cloud.lastSync = new Date().toISOString();
+    const fh = await cloud.dir.getFileHandle(CLOUD_FILE, { create: true });
+    const w = await fh.createWritable();
+    await w.write(body);
+    await w.close();
+    cloud.lastSync = JSON.parse(body).savedAt;
     localStorage.setItem(CLOUD_LAST_KEY, cloud.lastSync);
-    cloudStatus('محفوظ في Drive (' + cloud.email + ') · ' + new Date().toLocaleTimeString('ar'));
+    cloudStatus('محفوظ في مجلد Drive · ' + new Date().toLocaleTimeString('ar'));
   }catch(e){
     cloudStatus('لم يُحفظ في Drive: ' + e.message + '. البيانات محفوظة على هذا الجهاز.');
   }finally{
@@ -140,51 +104,76 @@ async function cloudUpload(){
   }
 }
 
-// يُستدعى بعد كل حفظ محلي، ولا يفعل شيئًا في وضع الضيف
+// يُستدعى بعد كل حفظ محلي، ولا يفعل شيئًا إن لم يُختر مجلد
 function cloudTouch(){
-  if(!cloud.token) return;
+  if(!cloud.dir) return;
   clearTimeout(cloud.timer);
   cloud.timer = setTimeout(cloudUpload, CLOUD_DELAY_MS);
 }
 
-async function cloudRestore(skipConfirm){
-  if(!cloud.token) return;
-  if(!skipConfirm && !confirm('سيتم استبدال البيانات الموجودة على هذا الجهاز بنسخة Drive. هل تريد المتابعة؟')) return;
-  try{
-    await cloudFindFiles();
-    if(!cloud.fileId){ cloudStatus('لا توجد نسخة في Drive لهذا الحساب بعد.'); return; }
-    const text = await (await cloudApi(`https://www.googleapis.com/drive/v3/files/${cloud.fileId}?alt=media`)).text();
-    const file = new File([text], 'cloud-restore.json', { type: 'application/json' });
-    const input = document.getElementById('file-import');
-    const dt = new DataTransfer(); dt.items.add(file);
-    input.files = dt.files;
-    input.dispatchEvent(new Event('change'));
-    cloud.lastSync = new Date().toISOString();
-    localStorage.setItem(CLOUD_LAST_KEY, cloud.lastSync);
-    cloudStatus('تمت استعادة البيانات من Drive.');
-  }catch(e){
-    cloudStatus('تعذرت الاستعادة: ' + e.message);
-  }
+async function cloudApply(data){
+  const oldLog = DB.log || [];
+  const file = new File([JSON.stringify(data)], 'cloud-restore.json', { type: 'application/json' });
+  const input = document.getElementById('file-import');
+  const dt = new DataTransfer(); dt.items.add(file);
+  input.files = dt.files;
+  input.dispatchEvent(new Event('change'));
+  cloud.lastSync = data.savedAt;
+  localStorage.setItem(CLOUD_LAST_KEY, cloud.lastSync);
+  cloudStatus('تمت استعادة البيانات من مجلد Drive.');
+  return oldLog;
+}
+
+async function cloudRestoreNow(){
+  if(!cloud.dir) return;
+  if(!(await cloudEnsurePermission())) { cloudStatus('لم تُمنح إذن القراءة. اضغط "إعادة تفعيل الحفظ".'); return; }
+  const remote = await cloudReadRemote();
+  if(!remote){ cloudStatus('لا يوجد ملف بيانات في هذا المجلد بعد.'); return; }
+  if(!confirm('سيتم استبدال البيانات الموجودة على هذا الجهاز بالنسخة من مجلد Drive. هل تريد المتابعة؟')) return;
+  await cloudApply(remote);
+}
+
+async function cloudForget(){
+  cloud.dir = null;
+  clearTimeout(cloud.timer);
+  await cloudStore(undefined);
+  cloudRefreshUI();
+  cloudStatus('أوقفت الحفظ في Drive. البيانات تبقى على هذا الجهاز.');
+}
+
+async function cloudReactivate(){
+  if(!cloud.dir) return;
+  if(await cloudEnsurePermission()){ cloudStatus('تم تفعيل الحفظ في Drive.'); await cloudUpload(); }
 }
 
 function cloudRefreshUI(){
-  const on = !!cloud.token;
-  document.getElementById('cloud-in').hidden = on;
+  const on = !!cloud.dir;
+  document.getElementById('cloud-in').hidden = on || !CLOUD_SUPPORTED;
   document.getElementById('cloud-out').hidden = !on;
+  document.getElementById('cloud-react').hidden = !on;
   document.getElementById('cloud-up').disabled = !on;
   document.getElementById('cloud-down').disabled = !on;
 }
 
-function initCloud(){
+async function initCloud(){
   if(!document.getElementById('cloud-in')) return;
-  document.getElementById('cloud-in').addEventListener('click', cloudSignIn);
-  document.getElementById('cloud-out').addEventListener('click', cloudSignOut);
+  document.getElementById('cloud-in').addEventListener('click', cloudChooseFolder);
+  document.getElementById('cloud-out').addEventListener('click', cloudForget);
+  document.getElementById('cloud-react').addEventListener('click', cloudReactivate);
   document.getElementById('cloud-up').addEventListener('click', ()=>{ clearTimeout(cloud.timer); cloudUpload(); });
-  document.getElementById('cloud-down').addEventListener('click', ()=>cloudRestore(false));
+  document.getElementById('cloud-down').addEventListener('click', cloudRestoreNow);
   document.addEventListener('visibilitychange', ()=>{
-    if(document.visibilityState === 'hidden' && cloud.token && cloud.timer){ clearTimeout(cloud.timer); cloudUpload(); }
+    if(document.visibilityState === 'hidden' && cloud.dir && cloud.timer){ clearTimeout(cloud.timer); cloudUpload(); }
   });
   cloud.lastSync = localStorage.getItem(CLOUD_LAST_KEY) || '';
+  if(CLOUD_SUPPORTED){
+    try{ cloud.dir = await cloudLoadHandle(); }catch{ cloud.dir = null; }
+  }
   cloudRefreshUI();
-  cloudStatus('أنت تعمل كضيف: البيانات محفوظة على هذا الجهاز فقط. سجّل الدخول بحساب Google لحفظها في Drive تلقائيًا.');
+  if(!CLOUD_SUPPORTED) cloudStatus('البيانات محفوظة على هذا الجهاز. الحفظ التلقائي في Drive متاح على الحاسوب (Chrome أو Edge).');
+  else if(cloud.dir){
+    const ok = (await cloud.dir.queryPermission({ mode: 'readwrite' })) === 'granted';
+    cloudStatus(ok ? 'الحفظ التلقائي في مجلد Drive مفعّل.' : 'اضغط "إعادة تفعيل الحفظ" للسماح للبرنامج بالكتابة في المجلد.');
+  }
+  else cloudStatus('البيانات محفوظة على هذا الجهاز. لتفعيل الحفظ في Drive اختر مجلد Drive المتزامن على الحاسوب.');
 }

@@ -404,15 +404,16 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
     <fieldset>
       <legend>النسخ الاحتياطي</legend>
       <fieldset>
-        <legend>الحساب والحفظ في Google Drive</legend>
+        <legend>الحفظ التلقائي في Google Drive</legend>
         <p class="note" id="cloud-status"></p>
         <div class="bar">
-          <button id="cloud-in">تسجيل الدخول بحساب Google</button>
-          <button class="sec" id="cloud-out" hidden>تسجيل الخروج (العمل كضيف)</button>
+          <button id="cloud-in">اختيار مجلد Drive للحفظ التلقائي</button>
+          <button class="sec" id="cloud-react" hidden>إعادة تفعيل الحفظ</button>
           <button class="sec" id="cloud-up">حفظ الآن</button>
-          <button class="sec" id="cloud-down">استعادة من Drive</button>
+          <button class="sec" id="cloud-down">استعادة من المجلد</button>
+          <button class="sec" id="cloud-out" hidden>إيقاف الحفظ في Drive</button>
         </div>
-        <p class="note">عند تسجيل الدخول يُنشأ في Drive مجلد "بيانات تراخيص الكاميرات" ويُحفظ فيه كل شيء تلقائيًا. بدون تسجيل الدخول يعمل البرنامج على هذا الجهاز فقط.</p>
+        <p class="note">على الحاسوب: ثبّت "Google Drive for desktop" مرة واحدة، ثم اختر من هذه الخانة أي مجلد داخل Drive. كل تغيير يُحفظ فيه تلقائيًا، ويظهر على أي جهاز مربوط بنفس الحساب. على الهاتف: تبقى البيانات على الهاتف، وتصدّر نسخة من زر "تصدير" عند الحاجة.</p>
       </fieldset>
       <div class="bar">
         <button id="btn-export">تصدير نسخة احتياطية (JSON مع الصور)</button>
