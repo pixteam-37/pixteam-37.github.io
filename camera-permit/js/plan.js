@@ -1,21 +1,33 @@
 /* ============================================================
    محرر مخطط الكاميرات (متعدد الطوابق)
-   الإحداثيات مرجعية على لوحة 1000×700 وتُحفظ بالنسب.
+   - الإحداثيات مرجعية على لوحة 1000×700 وتُحفظ بالنسب.
+   - الرمز يُحدَّد بالنقر عليه من أي أداة، ويُنقل بالسحب.
+   - الكاميرات: اتجاه ومدى ومجال رؤية قابلة للتعديل، عبر مقبض الدوران أو الأزرار أو الخصائص.
+   - الجدران: تُحرَّك نهايتاها بالسحب.
+   - تراجع، نسخ، تحريك دقيق بالأسهم، تثبيت على الشبكة، ويعمل باللمس على الهاتف.
    ============================================================ */
 const PL_W = 1000, PL_H = 700;
 const PL_TOOLS = [
-  ['sel', 'تحديد / نقل'],
+  ['sel', 'تحديد ونقل'],
   ['cam_in', 'كاميرا داخلية'],
   ['cam_out', 'كاميرا خارجية'],
   ['door', 'باب'],
   ['window', 'نافذة'],
   ['stair', 'سلم'],
-  ['wall', 'جدار (اسحب لرسم)'],
+  ['wall', 'جدار (اسحب لرسمه)'],
   ['text', 'نص']
 ];
 const PL_ANGLE_TYPES = ['cam_in', 'cam_out', 'door', 'stair', 'window'];
 const PL_CAM_TYPES = ['cam_in', 'cam_out'];
-const PL = { floor: 0, tool: 'sel', sel: null, drag: null, wallStart: null, imgs: {}, cv: null, cx: null };
+const PL_CAM_DEFAULTS = {
+  cam_in:  { r: 130, fov: 56 },
+  cam_out: { r: 180, fov: 50 }
+};
+const PL_HIST_MAX = 60;
+const PL = {
+  floor: 0, tool: 'sel', sel: null, drag: null, wallStart: null,
+  imgs: {}, cv: null, cx: null, undo: [], snap: true, grid: true
+};
 
 function plFloor(){ return DB.plans[PL.floor] || DB.plans[0]; }
 function plPoint(e){
@@ -28,13 +40,25 @@ function plSegDist(p, a, b){
   const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L));
   return plDist(p, { x: a.x + t * dx, y: a.y + t * dy });
 }
-function plHit(p){
+function plSnap(v){ return PL.snap ? Math.round(v / 10) * 10 : Math.round(v); }
+// نصف قطر النقر: أكبر على الشاشات اللمسية
+function plTouchR(e){ return e && e.pointerType === 'touch' ? 26 : 18; }
+
+function plHit(p, e){
   const items = plFloor().items;
+  const R = plTouchR(e);
   for(let i = items.length - 1; i >= 0; i--){
     const it = items[i];
-    if(it.t === 'wall'){ if(plSegDist(p, it, { x: it.x2, y: it.y2 }) < 12) return it; }
-    else if(plDist(p, it) < 18) return it;
+    if(it.t === 'wall'){ if(plSegDist(p, it, { x: it.x2, y: it.y2 }) < R - 4) return it; }
+    else if(plDist(p, it) < R) return it;
   }
+  return null;
+}
+// هل النقطة قرب طرف جدار محدد؟
+function plWallEnd(p, w){
+  if(!w || w.t !== 'wall') return null;
+  if(plDist(p, { x: w.x, y: w.y }) < 22) return '1';
+  if(plDist(p, { x: w.x2, y: w.y2 }) < 22) return '2';
   return null;
 }
 function plCounts(floor){
@@ -54,13 +78,17 @@ function plAllSerials(){
 /* الأرقام المرتبطة بكاميرات في كل الطوابق */
 function plUsedSerials(exceptId){
   const used = new Map();
-  DB.plans.forEach((f, fi) => f.items.forEach(it => { if(it.serial && it.id !== exceptId) used.set(it.serial, `${f.name} - C${plCamNumber(f, it)}`); }));
+  DB.plans.forEach(f => f.items.forEach(it => { if(it.serial && it.id !== exceptId) used.set(it.serial, `${f.name} - C${plCamNumber(f, it)}`); }));
   return used;
 }
 function plCamNumber(floor, it){
   let n = 0;
   for(const x of floor.items){ if(PL_CAM_TYPES.includes(x.t)) n++; if(x === it) return n; }
   return n;
+}
+function plCamParams(it){
+  const d = PL_CAM_DEFAULTS[it.t] || PL_CAM_DEFAULTS.cam_in;
+  return { r: it.r || d.r, fov: it.fov || d.fov };
 }
 
 /* ---------- الرسم (يُستعمل للمحرر وللتصدير والطباعة) ---------- */
@@ -91,10 +119,10 @@ function plDrawFloor(ctx, floor, opts){
   // مخروط الرؤية للكاميرات
   for(const it of floor.items){
     if(!PL_CAM_TYPES.includes(it.t)) continue;
-    const len = it.t === 'cam_out' ? 180 : 130, half = 28 * Math.PI / 180;
-    const a = (it.a || 0) * Math.PI / 180;
+    const { r, fov } = plCamParams(it);
+    const a = (it.a || 0) * Math.PI / 180, half = fov * Math.PI / 360;
     ctx.beginPath(); ctx.moveTo(it.x, it.y);
-    ctx.arc(it.x, it.y, len, a - half, a + half); ctx.closePath();
+    ctx.arc(it.x, it.y, r, a - half, a + half); ctx.closePath();
     ctx.fillStyle = it.t === 'cam_out' ? 'rgba(234,88,12,.18)' : 'rgba(29,78,216,.16)';
     ctx.fill();
   }
@@ -106,6 +134,22 @@ function plDrawFloor(ctx, floor, opts){
       ctx.setLineDash([5, 4]); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(it.x, it.y, 24, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     }
+  }
+  // مقابض التحديد: للجدار طرفاه، وللكاميرا والباب والنافذة والسلم مقبض دوران
+  if(opts.selected && opts.selected.t === 'wall'){
+    const w = opts.selected;
+    for(const [x, y] of [[w.x, w.y], [w.x2, w.y2]]){
+      ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+  }
+  if(opts.selected && PL_ANGLE_TYPES.includes(opts.selected.t) && opts.handles !== false){
+    const it = opts.selected, a = (it.a || 0) * Math.PI / 180;
+    const hx = it.x + Math.cos(a) * 46, hy = it.y + Math.sin(a) * 46;
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(it.x + Math.cos(a) * 24, it.y + Math.sin(a) * 24); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#dc2626'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
   }
   // الوسوم وأرقام الكاميرات
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = 'bold 15px Arial'; ctx.fillStyle = '#111';
@@ -168,10 +212,23 @@ function plDrawLegend(ctx){
 /* ---------- المحرر ---------- */
 function plRedraw(){
   if(!PL.cx) return;
-  plDrawFloor(PL.cx, plFloor(), { grid: true, selected: plSelected(), legend: true });
+  plDrawFloor(PL.cx, plFloor(), { grid: PL.grid, selected: plSelected(), legend: true });
   plRenderSummary();
 }
 function plSelected(){ return plFloor().items.find(x => x.id === PL.sel) || null; }
+
+// حفظ لقطة للتراجع قبل كل تعديل
+function plPush(){
+  const f = plFloor();
+  PL.undo.push({ fi: PL.floor, items: JSON.stringify(f.items) });
+  if(PL.undo.length > PL_HIST_MAX) PL.undo.shift();
+}
+function plUndo(){
+  const s = PL.undo.pop();
+  if(!s){ flash('لا يوجد ما يمكن التراجع عنه'); return; }
+  if(DB.plans[s.fi]){ DB.plans[s.fi].items = JSON.parse(s.items); PL.floor = s.fi; }
+  PL.sel = null; plSave(); plRenderFloorSelect(); plRedraw(); plRenderProps();
+}
 
 function plRenderFloorSelect(){
   const sel = document.getElementById('pl-floor');
@@ -190,31 +247,74 @@ function plRenderSummary(){
 function plRenderProps(){
   const box = document.getElementById('pl-props');
   const it = plSelected();
-  if(!it){ box.innerHTML = '<span class="note">اختر رمزًا من المخطط لتعديل خصائصه.</span>'; return; }
+  if(!it){ box.innerHTML = '<span class="note">اضغط على أي رمز في المخطط لتعديله: نقله، تدويره، تغيير مداه، ربطه برقم تسلسلي، أو حذفه.</span>'; return; }
   const names = Object.fromEntries(PL_TOOLS);
-  let html = `<b>${esc(names[it.t] || it.t)}</b> `;
+  let html = `<div class="plrow"><b>${esc(names[it.t] || it.t)}</b>`;
+  if(PL_CAM_TYPES.includes(it.t)) html += ` <span class="note">C${plCamNumber(plFloor(), it)}</span>`;
+  html += `</div>`;
   if(PL_ANGLE_TYPES.includes(it.t)){
-    html += `<label>الاتجاه <input type="range" id="pl-angle" min="0" max="359" value="${it.a || 0}"> <span id="pl-angle-v">${it.a || 0}°</span></label> `;
+    html += `<div class="plrow"><span>الاتجاه</span>
+      <button class="sec sm" data-rot="-15">↺ 15°</button>
+      <input type="range" id="pl-angle" min="0" max="359" value="${it.a || 0}">
+      <button class="sec sm" data-rot="15">↻ 15°</button>
+      <span id="pl-angle-v">${it.a || 0}°</span></div>
+      <div class="plrow"><span>اتجاهات سريعة</span>
+      ${[0, 90, 180, 270].map(d => `<button class="sec sm" data-face="${d}">${({0:'يمين',90:'أسفل',180:'يسار',270:'أعلى'})[d]}</button>`).join('')}</div>`;
   }
   if(PL_CAM_TYPES.includes(it.t)){
+    const p = plCamParams(it);
+    html += `<div class="plrow"><label>المدى <input type="range" id="pl-r" min="60" max="320" value="${p.r}"> <span id="pl-r-v">${p.r}</span></label>
+      <label>زاوية الرؤية <input type="range" id="pl-fov" min="20" max="120" value="${p.fov}"> <span id="pl-fov-v">${p.fov}°</span></label></div>`;
     const used = plUsedSerials(it.id);
     const opts = plAllSerials().map(sn => used.has(sn)
       ? `<option value="${esc(sn)}" disabled>${esc(sn)} (مربوط بـ ${esc(used.get(sn))})</option>`
       : `<option value="${esc(sn)}" ${it.serial === sn ? 'selected' : ''}>${esc(sn)}</option>`).join('');
-    html += `<label>الرقم التسلسلي <select id="pl-serial"><option value="">— بدون —</option>${opts}</select></label> `;
+    html += `<div class="plrow"><label>الرقم التسلسلي <select id="pl-serial"><option value="">— بدون —</option>${opts}</select></label></div>`;
   }
-  if(it.t !== 'wall') html += `<label>وسم <input id="pl-label" value="${esc(it.label || '')}" placeholder="اختياري"></label> `;
-  html += `<button class="warn sm" id="pl-del">حذف الرمز</button>`;
+  if(it.t !== 'wall') html += `<div class="plrow"><label>وسم <input id="pl-label" value="${esc(it.label || '')}" placeholder="اختياري"></label></div>`;
+  html += `<div class="plrow">
+    <span>تحريك دقيق</span>
+    <button class="sec sm" data-nudge="0,-5">▲</button>
+    <button class="sec sm" data-nudge="-5,0">◀</button>
+    <button class="sec sm" data-nudge="5,0">▶</button>
+    <button class="sec sm" data-nudge="0,5">▼</button>
+    <button class="sec sm" id="pl-dup">نسخ الرمز</button>
+    <button class="warn sm" id="pl-del">حذف الرمز</button></div>`;
   box.innerHTML = html;
+
   const ang = document.getElementById('pl-angle');
-  if(ang) ang.addEventListener('input', () => { it.a = +ang.value; document.getElementById('pl-angle-v').textContent = it.a + '°'; plRedraw(); plSave(); });
+  if(ang) ang.addEventListener('input', () => { it.a = +ang.value; document.getElementById('pl-angle-v').textContent = it.a + '°'; plRedraw(); });
+  if(ang) ang.addEventListener('change', plSave);
+  box.querySelectorAll('[data-rot]').forEach(b => b.addEventListener('click', () => { plPush(); it.a = ((it.a || 0) + +b.dataset.rot + 360) % 360; plSave(); plRedraw(); plRenderProps(); }));
+  box.querySelectorAll('[data-face]').forEach(b => b.addEventListener('click', () => { plPush(); it.a = +b.dataset.face; plSave(); plRedraw(); plRenderProps(); }));
+  const r = document.getElementById('pl-r');
+  if(r) r.addEventListener('input', () => { it.r = +r.value; document.getElementById('pl-r-v').textContent = it.r; plRedraw(); });
+  if(r) r.addEventListener('change', plSave);
+  const fov = document.getElementById('pl-fov');
+  if(fov) fov.addEventListener('input', () => { it.fov = +fov.value; document.getElementById('pl-fov-v').textContent = it.fov + '°'; plRedraw(); });
+  if(fov) fov.addEventListener('change', plSave);
   const sn = document.getElementById('pl-serial');
-  if(sn) sn.addEventListener('change', () => { it.serial = sn.value; plSave(); plRedraw(); plRenderProps(); plRenderSummary(); });
+  if(sn) sn.addEventListener('change', () => { plPush(); it.serial = sn.value; plSave(); plRedraw(); plRenderProps(); });
   const lab = document.getElementById('pl-label');
-  if(lab) lab.addEventListener('input', () => { it.label = lab.value; plRedraw(); plSave(); });
+  if(lab) lab.addEventListener('input', () => { it.label = lab.value; plRedraw(); });
+  if(lab) lab.addEventListener('change', plSave);
+  box.querySelectorAll('[data-nudge]').forEach(b => b.addEventListener('click', () => {
+    plPush(); const [dx, dy] = b.dataset.nudge.split(',').map(Number);
+    it.x += dx; it.y += dy;
+    if(it.t === 'wall'){ it.x2 += dx; it.y2 += dy; }
+    plSave(); plRedraw();
+  }));
+  document.getElementById('pl-dup').addEventListener('click', () => {
+    plPush();
+    const copy = Object.assign({}, it, { id: uid(), x: it.x + 30, y: it.y + 30, serial: '' });
+    if(it.t === 'wall'){ copy.x2 = it.x2 + 30; copy.y2 = it.y2 + 30; }
+    plFloor().items.push(copy); PL.sel = copy.id; plSave(); plRedraw(); plRenderProps();
+  });
   document.getElementById('pl-del').addEventListener('click', plDeleteSelected);
 }
 function plDeleteSelected(){
+  if(!PL.sel) return;
+  plPush();
   const f = plFloor();
   f.items = f.items.filter(x => x.id !== PL.sel);
   PL.sel = null; plSave(); plRedraw(); plRenderProps();
@@ -231,17 +331,35 @@ function plBindCanvas(){
   cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId);
     const p = plPoint(e);
-    if(PL.tool === 'sel'){
-      const hit = plHit(p);
-      PL.sel = hit ? hit.id : null;
-      if(hit){
-        PL.drag = { id: hit.id, last: p };
+    const cur = plSelected();
+    // 1) مقابض الجدار والدوران للرمز المحدد
+    if(cur && cur.t === 'wall'){
+      const end = plWallEnd(p, cur);
+      if(end){ plPush(); PL.drag = { id: cur.id, end, last: p, moved: false }; return; }
+    }
+    if(cur && PL_ANGLE_TYPES.includes(cur.t)){
+      const a = (cur.a || 0) * Math.PI / 180;
+      if(plDist(p, { x: cur.x + Math.cos(a) * 46, y: cur.y + Math.sin(a) * 46 }) < 20){
+        plPush(); PL.drag = { id: cur.id, rotate: true, moved: false }; return;
       }
+    }
+    // 2) النقر على رمز موجود يحدده من أي أداة
+    const hit = plHit(p, e);
+    if(hit && PL.tool !== 'wall'){
+      PL.sel = hit.id;
+      plPush();
+      PL.drag = { id: hit.id, last: p, moved: false };
       plRedraw(); plRenderProps();
+      return;
+    }
+    if(PL.tool === 'sel'){
+      PL.sel = null; plRedraw(); plRenderProps();
     } else if(PL.tool === 'wall'){
-      PL.wallStart = p;
+      PL.wallStart = { x: plSnap(p.x), y: plSnap(p.y) };
     } else {
-      const it = { id: uid(), t: PL.tool, x: Math.round(p.x), y: Math.round(p.y), a: 0 };
+      plPush();
+      const it = { id: uid(), t: PL.tool, x: plSnap(p.x), y: plSnap(p.y), a: 0 };
+      if(PL_CAM_TYPES.includes(PL.tool)){ it.r = PL_CAM_DEFAULTS[PL.tool].r; it.fov = PL_CAM_DEFAULTS[PL.tool].fov; }
       if(PL.tool === 'text') it.label = 'نص';
       plFloor().items.push(it);
       PL.sel = it.id; plSave(); plRedraw(); plRenderProps();
@@ -251,37 +369,75 @@ function plBindCanvas(){
     const p = plPoint(e);
     if(PL.drag){
       const it = plFloor().items.find(x => x.id === PL.drag.id);
-      if(it){
+      if(!it) return;
+      PL.drag.moved = true;
+      if(PL.drag.rotate){
+        it.a = Math.round((Math.atan2(p.y - it.y, p.x - it.x) * 180 / Math.PI + 360) % 360);
+      } else if(PL.drag.end){
+        if(PL.drag.end === '1'){ it.x = plSnap(p.x); it.y = plSnap(p.y); }
+        else { it.x2 = plSnap(p.x); it.y2 = plSnap(p.y); }
+      } else {
         const dx = p.x - PL.drag.last.x, dy = p.y - PL.drag.last.y;
-        it.x += dx; it.y += dy;
-        if(it.t === 'wall'){ it.x2 += dx; it.y2 += dy; }
-        PL.drag.last = p; plRedraw();
+        if(it.t === 'wall'){
+          // الجدار يتحرك كاملًا بالسحب الحر
+          it.x += dx; it.y += dy; it.x2 += dx; it.y2 += dy;
+        } else if(PL.snap){
+          it.x = plSnap(it.x + dx); it.y = plSnap(it.y + dy);
+        } else {
+          it.x += dx; it.y += dy;
+        }
+        PL.drag.last = p;
       }
+      plRedraw(); plRenderProps_soft();
     } else if(PL.wallStart){
       plRedraw();
       PL.cx.save(); PL.cx.strokeStyle = 'rgba(17,17,17,.5)'; PL.cx.lineWidth = 8;
-      PL.cx.beginPath(); PL.cx.moveTo(PL.wallStart.x, PL.wallStart.y); PL.cx.lineTo(p.x, p.y); PL.cx.stroke(); PL.cx.restore();
+      PL.cx.beginPath(); PL.cx.moveTo(PL.wallStart.x, PL.wallStart.y); PL.cx.lineTo(plSnap(p.x), plSnap(p.y)); PL.cx.stroke(); PL.cx.restore();
     }
   });
   const up = e => {
     if(PL.wallStart){
-      const p = plPoint(e);
-      if(plDist(p, PL.wallStart) > 15){
-        const w = { id: uid(), t: 'wall', x: PL.wallStart.x, y: PL.wallStart.y, x2: p.x, y2: p.y, a: 0 };
+      const p = plPoint(e), q = { x: plSnap(p.x), y: plSnap(p.y) };
+      if(plDist(q, PL.wallStart) > 10){
+        plPush();
+        const w = { id: uid(), t: 'wall', x: PL.wallStart.x, y: PL.wallStart.y, x2: q.x, y2: q.y, a: 0 };
         plFloor().items.push(w); PL.sel = w.id;
       }
       PL.wallStart = null; plSave(); plRedraw(); plRenderProps();
     }
-    if(PL.drag){ PL.drag = null; plSave(); }
+    if(PL.drag){
+      if(!PL.drag.moved) PL.undo.pop(); // نقرة بلا حركة لا تُسجَّل في التراجع
+      PL.drag = null; plSave(); plRenderProps();
+    }
   };
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
   document.addEventListener('keydown', e => {
-    if((e.key === 'Delete' || e.key === 'Backspace') && PL.sel && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
-        && document.getElementById('p-plan').classList.contains('on')){
-      e.preventDefault(); plDeleteSelected();
+    if(!document.getElementById('p-plan').classList.contains('on')) return;
+    if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); plUndo(); return; }
+    if((e.key === 'Delete' || e.key === 'Backspace') && PL.sel){ e.preventDefault(); plDeleteSelected(); return; }
+    const step = e.shiftKey ? 10 : 2;
+    const mv = { ArrowUp: [0, -step], ArrowDown: [0, step], ArrowLeft: [-step, 0], ArrowRight: [step, 0] }[e.key];
+    if(mv && PL.sel){
+      e.preventDefault();
+      const it = plSelected(); if(!it) return;
+      if(!e.repeat) plPush();
+      it.x += mv[0]; it.y += mv[1];
+      if(it.t === 'wall'){ it.x2 += mv[0]; it.y2 += mv[1]; }
+      plSave(); plRedraw();
     }
   });
+}
+// تحديث الخصائص أثناء السحب دون إعادة بناء الأدوات
+function plRenderProps_soft(){
+  const it = plSelected();
+  if(it && PL_ANGLE_TYPES.includes(it.t)){
+    const ang = document.getElementById('pl-angle');
+    if(ang) ang.value = it.a || 0;
+    const av = document.getElementById('pl-angle-v');
+    if(av) av.textContent = (it.a || 0) + '°';
+  }
 }
 
 function initPlan(){
@@ -290,6 +446,9 @@ function initPlan(){
   PL.cv.width = PL_W; PL.cv.height = PL_H;
   document.getElementById('pl-tools').innerHTML = PL_TOOLS.map(([t, l]) => `<button data-tool="${t}">${esc(l)}</button>`).join('');
   document.getElementById('pl-tools').addEventListener('click', e => { if(e.target.dataset.tool) plSetTool(e.target.dataset.tool); });
+  document.getElementById('pl-undo').addEventListener('click', plUndo);
+  document.getElementById('pl-snap').addEventListener('change', e => { PL.snap = e.target.checked; });
+  document.getElementById('pl-grid').addEventListener('change', e => { PL.grid = e.target.checked; plRedraw(); });
   document.getElementById('pl-floor').addEventListener('change', e => { PL.floor = +e.target.value; PL.sel = null; plRenderFloorSelect(); plRedraw(); plRenderProps(); });
   document.getElementById('pl-fname').addEventListener('input', e => { plFloor().name = e.target.value || 'طابق'; plRenderFloorSelect(); plSave(); });
   document.getElementById('pl-add-floor').addEventListener('click', () => {
@@ -302,8 +461,8 @@ function initPlan(){
     DB.plans.splice(PL.floor, 1); PL.floor = 0; PL.sel = null; plSave(); plRenderFloorSelect(); plRedraw(); plRenderProps();
   });
   document.getElementById('pl-clear').addEventListener('click', () => {
-    if(!confirm('مسح كل رموز هذا الطابق؟')) return;
-    plFloor().items = []; PL.sel = null; plSave(); plRedraw(); plRenderProps();
+    if(!confirm('مسح كل رموز هذا الطابق؟ يمكن التراجع عنه بزر "تراجع".')) return;
+    plPush(); plFloor().items = []; PL.sel = null; plSave(); plRedraw(); plRenderProps();
   });
   document.getElementById('pl-bg').addEventListener('change', async e => {
     const f = e.target.files[0]; if(!f) return;
@@ -343,7 +502,7 @@ function plFloorPNG(floor){
   const c = document.createElement('canvas');
   c.width = PL_W * 2; c.height = PL_H * 2;
   const ctx = c.getContext('2d'); ctx.scale(2, 2);
-  plDrawFloor(ctx, floor, { legend: true });
+  plDrawFloor(ctx, floor, { legend: true, handles: false });
   return c.toDataURL('image/png');
 }
 

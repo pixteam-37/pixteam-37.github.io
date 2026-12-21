@@ -47,6 +47,10 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:13px}
 .tools input[type=range]{width:120px}
 .hidden{display:none!important}
+.plrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.plrow>span{font-weight:700;min-width:80px}
+label.chk{display:inline-flex !important;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;width:auto;min-width:0}
+label.chk input{width:auto}
 #pl-tools button.on{background:var(--ac,#2563eb);color:#fff}
 .plan-wrap{border:1px solid var(--bd);background:#fff;overflow:auto;margin:8px 0}
 #plan-cv{width:100%;max-width:1000px;display:block;touch-action:none;margin:auto}
@@ -246,6 +250,11 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
       </div>
       <div class="bar" id="pl-tools"></div>
       <div class="bar">
+        <button class="sec sm" id="pl-undo">تراجع (Ctrl+Z)</button>
+        <label class="chk"><input type="checkbox" id="pl-snap" checked> تثبيت على الشبكة</label>
+        <label class="chk"><input type="checkbox" id="pl-grid" checked> إظهار الشبكة</label>
+      </div>
+      <div class="bar">
         <label>صورة خلفية (مخطط أو صورة للموقع) <input type="file" id="pl-bg" accept="image/*"></label>
         <button class="sec sm" id="pl-bg-clear">إزالة الخلفية</button>
         <button class="sec sm" id="pl-clear">مسح رموز الطابق</button>
@@ -254,7 +263,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
       <div class="plan-wrap"><canvas id="plan-cv"></canvas></div>
       <div class="bar" id="pl-props"></div>
       <p class="note" id="pl-summary"></p>
-      <p class="note">اختر أداة ثم اضغط على المخطط لوضع الرمز. الكاميرات تُرقَّم تلقائيًا (C1، C2 …). اختر رمزًا لتغيير اتجاهه أو وسمه أو حذفه. مفتاح الرموز يظهر تلقائيًا في الصورة المطبوعة.</p>
+      <p class="note">اختر أداة ثم اضغط على المخطط لوضع الرمز. لتعديل أي رمز اضغط عليه من أي أداة: اسحبه للنقل، أو استعمل مقبض الدوران الأحمر، أو الأزرار أسفل المخطط. الجدار تُسحب نهايتاه. الكاميرات تُرقَّم تلقائيًا (C1، C2 …). على الحاسوب: الأسهم للتحريك، Shift مع السهم للتحريك السريع، Ctrl+Z للتراجع. مفتاح الرموز يظهر تلقائيًا في الصورة المطبوعة.</p>
     </fieldset>
   </section>
 
