@@ -24,7 +24,8 @@ const PL_TOOLS = [
 ];
 // العناصر الخطية (تُرسم بين نقطتين وتُسحب نهايتاها)
 const PL_SEG = ['wall', 'road_main', 'road_sec', 'facade_st', 'facade_adj', 'gate'];
-const PL_SEG_DEFAULT_LABEL = { road_main: 'شارع رئيسي', road_sec: 'شارع ثانوي', facade_st: 'واجهة على الشارع', facade_adj: 'واجهة ملتصقة بجار', gate: 'بوابة' };
+const PL_SEG_DEFAULT_LABEL = { road_main: 'شارع رئيسي', road_sec: 'شارع ثانوي', facade_st: 'واجهة على الشارع', facade_adj: 'واجهة ملتصقة بجار', gate: '' };
+const PL_NO_TEXT = ['wall', 'facade_st', 'facade_adj', 'gate'];  // رموز بلا كتابة على الخريطة (يشرحها المفتاح)
 function plIsSeg(it){ return !!it && PL_SEG.includes(it.t); }
 const PL_ANGLE_TYPES = ['cam_in', 'cam_out', 'door', 'stair', 'window'];
 const PL_CAM_TYPES = ['cam_in', 'cam_out'];
@@ -174,7 +175,7 @@ function plDrawFloor(ctx, floor, opts){
   }
   // أسماء الشوارع والواجهات عند منتصف كل خط
   for(const it of floor.items){
-    if(it.t === 'wall' || !plIsSeg(it) || !it.label) continue;
+    if(PL_NO_TEXT.includes(it.t) || !plIsSeg(it) || !it.label) continue;
     const mx = (it.x + it.x2) / 2, my = (it.y + it.y2) / 2;
     ctx.font = 'bold 14px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = ctx.measureText(it.label).width + 12;
@@ -256,18 +257,38 @@ function plDrawGate(ctx, it){
     ctx.beginPath(); ctx.moveTo(ox + nx * W, oy + ny * W); ctx.lineTo(ox - nx * W, oy - ny * W); ctx.stroke();
   }
 }
+/* عينة لكل رمز خطي داخل المفتاح */
+function plDrawSegSample(ctx, t, x, y){
+  const o = { t, x: x, y: y, x2: x + 44, y2: y, a: 0 };
+  ctx.save();
+  if(t === 'wall'){ ctx.strokeStyle = '#111'; ctx.lineWidth = 6; ctx.lineCap = 'square'; ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x2, y); ctx.stroke(); }
+  else if(t === 'facade_st'){ ctx.strokeStyle = '#111'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x2, y); ctx.stroke(); }
+  else if(t === 'facade_adj') plDrawHatchedWall(ctx, o);
+  else if(t === 'gate') plDrawGate(ctx, o);
+  else if(t === 'road_main'){ ctx.strokeStyle = '#d6d3cd'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x2, y); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x2, y); ctx.stroke(); }
+  else if(t === 'road_sec'){ ctx.strokeStyle = '#e7e5e0'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x2, y); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x2, y); ctx.stroke(); }
+  ctx.restore();
+}
 function plDrawLegend(ctx){
-  const x = PL_W - 210, y = PL_H - 190;
-  ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
-  ctx.fillRect(x, y, 200, 180); ctx.strokeRect(x, y, 200, 180);
+  const rows = [
+    ['cam_in', 'كاميرا داخلية'], ['cam_out', 'كاميرا خارجية'], ['door', 'باب'], ['window', 'نافذة'], ['stair', 'سلم'],
+    ['gate', 'بوابة محل / قراج'], ['facade_st', 'واجهة على الشارع'], ['facade_adj', 'واجهة ملتصقة بجار'],
+    ['wall', 'جدار'], ['road_main', 'شارع رئيسي'], ['road_sec', 'شارع ثانوي']
+  ];
+  const W = 250, H = 46 + rows.length * 25, x = PL_W - W - 10, y = PL_H - H - 10;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, W, H, 8) : ctx.rect(x, y, W, H); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#111'; ctx.font = 'bold 15px Arial'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText('مفتاح الرموز', x + 190, y + 16);
-  const rows = [['cam_in', 'كاميرا داخلية'], ['cam_out', 'كاميرا خارجية'], ['door', 'باب'], ['window', 'نافذة'], ['stair', 'سلم']];
+  ctx.fillText('مفتاح الرموز', x + W - 12, y + 18);
   rows.forEach(([t, l], i) => {
-    const yy = y + 42 + i * 26;
-    plDrawIcon(ctx, { t, x: x + 25, y: yy, a: 0 });
-    ctx.fillStyle = '#111'; ctx.font = '14px Arial'; ctx.fillText(l, x + 190, yy);
+    const yy = y + 46 + i * 25;
+    if(PL_SEG.includes(t)) plDrawSegSample(ctx, t, x + 12, yy);
+    else plDrawIcon(ctx, { t, x: x + 34, y: yy, a: 0 });
+    ctx.fillStyle = '#111'; ctx.font = '14px Arial'; ctx.textAlign = 'right';
+    ctx.fillText(l, x + W - 12, yy);
   });
+  ctx.restore();
 }
 
 /* ---------- المحرر ---------- */
