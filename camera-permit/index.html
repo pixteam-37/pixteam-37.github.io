@@ -259,6 +259,18 @@ body.dark #ecv{background:#222}
 body.dark .plan-wrap{background:#fff}
 body.dark .cprog-bar{background:#333}
 body.dark .lsd,body.dark .locw{background:#1f1f1f}
+.chipbtn{font-size:12px;padding:4px 9px;border-radius:999px;margin:3px 2px 0 0}
+.chips{margin-top:4px}
+.alertbox{border:1px solid #fca5a5;background:#fef2f2;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.alertbox.warn{border-color:#fcd34d;background:#fffbeb}
+.alertbox.ok{border-color:#86efac;background:#f0fdf4}
+.alertbox ul{margin:6px 0 0;padding-inline-start:20px}
+.al{margin:4px 0;font-size:14px}
+.al.warn{color:#92400e}.al.bad{color:#991b1b}
+#precheck{margin-bottom:6px}
+body.dark .alertbox{background:#2a1a1a;border-color:#7f1d1d}
+body.dark .alertbox.warn{background:#2a2412;border-color:#78350f}
+body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 @media print{
   #status,header,nav{display:none!important}
   body{background:#fff}
@@ -404,6 +416,9 @@ body.dark .lsd,body.dark .locw{background:#1f1f1f}
       <div class="bar" id="pl-tools"></div>
       <div class="bar">
         <button class="sec sm" id="pl-undo">تراجع (Ctrl+Z)</button>
+        <button class="sec sm" id="pl-zin">تكبير +</button>
+        <button class="sec sm" id="pl-zout">تصغير −</button>
+        <button class="sec sm" id="pl-zreset">حجم كامل</button>
         <label class="chk"><input type="checkbox" id="pl-snap" checked> تثبيت على الشبكة</label>
         <label class="chk"><input type="checkbox" id="pl-grid" checked> إظهار الشبكة</label>
         <label class="chk"><input type="checkbox" id="pl-legend" checked> إظهار مفتاح الرموز (يُطبع)</label>
@@ -416,7 +431,7 @@ body.dark .lsd,body.dark .locw{background:#1f1f1f}
       </div>
       <p class="note">العناصر الموجودة في هذا الطابق (اضغط أحدها لتحديده):</p>
       <div class="bar" id="pl-list"></div>
-      <div class="plan-wrap"><canvas id="plan-cv"></canvas></div>
+      <div class="plan-wrap" style="overflow:hidden"><canvas id="plan-cv"></canvas></div>
       <div class="bar" id="pl-props"></div>
       <p class="note" id="pl-summary"></p>
       <p class="note">اختر أداة ثم اضغط على المخطط لوضع الرمز. لتعديل أي رمز اضغط عليه من أي أداة: اسحبه للنقل، أو استعمل مقبض الدوران الأحمر، أو الأزرار أسفل المخطط. الجدار تُسحب نهايتاه. الكاميرات تُرقَّم تلقائيًا (C1، C2 …). على الحاسوب: الأسهم للتحريك، Shift مع السهم للتحريك السريع، Ctrl+Z للتراجع. مفتاح الرموز يظهر تلقائيًا في الصورة المطبوعة.</p>
@@ -430,7 +445,9 @@ body.dark .lsd,body.dark .locw{background:#1f1f1f}
       <div class="bar">
         <button id="reg-new">زبون جديد (سجل منفصل)</button>
         <input id="reg-q" placeholder="بحث بالاسم أو رقم البطاقة أو المكان" style="max-width:360px">
+        <select id="reg-filter" style="max-width:220px"><option value="all">كل الزبائن</option><option value="incomplete">ملفات ناقصة</option><option value="lease">عقود قريبة الانتهاء</option><option value="nobill">بدون فاتورة</option></select>
       </div>
+      <div id="reg-alerts"></div>
       <div style="overflow-x:auto"><table class="eq" id="reg-table"></table></div>
       <p class="note">كل زبون له سجل منفصل: بياناته ومعداته ومخططاته وفاتورته ووثائقه. اضغط "فتح" للعودة إلى سجل أي زبون.</p>
     </fieldset>
@@ -516,6 +533,7 @@ body.dark .lsd,body.dark .locw{background:#1f1f1f}
 
   <!-- الاستمارات -->
   <section class="pg" id="p-forms">
+    <div id="precheck"></div>
     <fieldset>
       <legend>قالب صفحتي الاعتماد</legend>
       <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
@@ -568,6 +586,8 @@ body.dark .lsd,body.dark .locw{background:#1f1f1f}
   <section class="pg" id="p-backup">
     <fieldset>
       <legend>النسخ الاحتياطي</legend>
+      <div id="backup-status"></div>
+      <p class="note" id="persist-status"></p>
       <fieldset>
         <legend>الحفظ التلقائي في Google Drive</legend>
         <p class="note" id="cloud-status"></p>
@@ -691,6 +711,7 @@ const ORG_FIELDS = [
   {p:'org.nis', l:'رقم NIS'}
 ];
 const PF_FIELDS = [
+  {p:'proforma.number', l:'رقم الفاتورة (تلقائي)'},
   {p:'proforma.date', l:'التاريخ', t:'date'},
   {p:'proforma.buyer', l:'المشتري (DOIT)', full:true},
   {p:'proforma.objet', l:'الموضوع', full:true},
@@ -794,6 +815,7 @@ function load(){
   return d;
 }
 function save(){
+  if(typeof ensureInvoiceNo === 'function') ensureInvoiceNo();
   if(typeof renderProgress === 'function') renderProgress();
   if(DB.active && DB.records && DB.records[DB.active]){
     Object.assign(DB.records[DB.active], { client: DB.client, equip: DB.equip, plans: DB.plans, proforma: DB.proforma, updated: new Date().toISOString() });
@@ -1068,7 +1090,9 @@ function show(id){
   PAGES.forEach(([k])=>document.getElementById('p-'+k).classList.toggle('on', k===id));
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id));
   if(id==='docs') refreshArchive();
-  if(id==='registry') renderRegistry();
+  if(id==='registry'){ renderRegistry(); renderLeaseAlerts(); }
+  if(id==='forms') renderPrecheck();
+  if(id==='backup'){ renderBackupStatus(); ensurePersistent(); }
   if(id==='catalog') renderCatalog();
   if(id==='proforma') renderProforma();
   if(id==='log') renderLog();
@@ -1091,6 +1115,7 @@ function downloadBlob(blob, name){
   setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
 }
 document.getElementById('btn-export').addEventListener('click', async ()=>{
+  markBackup();
   const docs = await idbAll();
   const day = new Date().toISOString().slice(0,10);
   const { log, ...rest } = DB;
@@ -1136,6 +1161,7 @@ document.getElementById('file-import').addEventListener('change', async e=>{
 });
 document.getElementById('btn-new').addEventListener('click', createClient);
 document.getElementById('reg-new').addEventListener('click', createClient);
+document.getElementById('reg-filter').addEventListener('change', ()=>renderRegistry());
 document.getElementById('reg-q').addEventListener('input', renderRegistry);
 document.getElementById('cat-add').addEventListener('click', () => {
   auditMutate('catalog', ()=>DB.catalog.push({ id: uid(), name: '', model: '', price: 0 })); save(); renderCatalog(); renderCatalogSelect();
@@ -1153,6 +1179,8 @@ initPlan();
 initLocation();
 initApproval();
 initCloud();
+ensurePersistent(); renderBackupStatus();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 ensureRecords(); save();
 (async () => {
   await migrateDocs();

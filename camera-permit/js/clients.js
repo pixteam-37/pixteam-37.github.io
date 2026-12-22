@@ -76,8 +76,10 @@ async function deleteClient(id){
 }
 function renderRegistry(){
   const q = (document.getElementById('reg-q').value || '').trim().toLowerCase();
+  const fsel = (document.getElementById('reg-filter') || {}).value || 'all';
   const rows = Object.entries(DB.records)
     .map(([id, r]) => ({ id, r, label: clientLabel(r) }))
+    .filter(x => regFilterPass(x.r, fsel))
     .filter(x => {
       if(!q) return true;
       const c = x.r.client || {};
@@ -130,29 +132,117 @@ function addFromCatalog(){
   flash('أُضيف الصنف إلى الفاتورة');
 }
 
-/* نسبة اكتمال ملف الزبون الحالي */
-function clientProgress(){
-  const cams = DB.plans.reduce((n, f) => n + f.items.filter(i => PL_CAM_TYPES.includes(i.t)).length, 0);
-  const serialLinked = DB.plans.some(f => f.items.some(i => i.serial));
+/* نسبة اكتمال ملف أي زبون (rec = {client, plans, proforma}) مع الصفحة التي تُكمِل كل بند */
+function clientProgressOf(rec){
+  const c = rec.client || {}, plans = rec.plans || [], pf = rec.proforma || {};
+  const cams = plans.reduce((n, f) => n + f.items.filter(i => PL_CAM_TYPES.includes(i.t)).length, 0);
   const checks = [
-    ['اسم الزبون', !!(DB.client.last_name || DB.client.first_name)],
-    ['رقم الهاتف', !!DB.client.phone],
-    ['نوع مكان التركيب', !!DB.client.site_type],
-    ['وثيقة الملكية أو الإيجار', !!DB.client.lease_type && DB.client.lease_type !== 'لا توجد وثيقة بعد'],
-    ['مخطط فيه عناصر', DB.plans.some(f => f.items.length > 0)],
-    ['كاميرا واحدة على الأقل', cams > 0],
-    ['أرقام تسلسلية مربوطة بالكاميرات', serialLinked],
-    ['لقطة الموقع', !!(DB.client.map && DB.client.map.date)],
-    ['بنود في الفاتورة', (DB.proforma.items || []).length > 0]
+    ['اسم الزبون', !!(c.last_name || c.first_name), 'client'],
+    ['رقم الهاتف', !!c.phone, 'client'],
+    ['نوع مكان التركيب', !!c.site_type, 'client'],
+    ['وثيقة الملكية أو الإيجار', !!c.lease_type && c.lease_type !== 'لا توجد وثيقة بعد', 'docs'],
+    ['مخطط فيه عناصر', plans.some(f => f.items.length > 0), 'plan'],
+    ['كاميرا واحدة على الأقل', cams > 0, 'plan'],
+    ['أرقام تسلسلية مربوطة بالكاميرات', plans.some(f => f.items.some(i => i.serial)), 'plan'],
+    ['لقطة الموقع', !!(c.map && c.map.date), 'location'],
+    ['بنود في الفاتورة', (pf.items || []).length > 0, 'proforma']
   ];
-  const done = checks.filter(c => c[1]).length;
-  return { pct: Math.round(done / checks.length * 100), missing: checks.filter(c => !c[1]).map(c => c[0]) };
+  const done = checks.filter(x => x[1]).length;
+  return { pct: Math.round(done / checks.length * 100), missing: checks.filter(x => !x[1]), checks };
+}
+function clientProgress(){
+  return clientProgressOf({ client: DB.client, plans: DB.plans, proforma: DB.proforma });
 }
 function renderProgress(){
   const box = document.getElementById('cprog');
   if(!box) return;
   if(!DB.active || !DB.records[DB.active]){ box.innerHTML = ''; return; }
   const p = clientProgress();
-  box.innerHTML = `اكتمال الملف: <span class="cprog-bar" title="${esc(p.missing.length ? 'ينقص: ' + p.missing.join('، ') : 'الملف مكتمل')}" onclick="alert(this.title)"><i style="width:${p.pct}%"></i></span><b>${p.pct}%</b>` +
-    (p.missing.length ? ` <span class="note">ينقص ${p.missing.length} بند (مرّر المؤشر لرؤيتها)</span>` : ' <span class="note">الملف مكتمل</span>');
+  const chips = p.missing.map(m => `<button class="sec sm chipbtn" onclick="show('${m[2]}')">${esc(m[0])} ←</button>`).join(' ');
+  box.innerHTML = `اكتمال الملف: <span class="cprog-bar"><i style="width:${p.pct}%"></i></span><b>${p.pct}%</b>` +
+    (p.missing.length ? `<div class="chips">${chips}</div>` : ' <span class="note">الملف مكتمل</span>');
+}
+
+/* ---------- تنبيهات العقود ---------- */
+function leaseAlerts(){
+  return Object.entries(DB.records).map(([id, r]) => {
+    const st = leaseStatus(r.client || {});
+    return st && (st.cls === 'bad' || st.cls === 'warn') ? { id, label: clientLabel(r), st } : null;
+  }).filter(Boolean);
+}
+function renderLeaseAlerts(){
+  const box = document.getElementById('reg-alerts');
+  if(!box) return;
+  const list = leaseAlerts();
+  box.innerHTML = list.length
+    ? `<div class="alertbox"><b>تنبيهات العقود (${list.length})</b>` + list.map(a =>
+        `<div class="al ${a.st.cls}"><button class="sec sm" onclick="openClient('${a.id}')">فتح</button> ${esc(a.label)}: ${esc(a.st.msg)}</div>`).join('') + `</div>`
+    : '';
+}
+
+/* ---------- سجل الزبائن: بحث وتصفية ---------- */
+function regFilterPass(r, f){
+  if(f === 'incomplete') return clientProgressOf(r).missing.length > 0;
+  if(f === 'lease'){ const st = leaseStatus((r.client) || {}); return !!st && (st.cls === 'bad' || st.cls === 'warn'); }
+  if(f === 'nobill') return !((r.proforma || {}).items || []).length;
+  return true;
+}
+
+/* ---------- فحص قبل الطباعة ---------- */
+function precheckList(){
+  const c = DB.client || {}, o = DB.org || {}, out = [];
+  if(!(c.last_name || c.first_name)) out.push('اسم الزبون فارغ');
+  if(!c.site_type) out.push('نوع مكان التركيب غير محدد');
+  if(!c.phone) out.push('رقم الهاتف فارغ');
+  const cams = DB.plans.reduce((n, f) => n + f.items.filter(i => PL_CAM_TYPES.includes(i.t)).length, 0);
+  const serials = DB.plans.flatMap(f => f.items.map(i => i.serial).filter(Boolean));
+  const dup = serials.filter((x, i) => serials.indexOf(x) !== i);
+  if(dup.length) out.push('أرقام تسلسلية مكررة على أكثر من كاميرا: ' + [...new Set(dup)].join('، '));
+  const unlinked = cams - serials.length;
+  if(cams && unlinked > 0) out.push(`${unlinked} كاميرا بدون رقم تسلسلي مربوط`);
+  const eqCams = plAllSerials().length;
+  if(cams && eqCams && eqCams !== cams) out.push(`عدد الكاميرات في المخطط (${cams}) يختلف عن عدد المعدات (${eqCams})`);
+  if(!(DB.proforma.items || []).length) out.push('الفاتورة بلا بنود');
+  const st = leaseStatus(c);
+  if(st && (st.cls === 'bad' || st.cls === 'warn')) out.push(st.msg);
+  return out;
+}
+function renderPrecheck(){
+  const box = document.getElementById('precheck');
+  if(!box) return;
+  if(!DB.active){ box.innerHTML = ''; return; }
+  const list = precheckList();
+  box.innerHTML = list.length
+    ? `<div class="alertbox"><b>قبل الطباعة: ${list.length} ملاحظة</b><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`
+    : `<div class="alertbox ok"><b>الملف جاهز للطباعة</b> — لا توجد ملاحظات.</div>`;
+}
+
+/* ترقيم الفواتير تلقائيًا: رقم فريد لكل فاتورة تحتوي على بنود */
+function ensureInvoiceNo(){
+  if(!DB.proforma || DB.proforma.number || !(DB.proforma.items || []).length) return;
+  DB.org = DB.org || {};
+  DB.org.invoiceSeq = (Number(DB.org.invoiceSeq) || 0) + 1;
+  const y = (DB.proforma.date || new Date().toISOString()).slice(0, 4);
+  DB.proforma.number = `FP-${y}-${String(DB.org.invoiceSeq).padStart(4, '0')}`;
+}
+
+/* ---------- النسخ الاحتياطي والتخزين الدائم ---------- */
+const BACKUP_DAYS = 7;
+function markBackup(){ localStorage.setItem('permit-last-backup', String(Date.now())); renderBackupStatus(); }
+function renderBackupStatus(){
+  const box = document.getElementById('backup-status');
+  if(!box) return;
+  const last = +(localStorage.getItem('permit-last-backup') || 0);
+  const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+  if(days === null) box.innerHTML = '<div class="alertbox warn"><b>لم تأخذ نسخة احتياطية بعد.</b> خذ نسخة الآن من زر "تصدير نسخة احتياطية".</div>';
+  else if(days >= BACKUP_DAYS) box.innerHTML = `<div class="alertbox warn"><b>آخر نسخة احتياطية منذ ${days} يومًا.</b> ننصح بأخذ نسخة جديدة.</div>`;
+  else box.innerHTML = `<div class="alertbox ok">آخر نسخة احتياطية منذ ${days} يومًا.</div>`;
+}
+async function ensurePersistent(){
+  if(!(navigator.storage && navigator.storage.persist)) return;
+  try{
+    const ok = await navigator.storage.persist();
+    const el = document.getElementById('persist-status');
+    if(el) el.textContent = ok ? 'التخزين محمي: المتصفح لن يمسح بيانات البرنامج تلقائيًا.' : 'التخزين غير مؤكد: خذ نسخة احتياطية بين الحين والآخر.';
+  }catch{}
 }

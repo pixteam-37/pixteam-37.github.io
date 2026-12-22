@@ -35,6 +35,7 @@ const PL_CAM_DEFAULTS = {
 };
 const PL_HIST_MAX = 60;
 const PL = {
+  zoom: 1, pan: { x: 0, y: 0 }, ptrs: new Map(), pinch: null,
   floor: 0, tool: 'sel', sel: null, drag: null, wallStart: null,
   imgs: {}, cv: null, cx: null, undo: [], snap: true, grid: true
 };
@@ -435,9 +436,30 @@ function plSetTool(t){
   PL.cv.style.cursor = t === 'sel' ? 'default' : 'crosshair';
 }
 
+/* تكبير وتحريك المخطط: بإصبعين على الهاتف، أو بالأزرار */
+function plApplyView(){
+  const z = PL.zoom;
+  PL.pan.x = Math.min(0, Math.max(PL.pan.x, (1 - z) * PL.cv.clientWidth));
+  PL.pan.y = Math.min(0, Math.max(PL.pan.y, (1 - z) * PL.cv.clientHeight));
+  PL.cv.style.transformOrigin = '0 0';
+  PL.cv.style.transform = `translate(${PL.pan.x}px, ${PL.pan.y}px) scale(${z})`;
+}
+function plZoomBy(f){
+  PL.zoom = Math.min(4, Math.max(1, PL.zoom * f));
+  if(PL.zoom === 1) PL.pan = { x: 0, y: 0 };
+  plApplyView();
+}
 function plBindCanvas(){
   const cv = PL.cv;
   cv.addEventListener('pointerdown', e => {
+    PL.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(PL.ptrs.size === 2){
+      const [a, b] = [...PL.ptrs.values()];
+      PL.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: PL.zoom, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, pan: { ...PL.pan } };
+      PL.drag = null; PL.wallStart = null;
+      return;
+    }
+    if(PL.ptrs.size > 2) return;
     cv.setPointerCapture(e.pointerId);
     const p = plPoint(e);
     const cur = plSelected();
@@ -475,6 +497,18 @@ function plBindCanvas(){
     }
   });
   cv.addEventListener('pointermove', e => {
+    if(PL.ptrs.has(e.pointerId)) PL.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(PL.pinch && PL.ptrs.size >= 2){
+      const [a, b] = [...PL.ptrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      PL.zoom = Math.min(4, Math.max(1, PL.pinch.z * d / PL.pinch.d));
+      const r = cv.getBoundingClientRect();
+      PL.pan = { x: PL.pinch.pan.x + (mid.x - PL.pinch.mid.x), y: PL.pinch.pan.y + (mid.y - PL.pinch.mid.y) };
+      plApplyView();
+      return;
+    }
+    if(PL.ptrs.size > 1) return;
     const p = plPoint(e);
     if(PL.drag){
       const it = plFloor().items.find(x => x.id === PL.drag.id);
@@ -505,6 +539,8 @@ function plBindCanvas(){
     }
   });
   const up = e => {
+    PL.ptrs.delete(e.pointerId);
+    if(PL.pinch){ if(PL.ptrs.size < 2) PL.pinch = null; return; }
     if(PL.wallStart){
       const p = plPoint(e), q = { x: plSnap(p.x), y: plSnap(p.y) };
       if(plDist(q, PL.wallStart) > 10){
@@ -557,6 +593,9 @@ function initPlan(){
   document.getElementById('pl-tools').innerHTML = PL_TOOLS.map(([t, l]) => `<button data-tool="${t}">${esc(l)}</button>`).join('');
   document.getElementById('pl-tools').addEventListener('click', e => { if(e.target.dataset.tool) plSetTool(e.target.dataset.tool); });
   document.getElementById('pl-undo').addEventListener('click', plUndo);
+  document.getElementById('pl-zin').addEventListener('click', () => plZoomBy(1.25));
+  document.getElementById('pl-zout').addEventListener('click', () => plZoomBy(0.8));
+  document.getElementById('pl-zreset').addEventListener('click', () => { PL.zoom = 1; PL.pan = { x: 0, y: 0 }; plApplyView(); });
   document.getElementById('pl-snap').addEventListener('change', e => { PL.snap = e.target.checked; });
   document.getElementById('pl-grid').addEventListener('change', e => { PL.grid = e.target.checked; plRedraw(); });
   const lg = document.getElementById('pl-legend');

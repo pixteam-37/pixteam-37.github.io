@@ -264,6 +264,7 @@ function buildProforma(){
         <div>Vidéo Surveillance &nbsp;<span style="font-weight:normal">Informatique Et Réseaux</span></div>
       </div>
     </div>
+    <div class="pf-no" style="text-align:left;font-weight:bold">N° ${v(p.number || '')}</div>
     <div class="pf-mid">
       <div class="pf-sup">
         <div class="pf-name">${v(o.supplier_name)}</div>
