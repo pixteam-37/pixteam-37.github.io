@@ -193,6 +193,7 @@ async function auditCancelAll(){
 }
 async function refreshAll(){
   renderStatic(); bindAll(); renderEquip();
+  if(window.applyDocFont) applyDocFont(DB.org && DB.org.docFont);
   plRenderFloorSelect(); plRedraw(); plRenderProps();
   renderCatalog(); renderRegistry(); renderActiveBar(); renderChecks();
   await refreshArchive(); renderLocation();

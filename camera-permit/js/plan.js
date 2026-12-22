@@ -39,6 +39,10 @@ const PL = {
   imgs: {}, cv: null, cx: null, undo: [], snap: true, grid: true
 };
 
+function plFontCSS(){
+  const f = (DB.org && DB.org.docFont) || 'Arial';
+  return f === 'Arial' ? 'Arial, Tahoma, sans-serif' : `"${f}", Arial, sans-serif`;
+}
 function plFloor(){ return DB.plans[PL.floor] || DB.plans[0]; }
 function plPoint(e){
   const r = PL.cv.getBoundingClientRect();
@@ -177,12 +181,12 @@ function plDrawFloor(ctx, floor, opts){
   for(const it of floor.items){
     if(PL_NO_TEXT.includes(it.t) || !plIsSeg(it) || !it.label) continue;
     const mx = (it.x + it.x2) / 2, my = (it.y + it.y2) / 2;
-    ctx.font = 'bold 14px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 14px ' + plFontCSS(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = ctx.measureText(it.label).width + 12;
     ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(mx - w / 2, my - 11, w, 22);
     ctx.fillStyle = '#111'; ctx.fillText(it.label, mx, my);
   }
-  if(opts.legend) plDrawLegend(ctx);
+  if(opts.legend !== false && floor.legend !== false) plDrawLegend(ctx);
   ctx.restore();
 }
 function plDrawIcon(ctx, it){
@@ -210,7 +214,7 @@ function plDrawIcon(ctx, it){
     ctx.fillRect(-16, -12, 32, 24); ctx.strokeRect(-16, -12, 32, 24);
     for(let i = -12; i <= 12; i += 6){ ctx.beginPath(); ctx.moveTo(-16, i); ctx.lineTo(16, i); ctx.stroke(); }
   } else if(it.t === 'text'){
-    ctx.fillStyle = '#111'; ctx.font = 'bold 18px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#111'; ctx.font = 'bold 18px ' + plFontCSS(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(it.label || 'نص', 0, 0);
   }
   ctx.restore();
@@ -279,13 +283,13 @@ function plDrawLegend(ctx){
   ctx.save();
   ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, W, H, 8) : ctx.rect(x, y, W, H); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#111'; ctx.font = 'bold 15px Arial'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#111'; ctx.font = 'bold 15px ' + plFontCSS(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   ctx.fillText('مفتاح الرموز', x + W - 12, y + 18);
   rows.forEach(([t, l], i) => {
     const yy = y + 46 + i * 25;
     if(PL_SEG.includes(t)) plDrawSegSample(ctx, t, x + 12, yy);
     else plDrawIcon(ctx, { t, x: x + 34, y: yy, a: 0 });
-    ctx.fillStyle = '#111'; ctx.font = '14px Arial'; ctx.textAlign = 'right';
+    ctx.fillStyle = '#111'; ctx.font = '15px ' + plFontCSS(); ctx.textAlign = 'right';
     ctx.fillText(l, x + W - 12, yy);
   });
   ctx.restore();
@@ -294,7 +298,7 @@ function plDrawLegend(ctx){
 /* ---------- المحرر ---------- */
 function plRedraw(){
   if(!PL.cx) return;
-  plDrawFloor(PL.cx, plFloor(), { grid: PL.grid, selected: plSelected(), legend: true });
+  plDrawFloor(PL.cx, plFloor(), { grid: PL.grid, selected: plSelected() });
   plRenderSummary();
   plRenderList();
 }
@@ -318,6 +322,8 @@ function plRenderFloorSelect(){
   sel.innerHTML = DB.plans.map((f, i) => `<option value="${i}">${esc(f.name)}</option>`).join('');
   sel.value = PL.floor;
   document.getElementById('pl-fname').value = plFloor().name;
+  const lg = document.getElementById('pl-legend');
+  if(lg) lg.checked = plFloor().legend !== false;
 }
 function plRenderSummary(){
   const f = plFloor(), c = plCounts(f);
@@ -553,6 +559,10 @@ function initPlan(){
   document.getElementById('pl-undo').addEventListener('click', plUndo);
   document.getElementById('pl-snap').addEventListener('change', e => { PL.snap = e.target.checked; });
   document.getElementById('pl-grid').addEventListener('change', e => { PL.grid = e.target.checked; plRedraw(); });
+  const lg = document.getElementById('pl-legend');
+  const syncLegend = () => { lg.checked = plFloor().legend !== false; };
+  lg.addEventListener('change', e => { plFloor().legend = e.target.checked; plSave(); plRedraw(); });
+  syncLegend();
   document.getElementById('pl-floor').addEventListener('change', e => { PL.floor = +e.target.value; PL.sel = null; plRenderFloorSelect(); plRedraw(); plRenderProps(); });
   document.getElementById('pl-fname').addEventListener('input', e => { plFloor().name = e.target.value || 'طابق'; plRenderFloorSelect(); plSave(); });
   document.getElementById('pl-add-floor').addEventListener('click', () => {
@@ -604,9 +614,10 @@ function plLoadScaled(file, max){
 }
 function plFloorPNG(floor){
   const c = document.createElement('canvas');
-  c.width = PL_W * 2; c.height = PL_H * 2;
-  const ctx = c.getContext('2d'); ctx.scale(2, 2);
-  plDrawFloor(ctx, floor, { legend: true, handles: false });
+  const K = 3; // دقة عالية للطباعة على A4
+  c.width = PL_W * K; c.height = PL_H * K;
+  const ctx = c.getContext('2d'); ctx.scale(K, K);
+  plDrawFloor(ctx, floor, { handles: false });
   return c.toDataURL('image/png');
 }
 

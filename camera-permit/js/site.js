@@ -124,7 +124,7 @@ function drawAnnotations(ctx, list, w){
       ctx.lineTo(a.x2 - hl * Math.cos(ang + 0.4), a.y2 - hl * Math.sin(ang + 0.4));
       ctx.closePath(); ctx.fill();
     } else if(a.t === 'text'){
-      ctx.font = `bold ${fs}px Arial, Tahoma, sans-serif`; ctx.textBaseline = 'top';
+      ctx.font = `bold ${fs}px ${(typeof plFontCSS === 'function') ? plFontCSS() : 'Arial, Tahoma, sans-serif'}`; ctx.textBaseline = 'top';
       ctx.lineWidth = Math.max(4, fs / 6); ctx.strokeStyle = '#fff'; ctx.strokeText(a.text, a.x, a.y);
       ctx.fillStyle = '#e11d48'; ctx.fillText(a.text, a.x, a.y);
     }

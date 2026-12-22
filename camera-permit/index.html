@@ -6,11 +6,13 @@
 <meta name="robots" content="noindex,nofollow">
 <title>نظام ملفات تراخيص كاميرات المراقبة</title>
 <link rel="icon" href="assets/pixteam-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&family=Amiri:wght@400;700&family=Cairo:wght@400;700&family=Noto+Kufi+Arabic:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Reem+Kufi:wght@400;700&family=Tajawal:wght@400;700&display=swap">
 <style>
-:root{--p:#262626;--gold:#d89018;--gold-d:#a86f0f;--bd:#d9d4c7;--bg:#f7f5ef;--err:#dc2626;--ok:#15803d}
+:root{--doc-font:Arial,Tahoma,sans-serif;--p:#262626;--gold:#d89018;--gold-d:#a86f0f;--bd:#d9d4c7;--bg:#f7f5ef;--err:#dc2626;--ok:#15803d}
 *{box-sizing:border-box}
 fieldset{min-width:0;max-width:100%;box-sizing:border-box}
-body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:#0f172a;line-height:1.6}
+body{margin:0;font-family:var(--app-font,"Segoe UI",Tahoma,Arial,sans-serif);background:var(--bg);color:#0f172a;line-height:1.6}
 header{background:linear-gradient(90deg,#1a1a1a,#303030);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.25)}
 header h1{margin:0 0 8px;font-size:18px}
 nav{display:flex;gap:6px;flex-wrap:wrap}
@@ -58,7 +60,7 @@ label.chk input{width:auto}
 .locstage{max-width:900px;margin:10px auto}
 .locw{width:100%;overflow:hidden}
 .locw img{display:block;width:100%;height:auto;user-select:none}
-.sinfo{border:1px solid #000;padding:2mm 3mm;margin-top:3mm;font:11pt/1.6 Arial,Tahoma,sans-serif;color:#000;text-align:right;direction:rtl;overflow-wrap:anywhere;background:#fff}
+.sinfo{border:1px solid #000;padding:2mm 3mm;margin-top:3mm;font:11pt/1.6 var(--doc-font);color:#000;text-align:right;direction:rtl;overflow-wrap:anywhere;background:#fff}
 .sinfo-t{font-weight:bold;border-bottom:1px solid #000;margin-bottom:1mm}
 .cropbox{max-width:900px;margin:10px auto;border:1px dashed var(--bd);padding:8px;border-radius:8px}
 #loc-cv{display:block;max-width:100%;height:auto;border:1px solid #999;cursor:crosshair;touch-action:none;background:#eee}
@@ -67,7 +69,7 @@ label.chk input{width:auto}
 .cropbox input[type=range]{width:120px;vertical-align:middle}
 .locp{page-break-inside:avoid;text-align:right}
 .appr{position:relative;page-break-after:always;margin:0 auto 6mm;max-width:210mm}
-.apprbox{position:absolute;background:#fff;color:#000;font-weight:700;line-height:1.55;padding:.8cqw 1.2cqw;font-family:Arial,Tahoma,sans-serif;box-sizing:border-box}
+.apprbox{position:absolute;background:#fff;color:#000;font-weight:700;line-height:1.55;padding:.8cqw 1.2cqw;font-family:var(--doc-font);box-sizing:border-box}
 .locp .locw img{max-height:170mm;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
 .plp{page-break-after:always;text-align:center;padding:4mm}
 .plp .plt{font-weight:bold;font-size:13pt;margin-bottom:3mm}
@@ -92,7 +94,7 @@ label.chk input{width:auto}
   @page{size:A4 portrait;margin:6mm}
 }
 /* ---- قوالب الاستمارات ---- */
-#print .doc{font-family:Arial,Tahoma,sans-serif;color:#000;font-size:13px;line-height:2;padding:6px 4px;min-height:260mm}
+#print .doc{font-family:var(--doc-font);color:#000;font-size:13px;line-height:2;padding:6px 4px;min-height:260mm}
 #print .hd{display:flex;justify-content:space-between;align-items:flex-start;font-weight:bold;font-size:13px;line-height:1.5}
 #print .hd div:first-child{text-align:center;flex:1}
 #print .t{text-align:center;font-weight:bold;font-size:16px;margin:12px 0;border:2px solid #000;padding:8px}
@@ -102,14 +104,14 @@ label.chk input{width:auto}
 #print td,#print th{border:1px solid #000;padding:4px 5px;text-align:center;vertical-align:middle;font-size:12px;line-height:1.5}
 #print .fn{font-size:11px;margin-top:14px;border-top:1px solid #000;padding-top:6px;line-height:1.5}
 #print .sig{margin-top:26px}
-.ov{position:relative;width:100%;container-type:inline-size;background-size:100% 100%;background-repeat:no-repeat;overflow:hidden;margin:0 auto 6px;color:#000;font-family:Arial,Tahoma,sans-serif}
+.ov{position:relative;width:100%;container-type:inline-size;background-size:100% 100%;background-repeat:no-repeat;overflow:hidden;margin:0 auto 6px;color:#000;font-family:var(--doc-font)}
 .ov .tx{position:absolute;direction:rtl;text-align:right;line-height:1.2;overflow:hidden;white-space:pre-wrap;display:flex;align-items:center;justify-content:flex-start;padding:0 2px}
 .ov .tx.cell{justify-content:center;text-align:center;line-height:1.1}
 #print table.kv td{text-align:right;font-size:12.5px;line-height:1.8}
 #print table.kv td.k{width:34%;font-weight:bold;background:#f5f5f5}
 
 /* الفاتورة الشكلية */
-.pf{width:100%;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:11pt;direction:ltr;text-align:left;padding:6mm 8mm;box-sizing:border-box;min-height:270mm;position:relative}
+.pf{width:100%;color:#000;font-family:var(--doc-font);font-size:11pt;direction:ltr;text-align:left;padding:6mm 8mm;box-sizing:border-box;min-height:270mm;position:relative}
 .pf-top{display:flex;align-items:center;gap:6mm;border-bottom:1px solid #000;padding-bottom:3mm}
 .pf-logo{width:32mm;height:auto}
 .pf-banner{flex:1;background:#2f6fb0;color:#fff;padding:3mm 4mm;font-weight:bold;font-size:12pt;line-height:1.4}
@@ -276,6 +278,25 @@ body.dark .lsd,body.dark .locw{background:#1f1f1f}
 <main>
   <!-- الإعدادات -->
   <section class="pg" id="p-org">
+    <fieldset>
+      <legend>الخط والطباعة</legend>
+      <div class="grid">
+        <label class="f">خط المستندات والمخططات
+          <select id="doc-font" data-bind="org.docFont">
+            <option value="Arial">Arial (افتراضي)</option>
+            <option value="Cairo">Cairo (عصري وواضح)</option>
+            <option value="Tajawal">Tajawal (أنيق ورسمي)</option>
+            <option value="Almarai">Almarai (واضح للطباعة)</option>
+            <option value="Noto Kufi Arabic">Noto Kufi Arabic (كوفي)</option>
+            <option value="Reem Kufi">Reem Kufi (كوفي زخرفي)</option>
+            <option value="Noto Naskh Arabic">Noto Naskh Arabic (نسخ)</option>
+            <option value="Amiri">Amiri (نسخ جميل للعناوين)</option>
+          </select></label>
+        <div class="f">معاينة الخط
+          <div id="doc-font-sample" style="border:1px solid var(--bd);border-radius:8px;padding:8px 10px;background:#fff;color:#000;font-size:16px">نظام ملفات تراخيص كاميرات المراقبة 0123456789</div></div>
+      </div>
+      <p class="note">يُطبَّق الخط على كل الاستمارات والمخططات والفواتير المطبوعة. الطباعة على ورقة A4 بالحجم الكامل مع هوامش صغيرة، وتُصدَّر المخططات بدقة عالية.</p>
+    </fieldset>
     <fieldset><legend>معلومات المؤسسة (ثابتة)</legend><div class="grid" id="org-fields"></div></fieldset>
     <fieldset>
       <legend>القوائم الرسمية (مدمجة)</legend>
@@ -385,6 +406,7 @@ body.dark .lsd,body.dark .locw{background:#1f1f1f}
         <button class="sec sm" id="pl-undo">تراجع (Ctrl+Z)</button>
         <label class="chk"><input type="checkbox" id="pl-snap" checked> تثبيت على الشبكة</label>
         <label class="chk"><input type="checkbox" id="pl-grid" checked> إظهار الشبكة</label>
+        <label class="chk"><input type="checkbox" id="pl-legend" checked> إظهار مفتاح الرموز (يُطبع)</label>
       </div>
       <div class="bar">
         <label>صورة خلفية (مخطط أو صورة للموقع) <input type="file" id="pl-bg" accept="image/*"></label>
@@ -583,7 +605,23 @@ body.dark .lsd,body.dark .locw{background:#1f1f1f}
   if(!h) return;
   var on = function(){ h.classList.toggle('scrolled', window.scrollY > 24); };
   window.addEventListener('scroll', on, {passive:true}); on();
+  var fontSel = document.getElementById('doc-font');
+  if(fontSel) fontSel.addEventListener('change', function(){ window.applyDocFont(fontSel.value); });
   var btn = document.getElementById('theme-btn');
+  window.applyDocFont = function(name){
+    name = name || 'Arial';
+    var stack = name === 'Arial' ? 'Arial,Tahoma,sans-serif' : '"' + name + '",Arial,sans-serif';
+    document.documentElement.style.setProperty('--doc-font', stack);
+    window.PL_FONT_CSS = stack;
+    var sample = document.getElementById('doc-font-sample');
+    if(sample) sample.style.fontFamily = stack;
+    if(name !== 'Arial' && document.fonts){
+      document.fonts.load('16px "' + name + '"').then(function(){
+        if(typeof plRedraw === 'function') plRedraw();
+      }).catch(function(){});
+    }
+    if(typeof plRedraw === 'function') plRedraw();
+  };
   var apply = function(dark){
     document.body.classList.toggle('dark', dark);
     btn.textContent = dark ? '☀️ الوضع الفاتح' : '🌙 الوضع الداكن';
