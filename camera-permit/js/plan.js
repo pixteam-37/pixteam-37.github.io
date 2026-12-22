@@ -19,11 +19,12 @@ const PL_TOOLS = [
   ['road_sec', 'شارع ثانوي'],
   ['facade_st', 'واجهة على الشارع'],
   ['facade_adj', 'واجهة ملتصقة بجار'],
+  ['gate', 'بوابة محل / قراج'],
   ['text', 'نص']
 ];
 // العناصر الخطية (تُرسم بين نقطتين وتُسحب نهايتاها)
-const PL_SEG = ['wall', 'road_main', 'road_sec', 'facade_st', 'facade_adj'];
-const PL_SEG_DEFAULT_LABEL = { road_main: 'شارع رئيسي', road_sec: 'شارع ثانوي', facade_st: 'واجهة على الشارع', facade_adj: 'واجهة ملتصقة بجار' };
+const PL_SEG = ['wall', 'road_main', 'road_sec', 'facade_st', 'facade_adj', 'gate'];
+const PL_SEG_DEFAULT_LABEL = { road_main: 'شارع رئيسي', road_sec: 'شارع ثانوي', facade_st: 'واجهة على الشارع', facade_adj: 'واجهة ملتصقة بجار', gate: 'بوابة' };
 function plIsSeg(it){ return !!it && PL_SEG.includes(it.t); }
 const PL_ANGLE_TYPES = ['cam_in', 'cam_out', 'door', 'stair', 'window'];
 const PL_CAM_TYPES = ['cam_in', 'cam_out'];
@@ -156,65 +157,20 @@ function plDrawFloor(ctx, floor, opts){
     if(it.t !== 'wall') continue;
     ctx.beginPath(); ctx.moveTo(it.x, it.y); ctx.lineTo(it.x2, it.y2); ctx.stroke();
   }
-  // الواجهات: الملتصقة بجار بخطوط مائلة، والمطلة على الشارع بخط أزرق عريض
+  // الواجهات: المطلة على الشارع بخط عادي، والملتصقة بجار بخط عليه خطوط مائلة
   for(const it of floor.items){
-    if(it.t !== 'facade_adj' && it.t !== 'facade_st') continue;
+    if(it.t !== 'facade_adj' && it.t !== 'facade_st' && it.t !== 'gate') continue;
     ctx.save();
     ctx.lineCap = 'butt';
     if(it.t === 'facade_st'){
-      ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 9;
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(it.x, it.y); ctx.lineTo(it.x2, it.y2); ctx.stroke();
+    } else if(it.t === 'facade_adj'){
+      plDrawHatchedWall(ctx, it);
     } else {
-      ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 9; ctx.setLineDash([10, 6]);
-      ctx.beginPath(); ctx.moveTo(it.x, it.y); ctx.lineTo(it.x2, it.y2); ctx.stroke();
+      plDrawGate(ctx, it);
     }
     ctx.restore();
-  }
-  // مخروط الرؤية للكاميرات
-  for(const it of floor.items){
-    if(!PL_CAM_TYPES.includes(it.t)) continue;
-    const { r, fov } = plCamParams(it);
-    const a = (it.a || 0) * Math.PI / 180, half = fov * Math.PI / 360;
-    ctx.beginPath(); ctx.moveTo(it.x, it.y);
-    ctx.arc(it.x, it.y, r, a - half, a + half); ctx.closePath();
-    ctx.fillStyle = it.t === 'cam_out' ? 'rgba(234,88,12,.18)' : 'rgba(29,78,216,.16)';
-    ctx.fill();
-  }
-  // الرموز
-  for(const it of floor.items){
-    if(plIsSeg(it)) continue;
-    plDrawIcon(ctx, it);
-    if(opts.selected && it === opts.selected){
-      ctx.setLineDash([5, 4]); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(it.x, it.y, 24, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    }
-  }
-  // مقابض التحديد: للجدار طرفاه، وللكاميرا والباب والنافذة والسلم مقبض دوران
-  if(plIsSeg(opts.selected)){
-    const w = opts.selected;
-    for(const [x, y] of [[w.x, w.y], [w.x2, w.y2]]){
-      ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5; ctx.stroke();
-    }
-  }
-  if(opts.selected && PL_ANGLE_TYPES.includes(opts.selected.t) && opts.handles !== false){
-    const it = opts.selected, a = (it.a || 0) * Math.PI / 180;
-    const hx = it.x + Math.cos(a) * 46, hy = it.y + Math.sin(a) * 46;
-    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(it.x + Math.cos(a) * 24, it.y + Math.sin(a) * 24); ctx.lineTo(hx, hy); ctx.stroke();
-    ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2);
-    ctx.fillStyle = '#dc2626'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-  }
-  // الوسوم وأرقام الكاميرات
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = 'bold 15px Arial'; ctx.fillStyle = '#111';
-  for(const it of floor.items){
-    if(plIsSeg(it) || it.t === 'text') continue;
-    let label = it.label || '';
-    if(PL_CAM_TYPES.includes(it.t)){
-      label = 'C' + plCamNumber(floor, it) + (it.label ? ' ' + it.label : '');
-      if(it.serial) label += '\n' + it.serial;
-    }
-    if(label) label.split('\n').forEach((ln, k) => ctx.fillText(ln, it.x, it.y + 16 + k * 16));
   }
   // أسماء الشوارع والواجهات عند منتصف كل خط
   for(const it of floor.items){
@@ -257,6 +213,48 @@ function plDrawIcon(ctx, it){
     ctx.fillText(it.label || 'نص', 0, 0);
   }
   ctx.restore();
+}
+/* جدار ملتصق بجار: خط أسود مع شريط مائل من الخطوط المتوازية */
+function plDrawHatchedWall(ctx, it){
+  const dx = it.x2 - it.x, dy = it.y2 - it.y, L = Math.hypot(dx, dy) || 1;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const W = 16;
+  // شريط المستطيل حول الخط
+  const pts = [
+    [it.x + nx * W / 2, it.y + ny * W / 2], [it.x2 + nx * W / 2, it.y2 + ny * W / 2],
+    [it.x2 - nx * W / 2, it.y2 - ny * W / 2], [it.x - nx * W / 2, it.y - ny * W / 2]
+  ];
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  pts.slice(1).forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath();
+  ctx.save(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
+  // خطوط مائلة متوازية داخل الشريط
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+  const cx = (it.x + it.x2) / 2, cy = (it.y + it.y2) / 2, R = L;
+  for(let t = -R; t <= R; t += 7){
+    const ox = cx + ux * t, oy = cy + uy * t;
+    ctx.beginPath(); ctx.moveTo(ox - nx * W, oy - ny * W); ctx.lineTo(ox + nx * W, oy + ny * W); ctx.stroke();
+  }
+  ctx.restore();
+  // الحدود
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pts[3][0], pts[3][1]); ctx.lineTo(pts[2][0], pts[2][1]); ctx.stroke();
+  ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(it.x, it.y); ctx.lineTo(it.x2, it.y2); ctx.stroke();
+}
+/* بوابة محل أو قراج: شريط مع خطوط عرضية تمثل الشيش المتحرك */
+function plDrawGate(ctx, it){
+  const dx = it.x2 - it.x, dy = it.y2 - it.y, L = Math.hypot(dx, dy) || 1;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, W = 12;
+  ctx.fillStyle = '#e5e7eb'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(it.x + nx * W, it.y + ny * W); ctx.lineTo(it.x2 + nx * W, it.y2 + ny * W);
+  ctx.lineTo(it.x2 - nx * W, it.y2 - ny * W); ctx.lineTo(it.x - nx * W, it.y - ny * W); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 1.2;
+  for(let t = 0; t <= L; t += 6){
+    const ox = it.x + ux * t, oy = it.y + uy * t;
+    ctx.beginPath(); ctx.moveTo(ox + nx * W, oy + ny * W); ctx.lineTo(ox - nx * W, oy - ny * W); ctx.stroke();
+  }
 }
 function plDrawLegend(ctx){
   const x = PL_W - 210, y = PL_H - 190;

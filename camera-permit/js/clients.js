@@ -129,3 +129,30 @@ function addFromCatalog(){
   save(); renderProforma(); bindAll();
   flash('أُضيف الصنف إلى الفاتورة');
 }
+
+/* نسبة اكتمال ملف الزبون الحالي */
+function clientProgress(){
+  const cams = DB.plans.reduce((n, f) => n + f.items.filter(i => PL_CAM_TYPES.includes(i.t)).length, 0);
+  const serialLinked = DB.plans.some(f => f.items.some(i => i.serial));
+  const checks = [
+    ['اسم الزبون', !!(DB.client.last_name || DB.client.first_name)],
+    ['رقم الهاتف', !!DB.client.phone],
+    ['نوع مكان التركيب', !!DB.client.site_type],
+    ['وثيقة الملكية أو الإيجار', !!DB.client.lease_type && DB.client.lease_type !== 'لا توجد وثيقة بعد'],
+    ['مخطط فيه عناصر', DB.plans.some(f => f.items.length > 0)],
+    ['كاميرا واحدة على الأقل', cams > 0],
+    ['أرقام تسلسلية مربوطة بالكاميرات', serialLinked],
+    ['لقطة الموقع', !!(DB.client.map && DB.client.map.date)],
+    ['بنود في الفاتورة', (DB.proforma.items || []).length > 0]
+  ];
+  const done = checks.filter(c => c[1]).length;
+  return { pct: Math.round(done / checks.length * 100), missing: checks.filter(c => !c[1]).map(c => c[0]) };
+}
+function renderProgress(){
+  const box = document.getElementById('cprog');
+  if(!box) return;
+  if(!DB.active || !DB.records[DB.active]){ box.innerHTML = ''; return; }
+  const p = clientProgress();
+  box.innerHTML = `اكتمال الملف: <span class="cprog-bar" title="${esc(p.missing.length ? 'ينقص: ' + p.missing.join('، ') : 'الملف مكتمل')}" onclick="alert(this.title)"><i style="width:${p.pct}%"></i></span><b>${p.pct}%</b>` +
+    (p.missing.length ? ` <span class="note">ينقص ${p.missing.length} بند (مرّر المؤشر لرؤيتها)</span>` : ' <span class="note">الملف مكتمل</span>');
+}

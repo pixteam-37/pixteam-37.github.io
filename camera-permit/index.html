@@ -237,6 +237,26 @@ table.eq th{background:linear-gradient(#f3eee2,#ebe4d2);font-weight:700}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+.ico{margin-inline-end:4px}
+.hdr-tools{display:flex;justify-content:flex-end;margin:-2px 0 6px}
+.hdr-tools button{padding:5px 10px;font-size:12px;border-radius:999px}
+.cprog-bar{display:inline-block;width:150px;height:8px;border-radius:99px;background:#e5e0d3;overflow:hidden;vertical-align:middle;margin:0 6px}
+.cprog-bar i{display:block;height:100%;background:linear-gradient(90deg,#d89018,#f0b43a);transition:width .4s ease}
+body.dark{background:radial-gradient(1000px 600px at 10% -10%,rgba(216,144,24,.12),transparent 60%),linear-gradient(135deg,#121212,#1b1b1b 60%,#141414);color:#e5e7eb}
+body.dark fieldset{background:rgba(30,30,30,.78);border-color:rgba(255,255,255,.08);box-shadow:0 10px 30px -12px rgba(0,0,0,.6)}
+body.dark legend{color:#f5d88a;background:linear-gradient(90deg,rgba(216,144,24,.25),rgba(216,144,24,.05))}
+body.dark input,body.dark select,body.dark textarea{background:#1f1f1f;color:#f3f4f6;border-color:#3a3a3a}
+body.dark input:focus,body.dark select:focus,body.dark textarea:focus{background:#222}
+body.dark .note,body.dark .f{color:#b6bcc6}
+body.dark table.eq{background:#1c1c1c;color:#e5e7eb}
+body.dark table.eq tbody tr:nth-child(even){background:rgba(255,255,255,.03)}
+body.dark table.eq th{background:linear-gradient(#2a2a2a,#222);color:#f5d88a}
+body.dark .thumb,body.dark .chk,body.dark #editor{background:#1f1f1f;border-color:#333;color:#e5e7eb}
+body.dark #ecv{background:#222}
+body.dark .plan-wrap{background:#fff}
+body.dark .cprog-bar{background:#333}
+body.dark .lsd,body.dark .locw{background:#1f1f1f}
 @media print{
   #status,header,nav{display:none!important}
   body{background:#fff}
@@ -247,8 +267,10 @@ table.eq th{background:linear-gradient(#f3eee2,#ebe4d2);font-weight:700}
 <body>
 <header>
   <h1>نظام ملفات تراخيص كاميرات المراقبة</h1>
+  <div class="hdr-tools"><button class="sec sm" id="theme-btn" type="button">🌙 الوضع الداكن</button></div>
   <nav id="nav"></nav>
 <div id="active-bar" class="note" style="padding:6px 10px"></div>
+<div id="cprog" class="note" style="padding:0 10px 6px"></div>
 </header>
 
 <main>
@@ -561,6 +583,17 @@ table.eq th{background:linear-gradient(#f3eee2,#ebe4d2);font-weight:700}
   if(!h) return;
   var on = function(){ h.classList.toggle('scrolled', window.scrollY > 24); };
   window.addEventListener('scroll', on, {passive:true}); on();
+  var btn = document.getElementById('theme-btn');
+  var apply = function(dark){
+    document.body.classList.toggle('dark', dark);
+    btn.textContent = dark ? '☀️ الوضع الفاتح' : '🌙 الوضع الداكن';
+  };
+  apply(localStorage.getItem('permit-theme') === 'dark');
+  btn.addEventListener('click', function(){
+    var dark = !document.body.classList.contains('dark');
+    localStorage.setItem('permit-theme', dark ? 'dark' : 'light');
+    apply(dark);
+  });
 })();
 </script>
 <script src="data/geo.js"></script>
@@ -723,6 +756,7 @@ function load(){
   return d;
 }
 function save(){
+  if(typeof renderProgress === 'function') renderProgress();
   if(DB.active && DB.records && DB.records[DB.active]){
     Object.assign(DB.records[DB.active], { client: DB.client, equip: DB.equip, plans: DB.plans, proforma: DB.proforma, updated: new Date().toISOString() });
   }
@@ -1002,7 +1036,8 @@ function show(id){
   if(id==='log') renderLog();
   if(id==='location') renderLocation();
 }
-document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}">${l}</button>`).join('');
+const PAGE_ICONS = {org:'⚙️',registry:'👥',client:'👤',docs:'📄',equip:'🎥',plan:'🗺️',location:'📍',forms:'🖨️',proforma:'🧾',catalog:'💲',log:'🕘',backup:'💾'};
+document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}"><span class="ico">${PAGE_ICONS[k]||''}</span>${l}</button>`).join('');
 document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page) show(e.target.dataset.page); });
 
 document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click', async ()=>{
