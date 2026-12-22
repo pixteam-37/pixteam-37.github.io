@@ -47,6 +47,7 @@ table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:13px}
 .tools input[type=range]{width:120px}
 .hidden{display:none!important}
+#pl-list button{font-size:13px;padding:6px 9px}
 .plrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
 .plrow>span{font-weight:700;min-width:80px}
 label.chk{display:inline-flex !important;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;width:auto;min-width:0}
@@ -260,9 +261,8 @@ label.chk input{width:auto}
         <button class="sec sm" id="pl-clear">مسح رموز الطابق</button>
         <button class="sec sm" id="pl-export">تحميل الطابق كصورة</button>
       </div>
-      <div class="bar">
-        <label>تحديد عنصر من القائمة <select id="pl-list"></select></label>
-      </div>
+      <p class="note">العناصر الموجودة في هذا الطابق (اضغط أحدها لتحديده):</p>
+      <div class="bar" id="pl-list"></div>
       <div class="plan-wrap"><canvas id="plan-cv"></canvas></div>
       <div class="bar" id="pl-props"></div>
       <p class="note" id="pl-summary"></p>

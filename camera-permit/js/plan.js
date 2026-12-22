@@ -233,6 +233,7 @@ function plRedraw(){
   if(!PL.cx) return;
   plDrawFloor(PL.cx, plFloor(), { grid: PL.grid, selected: plSelected(), legend: true });
   plRenderSummary();
+  plRenderList();
 }
 function plSelected(){ return plFloor().items.find(x => x.id === PL.sel) || null; }
 
@@ -270,12 +271,17 @@ function plItemTitle(f, it){
   if(it.t === 'text') return 'نص: ' + (it.label || '');
   return names[it.t] || it.t;
 }
+// قائمة أزرار ظاهرة دائمًا (بدل قائمة منسدلة) لتحديد أي عنصر على أي جهاز
 function plRenderList(){
-  const sel = document.getElementById('pl-list');
-  if(!sel) return;
+  const box = document.getElementById('pl-list');
+  if(!box) return;
   const f = plFloor();
-  sel.innerHTML = '<option value="">— اختر عنصرًا من القائمة —</option>' +
-    f.items.map((it, i) => `<option value="${it.id}" ${it.id === PL.sel ? 'selected' : ''}>${i + 1}. ${esc(plItemTitle(f, it))}</option>`).join('');
+  if(!f.items.length){ box.innerHTML = '<span class="note">لا توجد عناصر في هذا الطابق بعد.</span>'; return; }
+  box.innerHTML = f.items.map((it, i) =>
+    `<button class="sec sm${it.id === PL.sel ? ' on' : ''}" data-pick="${it.id}">${i + 1}. ${esc(plItemTitle(f, it))}</button>`).join('');
+  box.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+    PL.sel = b.dataset.pick; plRedraw(); plRenderProps();
+  }));
 }
 function plRenderProps(){
   const box = document.getElementById('pl-props');
@@ -508,7 +514,6 @@ function initPlan(){
     const a = document.createElement('a');
     a.href = plFloorPNG(plFloor()); a.download = `مخطط-${plFloor().name}.png`; a.click();
   });
-  document.getElementById('pl-list').addEventListener('change', e => { PL.sel = e.target.value || null; plRedraw(); plRenderProps(); });
   plBindCanvas();
   plSetTool('sel');
   plRenderFloorSelect();
