@@ -44,13 +44,32 @@ function plSnap(v){ return PL.snap ? Math.round(v / 10) * 10 : Math.round(v); }
 // نصف قطر النقر: أكبر على الشاشات اللمسية
 function plTouchR(e){ return e && e.pointerType === 'touch' ? 26 : 18; }
 
-function plHit(p, e){
+function plInCone(p, it){
+  const { r, fov } = plCamParams(it);
+  const d = plDist(p, it);
+  if(d > r) return false;
+  const a = Math.atan2(p.y - it.y, p.x - it.x) * 180 / Math.PI;
+  let diff = Math.abs(((a - (it.a || 0)) % 360 + 540) % 360 - 180); // الفرق الزاوي
+  return diff <= fov / 2;
+}
+// الأولوية: الرموز أولًا (مساحة نقر كبيرة)، ثم الجدران، ثم مخروط الكاميرا في وضع التحديد
+function plHit(p, e, cones){
   const items = plFloor().items;
-  const R = plTouchR(e);
+  const R = e && e.pointerType === 'touch' ? 34 : 28;
   for(let i = items.length - 1; i >= 0; i--){
     const it = items[i];
-    if(it.t === 'wall'){ if(plSegDist(p, it, { x: it.x2, y: it.y2 }) < R - 4) return it; }
-    else if(plDist(p, it) < R) return it;
+    if(it.t === 'wall') continue;
+    if(plDist(p, it) < R) return it;
+  }
+  for(let i = items.length - 1; i >= 0; i--){
+    const it = items[i];
+    if(it.t === 'wall' && plSegDist(p, it, { x: it.x2, y: it.y2 }) < R - 6) return it;
+  }
+  if(cones){
+    for(let i = items.length - 1; i >= 0; i--){
+      const it = items[i];
+      if(PL_CAM_TYPES.includes(it.t) && plInCone(p, it)) return it;
+    }
   }
   return null;
 }
@@ -244,8 +263,23 @@ function plRenderSummary(){
     `كاميرات داخلية: ${c.in} | خارجية: ${c.out} | أبواب: ${c.door} | نوافذ: ${c.window} | سلالم: ${c.stair} — إجمالي الكاميرات في كل الطوابق: ${total} — ` +
     `الأرقام التسلسلية المسجلة: ${serials.length} | مربوطة بكاميرا: ${linked.size} | غير مربوطة: ${serials.filter(x => !linked.has(x)).length}`;
 }
+function plItemTitle(f, it){
+  const names = Object.fromEntries(PL_TOOLS);
+  if(PL_CAM_TYPES.includes(it.t)) return `C${plCamNumber(f, it)} — ${names[it.t]}${it.serial ? ' (' + it.serial + ')' : ''}`;
+  if(it.t === 'wall') return 'جدار';
+  if(it.t === 'text') return 'نص: ' + (it.label || '');
+  return names[it.t] || it.t;
+}
+function plRenderList(){
+  const sel = document.getElementById('pl-list');
+  if(!sel) return;
+  const f = plFloor();
+  sel.innerHTML = '<option value="">— اختر عنصرًا من القائمة —</option>' +
+    f.items.map((it, i) => `<option value="${it.id}" ${it.id === PL.sel ? 'selected' : ''}>${i + 1}. ${esc(plItemTitle(f, it))}</option>`).join('');
+}
 function plRenderProps(){
   const box = document.getElementById('pl-props');
+  plRenderList();
   const it = plSelected();
   if(!it){ box.innerHTML = '<span class="note">اضغط على أي رمز في المخطط لتعديله: نقله، تدويره، تغيير مداه، ربطه برقم تسلسلي، أو حذفه.</span>'; return; }
   const names = Object.fromEntries(PL_TOOLS);
@@ -344,7 +378,7 @@ function plBindCanvas(){
       }
     }
     // 2) النقر على رمز موجود يحدده من أي أداة
-    const hit = plHit(p, e);
+    const hit = plHit(p, e, PL.tool === 'sel');
     if(hit && PL.tool !== 'wall'){
       PL.sel = hit.id;
       plPush();
@@ -474,6 +508,7 @@ function initPlan(){
     const a = document.createElement('a');
     a.href = plFloorPNG(plFloor()); a.download = `مخطط-${plFloor().name}.png`; a.click();
   });
+  document.getElementById('pl-list').addEventListener('change', e => { PL.sel = e.target.value || null; plRedraw(); plRenderProps(); });
   plBindCanvas();
   plSetTool('sel');
   plRenderFloorSelect();
