@@ -223,9 +223,9 @@ function plDrawFloor(ctx, floor, opts){
     ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2);
     ctx.fillStyle = '#dc2626'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
   }
-  // الوسوم وأرقام الكاميرات والرقم التسلسلي
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = 'bold 15px ' + plFontCSS(); ctx.fillStyle = '#111';
-  for(const it of floor.items){
+  // الوسوم وأرقام الكاميرات والرقم التسلسلي (يمكن إخفاؤها من خيار الطباعة)
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = 'bold 12px ' + plFontCSS(); ctx.fillStyle = '#111';
+  for(const it of (floor.labels === false ? [] : floor.items)){
     if(plIsSeg(it) || it.t === 'text') continue;
     let label = it.label || '';
     if(PL_CAM_TYPES.includes(it.t)){
@@ -328,18 +328,21 @@ function plDrawLegend(ctx){
     ['gate', 'بوابة محل / قراج'], ['facade_st', 'واجهة على الشارع'], ['facade_adj', 'واجهة ملتصقة بجار'],
     ['wall', 'جدار'], ['road_main', 'شارع رئيسي'], ['road_sec', 'شارع ثانوي']
   ];
-  const W = 250, H = 46 + rows.length * 25, x = PL_W - W - 10, y = PL_H - H - 10;
-  ctx.save();
+  // مفتاح أصغر (60% من الحجم السابق) ليغطي أقل من المخطط
+  const S = 0.6, W0 = 250, H0 = 46 + rows.length * 25;
+  const x = PL_W - W0 * S - 10, y = PL_H - H0 * S - 10;
+  ctx.save(); ctx.translate(x, y); ctx.scale(S, S);
+  const W = W0, H = H0, X = 0, Y = 0;
   ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, W, H, 8) : ctx.rect(x, y, W, H); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X, Y, W, H, 8) : ctx.rect(X, Y, W, H); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#111'; ctx.font = 'bold 15px ' + plFontCSS(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText('مفتاح الرموز', x + W - 12, y + 18);
+  ctx.fillText('مفتاح الرموز', X + W - 12, Y + 18);
   rows.forEach(([t, l], i) => {
-    const yy = y + 46 + i * 25;
-    if(PL_SEG.includes(t)) plDrawSegSample(ctx, t, x + 12, yy);
-    else plDrawIcon(ctx, { t, x: x + 34, y: yy, a: 0 });
+    const yy = Y + 46 + i * 25;
+    if(PL_SEG.includes(t)) plDrawSegSample(ctx, t, X + 12, yy);
+    else plDrawIcon(ctx, { t, x: X + 34, y: yy, a: 0 });
     ctx.fillStyle = '#111'; ctx.font = '15px ' + plFontCSS(); ctx.textAlign = 'right';
-    ctx.fillText(l, x + W - 12, yy);
+    ctx.fillText(l, X + W - 12, yy);
   });
   ctx.restore();
 }
@@ -373,6 +376,8 @@ function plRenderFloorSelect(){
   document.getElementById('pl-fname').value = plFloor().name;
   const lg = document.getElementById('pl-legend');
   if(lg) lg.checked = plFloor().legend !== false;
+  const lb = document.getElementById('pl-labels');
+  if(lb) lb.checked = plFloor().labels !== false;
 }
 function plRenderSummary(){
   const f = plFloor(), c = plCounts(f);
@@ -655,6 +660,8 @@ function initPlan(){
   const lg = document.getElementById('pl-legend');
   const syncLegend = () => { lg.checked = plFloor().legend !== false; };
   lg.addEventListener('change', e => { plFloor().legend = e.target.checked; plSave(); plRedraw(); });
+  const lb = document.getElementById('pl-labels');
+  if(lb){ lb.checked = plFloor().labels !== false; lb.addEventListener('change', e => { plFloor().labels = e.target.checked; plSave(); plRedraw(); }); }
   syncLegend();
   document.getElementById('pl-floor').addEventListener('change', e => { PL.floor = +e.target.value; PL.sel = null; plRenderFloorSelect(); plRedraw(); plRenderProps(); });
   document.getElementById('pl-fname').addEventListener('input', e => { plFloor().name = e.target.value || 'طابق'; plRenderFloorSelect(); plSave(); });

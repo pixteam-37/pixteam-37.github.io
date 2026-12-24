@@ -91,6 +91,8 @@ label.chk input{width:auto}
   #print{display:block!important;background:#fff;padding:0!important;margin:0!important;box-shadow:none!important;max-width:none!important}
   .ov{page-break-after:always;break-after:page;margin:0}
   .ov:last-child{page-break-after:auto;break-after:auto}
+  /* كل استمارة تُطبع بحجم ثابت داخل ورقة A4 (196 × 277 مم) حتى لا تنزل أي صفحة إلى ورقة فارغة */
+  #print .ov{width:196mm!important;height:277mm!important;aspect-ratio:auto!important;margin:0 auto!important;overflow:hidden}
   @page{size:A4 portrait;margin:6mm}
 }
 /* ---- قوالب الاستمارات ---- */
@@ -438,6 +440,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
         <label class="chk"><input type="checkbox" id="pl-snap" checked> تثبيت على الشبكة</label>
         <label class="chk"><input type="checkbox" id="pl-grid" checked> إظهار الشبكة</label>
         <label class="chk"><input type="checkbox" id="pl-legend" checked> إظهار مفتاح الرموز (يُطبع)</label>
+        <label class="chk"><input type="checkbox" id="pl-labels" checked> إظهار أرقام وأسماء الرموز على المخطط (تُطبع)</label>
       </div>
       <div class="bar">
         <label>صورة خلفية (مخطط أو صورة للموقع) <input type="file" id="pl-bg" accept="image/*"></label>
@@ -573,7 +576,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
       <div class="bar"><button class="sec" id="date-today">تعيين تاريخ اليوم للقسمين</button></div>
     </fieldset>
     <fieldset>
-      <legend>قالب صفحتي الاعتماد</legend>
+      <legend>قالب صفحتي الاعتماد (يُستخدم في ملف الاقتناء وملف الاستغلال)</legend>
       <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
       <div class="bar">
         <label class="sec sm">رفع الصفحة الأولى <input type="file" id="appr-file1" accept="image/*" hidden></label>
@@ -1219,7 +1222,7 @@ document.getElementById('close-file').addEventListener('click', () => closeFile(
 
 document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click', async ()=>{
   const k = b.dataset.form;
-  const SETS = { acq: ALL_FORMS, usage: ['use','pledge','card','plans','location','proforma'] };
+  const SETS = { acq: ALL_FORMS, usage: ['use','approval','pledge','card','plans','location','proforma'] };
   await renderLocation(); // صورة الموقع تُقرأ من الأرشيف قبل المعاينة
   showPreview(SETS[k] || [k]);
 }));

@@ -21,7 +21,7 @@ const FORM_CFG = {
       { x0: 642, x1: 904, mode: 'each', f: e => e.serial || '' },
       { x0: 542, x1: 642, mode: 'first', f: e => eqOrigin(e) },
       { x0: 219, x1: 542, mode: 'span', vert: true, f: e => e.usage || '' },
-      { x0: 58, x1: 219, mode: 'first', f: e => e.place || '' }
+      { x0: 58, x1: 219, mode: 'span', vert: true, f: e => e.place || '' }
     ]},
     last: () => signItems({ x0: 420, y0: 1895, x1: 630, y1: 1937 }, { x0: 70, y0: 1895, x1: 355, y1: 1937 })
   },
@@ -84,7 +84,7 @@ const FORM_CFG = {
     title: 'التعهد', src: 'forms/pledge.jpg', W: 1623, H: 2296,
     first: () => [
       { x0: 170, y0: 712, x1: 1105, y1: 752, fs: 26, t: clientName() },
-      { x0: 130, y0: 822, x1: 950, y1: 862, fs: 22, t: DB.client.site_address }
+      { x0: 130, y0: 822, x1: 950, y1: 902, fs: 22, t: DB.client.site_address, wrap: true }
     ],
     last: () => signItems({ x0: 420, y0: 1255, x1: 690, y1: 1295 }, { x0: 60, y0: 1255, x1: 355, y1: 1295 })
   },
@@ -125,7 +125,7 @@ function setDate(){ const c = DB.client; return (DATE_SET === 'use' ? c.date_use
 function orSlash(x){ const s = (x === undefined || x === null) ? '' : String(x).trim(); return s || '/'; }
 function cardRecipient(){ const c = DB.client; return [c.site_type, 'السيد ' + clientName(), c.site_address, c.site_commune ? 'بلدية ' + c.site_commune : '', c.site_wilaya ? 'ولاية ' + c.site_wilaya : ''].filter(Boolean).join(' - '); }
 /* النشاط في الاستمارات: الاسم فقط بدون الكود (مثلًا "50-12-02 حلويات" تصبح "حلويات") */
-function actName(x){ return String(x || '').replace(/^\s*\d{1,3}(\s*-\s*\d{1,3})*\s*[-–:،]?\s*/, '').trim(); }
+function actName(x){ return String(x || '').replace(/^\s*[\d\s\-–]+[-–:،]?\s*/, '').replace(/\s*\((منظم|محظور)\)\s*$/, '').trim(); }
 /* عنوان "بصفتي مسير الشركة": مكان استغلال نظام المراقبة، وإلا العنوان الشخصي */
 function actAddr(){ return DB.client.site_address || DB.client.address || ''; }
 function idLine(){
@@ -150,10 +150,15 @@ function ovPage(cfg, items, pageNo, pages){
       return `<div class="bx" style="left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;background:${it.bg}"></div>`;
     }
     const fs = (it.fs * TXT_SCALE / cfg.W * 100).toFixed(3);
-    const css = `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
-      `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;` +
-      `font-size:${fs}cqw;` + (it.vert ? 'writing-mode:vertical-rl;text-align:center;display:flex;align-items:center;justify-content:center;' : '');
-    return `<div class="tx${it.cell ? ' cell' : ''}" data-ln="${cfg.key}:${pageNo}:${idx}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
+    // الكلمة العمودية: تُكتب أفقيًا ثم تُدار بزاوية -90 درجة داخل الخانة، فتبقى الحروف العربية واضحة
+    const box = it.vert
+      ? (() => { const cx = (it.x0 + it.x1) / 2, cy = (it.y0 + it.y1) / 2, bw = it.y1 - it.y0, bh = it.x1 - it.x0;
+          return `left:${((cx - bw / 2) / cfg.W * 100).toFixed(3)}%;top:${((cy - bh / 2) / cfg.H * 100).toFixed(3)}%;` +
+            `width:${(bw / cfg.W * 100).toFixed(3)}%;height:${(bh / cfg.H * 100).toFixed(3)}%;transform:rotate(-90deg);display:flex;align-items:center;justify-content:center;`; })()
+      : `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
+        `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;`;
+    const css = box + `font-size:${fs}cqw;`;
+    return `<div class="tx${it.cell ? ' cell' : ''}${it.vert ? ' vert' : ''}${it.wrap ? ' wrap' : ''}" data-ln="${cfg.key}:${pageNo}:${idx}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
   }).join('');
   return `<div class="ov" data-k="${cfg.k || ''}" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
@@ -183,16 +188,29 @@ function buildPages(key){
     : Array.from({ length: Math.floor((T.bottom - T.top) / T.rowH) }, (_, i) => [T.top + i * T.rowH, T.top + (i + 1) * T.rowH]);
   const perPage = slots.length;
   const chunks = [];
+  // جدول الاقتناء والاستغلال: إن كانت الأسطر أقل من قالب الجدول تُوزَّع على ارتفاعه (بحد أقصى ضعف ارتفاع السطر)
+  const distribute = (key === 'buy' || key === 'use') && !T.rowsY;
   for(let i = 0; i < Math.max(rows.length, 1); i += perPage) chunks.push(rows.slice(i, i + perPage));
   return chunks.map((chunk, pi) => {
     let items = pi === 0 ? cfg.first() : [];
+    let rowSlots = slots;
+    if(distribute && chunk.length && chunk.length < perPage){
+      const n = chunk.length, total = T.bottom - T.top;
+      const rh = total / n; // توزيع على كامل ارتفاع الجدول
+      const xs = [...new Set(T.cols.flatMap(c => [c.x0, c.x1]))].sort((a, b) => a - b);
+      const x0 = xs[0], x1 = xs[xs.length - 1], bottomOrig = T.top + perPage * T.rowH;
+      items.push({ x0: x0 - 8, x1: x1 + 8, y0: T.top - 2, y1: bottomOrig + 4, bg: '#fff' });
+      for(let i = 0; i <= n; i++) items.push({ x0, x1, y0: T.top + i * rh - 1, y1: T.top + i * rh + 1, bg: '#000' });
+      xs.forEach(x => items.push({ x0: x - 1, x1: x + 1, y0: T.top, y1: T.top + n * rh, bg: '#000' }));
+      rowSlots = Array.from({ length: n }, (_, i) => [T.top + i * rh, T.top + (i + 1) * rh]);
+    }
     chunk.forEach((e, i) => {
-      const [y0, y1] = slots[i];
+      const [y0, y1] = rowSlots[i];
       T.cols.forEach(col => {
         const mode = col.mode || 'each';
         if(mode === 'span'){ // خانة تمتد على كل صفوف المجموعة (مثل: مهني عموديًا)
           if(!e.first) return;
-          const last = slots[Math.min(i + e.n - 1, slots.length - 1)];
+          const last = rowSlots[Math.min(i + e.n - 1, rowSlots.length - 1)];
           items.push({ x0: col.x0, x1: col.x1, y0, y1: last[1], fs: T.font, cell: true, vert: !!col.vert, t: String(col.f(e) ?? '') });
           return;
         }
@@ -270,6 +288,24 @@ function fitOverlays(){
       el.style.whiteSpace = 'nowrap';
       const base = el.classList.contains('cell') ? 0.9 : 1.3;
       const manual = (DB.lineFs && DB.lineFs[el.dataset.ln]) || 1;
+      if(el.classList.contains('wrap')){
+        // نص يُكتب في سطرين عند الحاجة (مثل عنوان طويل) ويتسع داخل الخانة بدل تصغيره كثيرًا
+        el.style.whiteSpace = 'normal'; el.style.lineHeight = '1.2';
+        let px = Math.max(6, el.clientHeight / 2.4) * fk * manual;
+        el.style.fontSize = set(px);
+        let g = 0;
+        while(el.scrollHeight > el.clientHeight + 2 && px > 6 && g++ < 200){ px *= 0.97; el.style.fontSize = set(px); }
+        return;
+      }
+      if(el.classList.contains('vert')){
+        // كلمة عمودية: يتحدد حجمها بارتفاع الخانة (لا تنكسر إلى أعمدة متداخلة)
+        el.style.whiteSpace = 'nowrap';
+        const len = Math.max(1, (el.textContent || '').trim().length);
+        // الطول على المحور بعد الدوران هو clientWidth، والسماكة clientHeight
+        const pv = Math.min(el.clientWidth * 0.85 / (len * 0.6), el.clientHeight * 0.42) * fk * manual;
+        el.style.fontSize = set(Math.max(6, pv));
+        return;
+      }
       const off = (DB.lineOff && DB.lineOff[el.dataset.ln]) || null;
       el.style.transform = off ? `translate(${(off.dx || 0) / cw * 100}cqw, ${(off.dy || 0) / cw * 100}cqw)` : '';
       let px = Math.max(6, el.clientHeight * base * fk * manual);
@@ -472,3 +508,10 @@ function buildProforma(){
 }
 
 FORMS.proforma = buildProforma;
+
+/* حجم الكتابة يُحسب من جديد بحجم الطباعة الفعلي قبل الطباعة وبعدها (حتى تطابق المطبوعة المعاينة) */
+if(window.matchMedia){
+  window.matchMedia('print').addEventListener('change', e => { if(lastPreview) requestAnimationFrame(fitOverlays); });
+}
+window.addEventListener('beforeprint', () => { if(lastPreview) fitOverlays(); });
+window.addEventListener('afterprint', () => { if(lastPreview) requestAnimationFrame(fitOverlays); });
