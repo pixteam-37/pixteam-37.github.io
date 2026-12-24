@@ -399,25 +399,6 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
       <p class="note" id="appr-status"></p>
 
     </fieldset>
-    <fieldset>
-      <legend>الخط والطباعة</legend>
-      <div class="grid">
-        <label class="f">خط المستندات والمخططات
-          <select id="doc-font" data-bind="org.docFont">
-            <option value="Arial">Arial (افتراضي)</option>
-            <option value="Cairo">Cairo (عصري وواضح)</option>
-            <option value="Tajawal">Tajawal (أنيق ورسمي)</option>
-            <option value="Almarai">Almarai (واضح للطباعة)</option>
-            <option value="Noto Kufi Arabic">Noto Kufi Arabic (كوفي)</option>
-            <option value="Reem Kufi">Reem Kufi (كوفي زخرفي)</option>
-            <option value="Noto Naskh Arabic">Noto Naskh Arabic (نسخ)</option>
-            <option value="Amiri">Amiri (نسخ جميل للعناوين)</option>
-          </select></label>
-        <div class="f">معاينة الخط
-          <div id="doc-font-sample" style="border:1px solid var(--bd);border-radius:8px;padding:8px 10px;background:#fff;color:#000;font-size:16px">نظام ملفات تراخيص كاميرات المراقبة 0123456789</div></div>
-      </div>
-      <p class="note">يُطبَّق الخط على كل الاستمارات والمخططات والفواتير المطبوعة. الطباعة على ورقة A4 بالحجم الكامل مع هوامش صغيرة، وتُصدَّر المخططات بدقة عالية.</p>
-    </fieldset>
     <fieldset><legend>معلومات المؤسسة (ثابتة)</legend><div class="grid" id="org-fields"></div></fieldset>
     <fieldset>
       <legend>القوائم الرسمية (مدمجة)</legend>
@@ -753,23 +734,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   if(!h) return;
   var on = function(){ h.classList.toggle('scrolled', window.scrollY > 24); };
   window.addEventListener('scroll', on, {passive:true}); on();
-  var fontSel = document.getElementById('doc-font');
-  if(fontSel) fontSel.addEventListener('change', function(){ window.applyDocFont(fontSel.value); });
   var btn = document.getElementById('theme-btn');
-  window.applyDocFont = function(name){
-    name = name || 'Arial';
-    var stack = name === 'Arial' ? 'Arial,Tahoma,sans-serif' : '"' + name + '",Arial,sans-serif';
-    document.documentElement.style.setProperty('--doc-font', stack);
-    window.PL_FONT_CSS = stack;
-    var sample = document.getElementById('doc-font-sample');
-    if(sample) sample.style.fontFamily = stack;
-    if(name !== 'Arial' && document.fonts){
-      document.fonts.load('16px "' + name + '"').then(function(){
-        if(typeof plRedraw === 'function') plRedraw();
-      }).catch(function(){});
-    }
-    if(typeof plRedraw === 'function') plRedraw();
-  };
   var apply = function(dark){
     document.body.classList.toggle('dark', dark);
     btn.textContent = dark ? '☀️ الوضع الفاتح' : '🌙 الوضع الداكن';
@@ -1445,10 +1410,8 @@ window.addEventListener('beforeunload', e => { if(auditPending(DB.active)){ e.pr
 /* ============================================================
    البداية
    ============================================================ */
-initPlan();
-initLocation();
-initApproval();
-initCloud();
+/* كل قسم يبدأ بمعزل عن غيره: خلل في قسم واحد لا يوقف الأقسام الأخرى (مثل الإعدادات) */
+[initPlan, initLocation, initApproval, initCloud].forEach(f => { try { f(); } catch(e) { console.error(f.name, e); } });
 ensurePersistent(); renderBackupStatus();
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 ensureRecords(); save();

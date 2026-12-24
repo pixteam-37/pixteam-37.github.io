@@ -41,7 +41,7 @@ const PL = {
 };
 
 function plFontCSS(){
-  const f = (DB.org && DB.org.docFont) || 'Arial';
+  const f = localStorage.getItem('permit-doc-font') || 'Arial';
   return f === 'Arial' ? 'Arial, Tahoma, sans-serif' : `"${f}", Arial, sans-serif`;
 }
 function plFloor(){ return DB.plans[PL.floor] || DB.plans[0]; }
