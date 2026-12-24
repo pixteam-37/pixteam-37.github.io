@@ -286,6 +286,19 @@ function showPreview(keys){
 /* حجم الكتابة: قريب من ضعف النص السابق داخل المربع، مع تعديل يدوي لكل سطر من المعاينة (DB.lineFs)،
    ويبقى النص في سطر واحد ويُصغَّر فقط إن لم يتسع عرضًا. القياس بالمدى (Range) لأن العربية تفيض إلى اليسار */
 function fitOverlays(){
+  // الفاتورة تبقى في صفحة واحدة مهما طالت: تُصغَّر قليلًا عند الحاجة
+  document.querySelectorAll('#print .pf').forEach(p => {
+    p.classList.remove('pf-c1', 'pf-c2', 'pf-c3');
+    // المحتوى يجب أن ينتهي فوق مربع الختم والإمضاء
+    const fits = () => {
+      const st = p.querySelector('.pf-stamp');
+      const limit = st ? st.offsetTop - 6 : p.clientHeight;
+      let bottom = 0;
+      [...p.children].forEach(c => { if(c !== st) bottom = Math.max(bottom, c.offsetTop + c.offsetHeight); });
+      return bottom <= limit;
+    };
+    ['pf-c1', 'pf-c2', 'pf-c3'].forEach(c => { if(!fits()){ p.classList.remove(...['pf-c1','pf-c2','pf-c3'].filter(x => x !== c)); p.classList.add(c); } });
+  });
   document.querySelectorAll('#print .ov').forEach(ov => {
     const cw = ov.clientWidth;
     const set = px => (px / cw * 100).toFixed(3) + 'cqw';

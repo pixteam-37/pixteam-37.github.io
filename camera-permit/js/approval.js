@@ -58,10 +58,11 @@ FORMS.approval = buildApproval;
 function apprRenderStatus(){
   const t = apprTpl();
   const el = document.getElementById('appr-status');
-  if(el) el.textContent = (t.p1 && t.p2) ? 'القالب مرفوع في هذا الجهاز.' : 'لم يُرفع القالب بعد.';
+  if(el) el.innerHTML = `الوجه الأمامي: ${t.p1 ? '<b>✔ مرفوع</b>' : '<b>لم يُرفع</b>'} — الوجه الخلفي: ${t.p2 ? '<b>✔ مرفوع</b>' : '<b>لم يُرفع</b>'}`;
 }
 function initApproval(){
   ['1', '2'].forEach(n => {
+    document.getElementById('appr-pick' + n).addEventListener('click', () => document.getElementById('appr-file' + n).click());
     document.getElementById('appr-file' + n).addEventListener('change', async e => {
       const f = e.target.files[0]; if(!f) return;
       const src = await plLoadScaled(f, 1800);

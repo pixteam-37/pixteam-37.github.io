@@ -117,7 +117,21 @@ label.chk input{width:auto}
 #print table.kv td.k{width:34%;font-weight:bold;background:#f5f5f5}
 
 /* الفاتورة الشكلية */
-.pf{width:100%;color:#000;font-family:var(--doc-font);font-size:11pt;direction:ltr;text-align:left;padding:6mm 8mm 58mm;box-sizing:border-box;min-height:270mm;position:relative}
+.pf{width:100%;color:#000;font-family:var(--doc-font);font-size:11pt;direction:ltr;text-align:left;padding:6mm 8mm 58mm;box-sizing:border-box;height:277mm;overflow:hidden;position:relative}
+/* الفاتورة الطويلة تُضغط تدريجيًا لتبقى في صفحة واحدة (تُطبَّق من البرنامج عند الحاجة) */
+#print .pf.pf-c1 .pf-tbl th,#print .pf.pf-c1 .pf-tbl td{padding:1mm 2mm;font-size:9pt}
+.pf.pf-c1 .pf-mid,.pf.pf-c1 .pf-title{margin-top:3mm}
+#print .pf.pf-c2 .pf-tbl th,#print .pf.pf-c2 .pf-tbl td{padding:0.4mm 1.5mm;font-size:8pt;line-height:1.15}
+.pf.pf-c2 .pf-tbl{font-size:8pt}
+.pf.pf-c2 .pf-logo{width:22mm}
+.pf.pf-c2 .pf-title,.pf.pf-c2 .pf-mid{margin-top:2mm}
+#print .pf.pf-c3 .pf-tbl th,#print .pf.pf-c3 .pf-tbl td{padding:0.1mm 1.2mm;font-size:7.5pt;line-height:1}
+.pf.pf-c3 .pf-logo{width:18mm}
+.pf.pf-c3 .pf-top{padding-bottom:1mm}
+.pf.pf-c3 .pf-title{margin:1.5mm auto 1mm;font-size:12pt}
+.pf.pf-c3 .pf-mid{margin-top:1.5mm}
+.pf.pf-c3 .pf-words{margin-top:2mm;font-size:9pt}
+.pf.pf-c3 .pf-sign{margin-top:3mm}
 .pf-stamp{position:absolute;right:8mm;bottom:8mm;width:78mm;height:44mm;border:1px dashed #777;color:#777;font-size:9pt;text-align:center;padding-top:2mm;box-sizing:border-box;direction:ltr}
 .pf-top{display:flex;align-items:center;gap:6mm;border-bottom:1px solid #000;padding-bottom:3mm}
 .pf-logo{width:32mm;height:auto}
@@ -331,8 +345,10 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
       <legend>قالب صفحتي الاعتماد (الوجه الأمامي والخلفي، ملون، يُطبع بالأبيض والأسود تلقائيًا)</legend>
       <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
       <div class="bar">
-        <label class="sec sm">رفع الوجه الأمامي (الصفحة الأولى) <input type="file" id="appr-file1" accept="image/*" hidden></label>
-        <label class="sec sm">رفع الوجه الخلفي (الصفحة الثانية) <input type="file" id="appr-file2" accept="image/*" hidden></label>
+        <button type="button" class="sec" id="appr-pick1">📷 رفع الوجه الأمامي (الصفحة الأولى)</button>
+        <button type="button" class="sec" id="appr-pick2">📷 رفع الوجه الخلفي (الصفحة الثانية)</button>
+        <input type="file" id="appr-file1" accept="image/*" hidden>
+        <input type="file" id="appr-file2" accept="image/*" hidden>
         <button class="warn sm" id="appr-clear">حذف القالب من هذا الجهاز</button>
       </div>
       <p class="note" id="appr-status"></p>
