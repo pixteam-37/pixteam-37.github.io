@@ -280,6 +280,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 <style>
 #fs-bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:95vw}
 #fs-bar[hidden]{display:none}
+.cb{margin-bottom:12px}.cb-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}.cb-step{display:flex;flex-direction:column;font-size:14px}.cb-prev{background:rgba(127,127,127,.12);border-radius:10px;padding:8px 12px;margin:8px 0;line-height:1.8}.cb-fam{border:1px solid rgba(127,127,127,.35);border-radius:10px;padding:8px 10px;margin:8px 0}.cb-step-ed{border-top:1px dashed rgba(127,127,127,.4);margin-top:8px;padding-top:6px}.cb-step-ed textarea{width:100%}.cb-edit{margin:10px 0}
 .issues{background:#fee2e2;color:#991b1b;border:2px solid #dc2626;border-radius:10px;padding:8px 12px;margin:0 auto 8px;max-width:210mm;font-size:14px;direction:rtl}
 .issues ul{margin:4px 0 6px 18px;padding:0}
 .issues .sec{margin-top:4px}
@@ -493,6 +494,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
     <fieldset>
       <legend>قائمة الأصناف والأسعار</legend>
       <div class="bar"><button id="cat-add">إضافة صنف</button><button class="sec" id="cat-restore">إضافة الأصناف الافتراضية الناقصة</button></div>
+      <div id="cat-builder"></div>
       <div style="overflow-x:auto"><table class="eq" id="cat-table"></table></div>
       <p class="note">تُضاف الأصناف والأسعار مرة واحدة، ثم تختار منها عند إنشاء فاتورة كل زبون. تغيير السعر هنا يسري على الفواتير الجديدة فقط، والفواتير السابقة تحتفظ بأسعارها.</p>
     </fieldset>
@@ -701,6 +703,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 <script src="js/audit.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/checks.js"></script>
+<script src="js/catbuild.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم

@@ -1,0 +1,178 @@
+/* ============================================================
+   منشئ الأصناف: تختار العائلة (مثل جهاز تسجيل XVR)، ثم خيارات كل خطوة
+   (عدد القنوات، الدقة، السلسلة...)، فيُكتب الاسم بالعربية والفرنسية تلقائيًا،
+   ثم تضع السعر وتضيفه إلى قائمة الأسعار.
+   العائلات والخيارات قابلة للتعديل والإضافة والحذف.
+   الأسعار لا تُحسب هنا: تُدخلها أنت.
+   ============================================================ */
+
+/* كل خيار: [الاسم بالعربية، الاسم بالفرنسية]. الخطوة اختيارية إن كانت optional */
+const CAT_FAM_SEED = [
+  { ar: 'جهاز تسجيل XVR', fr: 'Enregistreur XVR', steps: [
+    { ar: 'عدد القنوات', fr: '', optional: false, opts: [['4 قنوات','4 voies'],['8 قنوات','8 voies'],['16 قناة','16 voies'],['32 قناة','32 voies']] },
+    { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4K','4K'],['5MP','5MP']] },
+    { ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['i3','i3']] }
+  ]},
+  { ar: 'جهاز تسجيل DVR', fr: 'Enregistreur DVR', steps: [
+    { ar: 'عدد القنوات', fr: '', optional: false, opts: [['4 قنوات','4 voies'],['8 قنوات','8 voies'],['16 قناة','16 voies']] },
+    { ar: 'الدقة', fr: '', optional: false, opts: [['1MP','1MP'],['2MP','2MP']] }
+  ]},
+  { ar: 'كاميرا مراقبة HDTV', fr: 'Caméra de surveillance HDTV', steps: [
+    { ar: 'المكان', fr: '', optional: false, opts: [['داخلية','intérieure'],['خارجية','extérieure']] },
+    { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4MP','4MP'],['5MP','5MP']] }
+  ]},
+  { ar: 'كاميرا IP', fr: 'Caméra IP', steps: [
+    { ar: 'المكان', fr: '', optional: false, opts: [['داخلية','intérieure'],['خارجية','extérieure']] },
+    { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']] }
+  ]},
+  { ar: 'كاميرا سبيد دوم', fr: 'Caméra Speed Dome', steps: [
+    { ar: 'الدقة', fr: '', optional: true, opts: [['2MP','2MP'],['5MP','5MP']] }
+  ]},
+  { ar: 'كاميرا عين السمكة 360°', fr: 'Caméra fish-eye 360°', steps: [
+    { ar: 'الدقة', fr: '', optional: true, opts: [['2MP','2MP'],['5MP','5MP']] }
+  ]},
+  { ar: 'كاميرا زوم PTZ', fr: 'Caméra zoom PTZ', steps: [
+    { ar: 'قوة الزوم', fr: '', optional: false, opts: [['زوم 10x','zoom 10x'],['زوم 20x','zoom 20x'],['زوم 30x','zoom 30x']] }
+  ]},
+  { ar: 'قرص صلب', fr: 'Disque dur', steps: [
+    { ar: 'النوع', fr: '', optional: false, opts: [['HDD','HDD'],['SSD','SSD']] },
+    { ar: 'السعة', fr: '', optional: false, opts: [['500 GB','500 GB'],['1 TB','1 TB'],['2 TB','2 TB'],['3 TB','3 TB'],['4 TB','4 TB'],['6 TB','6 TB'],['8 TB','8 TB']] }
+  ]},
+  { ar: 'سويتش', fr: 'Switch', steps: [
+    { ar: 'النوع', fr: '', optional: false, opts: [['PoE','PoE'],['بدون PoE','sans PoE']] },
+    { ar: 'عدد المنافذ', fr: '', optional: true, opts: [['4 منافذ','4 ports'],['8 منافذ','8 ports'],['16 منفذ','16 ports']] }
+  ]},
+  { ar: 'كابل كوكسيال', fr: 'Câble coaxial', steps: [
+    { ar: 'المكان', fr: '', optional: false, opts: [['داخلي','intérieur'],['خارجي','extérieur']] },
+    { ar: 'الطول', fr: '', optional: false, opts: [['100 متر','100 m'],['305 متر','305 m']] }
+  ]},
+  { ar: 'بلوك تغذية', fr: "Bloc d'alimentation", steps: [
+    { ar: 'عدد القنوات', fr: '', optional: false, opts: [['4 قنوات','4 voies'],['9 قنوات','9 voies'],['18 قناة','18 voies']] }
+  ]},
+  { ar: 'بيانسي (Balun)', fr: 'Balun', steps: [
+    { ar: 'النوع', fr: '', optional: false, opts: [['انسارتي','Ansarti'],['أفيس','Avis']] }
+  ]},
+  { ar: 'تيب تمديد الكاميرا', fr: "Tube d'extension caméra", steps: [
+    { ar: 'الطول', fr: '', optional: false, opts: [['10 سم','10 cm'],['20 سم','20 cm'],['50 سم','50 cm'],['100 سم','100 cm'],['120 سم','120 cm']] },
+    { ar: 'طريقة التركيب', fr: '', optional: true, opts: [['من السقف','au plafond'],['من الجنب','latéral']] }
+  ]},
+  { ar: 'شاشة مراقبة', fr: 'Écran de surveillance', steps: [
+    { ar: 'القياس', fr: '', optional: false, opts: [['15 بوصة','15 pouces'],['17 بوصة','17 pouces'],['22 بوصة','22 pouces'],['32 بوصة','32 pouces'],['43 بوصة','43 pouces']] }
+  ]}
+];
+
+const CB = { fam: 0, picks: null };
+function ensureCatFam(){
+  if(!Array.isArray(DB.catFam) || !DB.catFam.length) DB.catFam = JSON.parse(JSON.stringify(CAT_FAM_SEED));
+  DB.catFam.forEach((f, i) => { f.key = f.key || ('f' + i + uid()); });
+}
+function defaultPicks(f){ return f.steps.map(s => s.optional ? -1 : 0); }
+/* يبني الاسم بالعربية والفرنسية من العائلة والخيارات المختارة */
+function catNameFrom(f, picks){
+  const ar = [f.ar], fr = [f.fr || f.ar];
+  f.steps.forEach((s, i) => {
+    const op = s.opts[picks[i]];
+    if(picks[i] >= 0 && op){ ar.push(op[0]); fr.push(op[1]); }
+  });
+  return { ar: ar.join(' '), fr: fr.join(' ') };
+}
+
+function renderCatBuilder(){
+  const box = document.getElementById('cat-builder');
+  if(!box) return;
+  ensureCatFam();
+  const fams = DB.catFam;
+  CB.fam = Math.min(CB.fam || 0, fams.length - 1);
+  const f = fams[CB.fam];
+  if(!CB.picks || CB.picks.length !== f.steps.length) CB.picks = defaultPicks(f);
+  const names = catNameFrom(f, CB.picks);
+  const stepSel = f.steps.map((s, si) => `<label class="cb-step">${esc(s.ar)}
+      <select data-bs="${si}">${s.optional ? `<option value="-1" ${CB.picks[si] < 0 ? 'selected' : ''}>— بدون —</option>` : ''}
+      ${s.opts.map(([a, b], oi) => `<option value="${oi}" ${CB.picks[si] === oi ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>`).join('');
+  const editor = fams.map((g, fi) => `
+    <details class="cb-fam" data-fam="${fi}"><summary>${esc(g.ar)}</summary>
+      <div class="cb-row"><label>الاسم بالعربية <input data-k="ar" value="${esc(g.ar)}"></label>
+      <label>الاسم بالفرنسية <input data-k="fr" value="${esc(g.fr || '')}"></label>
+      <button class="warn sm" data-delfam="${fi}">حذف العائلة</button></div>
+      ${g.steps.map((s, si) => `<div class="cb-step-ed" data-step="${si}">
+        <div class="cb-row"><label>الخطوة بالعربية <input data-k="sar" value="${esc(s.ar)}"></label>
+        <label>بالفرنسية <input data-k="sfr" value="${esc(s.fr || '')}"></label>
+        <label><input type="checkbox" data-k="optional" ${s.optional ? 'checked' : ''}> اختيارية</label>
+        <button class="warn sm" data-delstep="${fi}:${si}">حذف الخطوة</button></div>
+        <label>الخيارات (سطر لكل خيار: العربية | الفرنسية)<textarea data-k="opts" rows="${Math.max(3, s.opts.length)}">${esc(s.opts.map(([a, b]) => a + ' | ' + b).join('\n'))}</textarea></label>
+      </div>`).join('')}
+      <button class="sec sm" data-addstep="${fi}">إضافة خطوة</button>
+    </details>`).join('');
+  box.innerHTML = `
+    <fieldset class="cb">
+      <legend>إنشاء صنف من الخيارات</legend>
+      <div class="cb-row"><label>العائلة <select data-bf>${fams.map((g, i) => `<option value="${i}" ${i === CB.fam ? 'selected' : ''}>${esc(g.ar)}</option>`).join('')}</select></label></div>
+      <div class="cb-row">${stepSel}</div>
+      <div class="cb-prev"><b>الاسم بالعربية:</b> ${esc(names.ar)}<br><b>الاسم في الفاتورة:</b> ${esc(names.fr)}</div>
+      <div class="cb-row"><label>السعر (DA) <input type="number" min="0" step="0.01" id="cb-price" style="width:140px" value="0"></label>
+        <button id="cb-add">إضافة إلى قائمة الأسعار</button></div>
+      <p class="note">إن كان الصنف موجودًا بنفس الاسم الفرنسي يُحدَّث سعره فقط.</p>
+    </fieldset>
+    <details class="cb-edit"><summary>تعديل العائلات والخيارات (إضافة وتعديل وحذف)</summary>
+      ${editor}
+      <div class="cb-row"><button class="sec" id="cb-addfam">إضافة عائلة جديدة</button></div>
+    </details>`;
+}
+
+/* قراءة عائلة واحدة من محرر الخيارات */
+function readCatFam(blk){
+  const fi = +blk.dataset.fam;
+  const g = DB.catFam[fi];
+  g.ar = blk.querySelector(':scope > .cb-row [data-k=ar]').value.trim() || g.ar;
+  g.fr = blk.querySelector(':scope > .cb-row [data-k=fr]').value.trim();
+  g.steps = [...blk.querySelectorAll(':scope > .cb-step-ed')].map(sb => ({
+    ar: sb.querySelector('[data-k=sar]').value.trim() || 'خطوة',
+    fr: sb.querySelector('[data-k=sfr]').value.trim(),
+    optional: sb.querySelector('[data-k=optional]').checked,
+    opts: sb.querySelector('[data-k=opts]').value.split('\n').map(l => l.trim()).filter(Boolean)
+      .map(l => { const [a, b] = l.split('|').map(x => x.trim()); return [a, b || a]; })
+  }));
+  CB.picks = null;
+}
+
+document.addEventListener('change', e => {
+  const box = e.target.closest && e.target.closest('#cat-builder');
+  if(!box) return;
+  if(e.target.dataset.bf !== undefined){ CB.fam = +e.target.value; CB.picks = null; return renderCatBuilder(); }
+  if(e.target.dataset.bs !== undefined){ CB.picks[+e.target.dataset.bs] = +e.target.value; return renderCatBuilder(); }
+  const blk = e.target.closest('[data-fam]');
+  if(blk){ readCatFam(blk); save(); renderCatBuilder(); }
+});
+document.addEventListener('click', e => {
+  const box = e.target.closest && e.target.closest('#cat-builder');
+  if(!box) return;
+  const t = e.target;
+  if(t.id === 'cb-add'){
+    ensureCatFam();
+    const f = DB.catFam[CB.fam], names = catNameFrom(f, CB.picks);
+    const price = Math.max(0, Number(document.getElementById('cb-price').value) || 0);
+    const old = (DB.catalog || []).find(x => x.fr === names.fr);
+    if(old){ auditMutate('catalog', () => { old.price = price; }); save(); renderCatalog(); return flash('الصنف موجود، حُدِّث سعره'); }
+    auditMutate('catalog', () => DB.catalog.push({ id: uid(), ar: names.ar, fr: names.fr, price, rank: DB.catalog.length + 1, fam: f.key }));
+    save(); renderCatalog(); flash('أُضيف الصنف إلى قائمة الأسعار');
+    return;
+  }
+  if(t.id === 'cb-addfam'){
+    DB.catFam.push({ key: 'f' + uid(), ar: 'عائلة جديدة', fr: '', steps: [{ ar: 'الخيار', fr: '', optional: false, opts: [['خيار 1', 'option 1']] }] });
+    CB.fam = DB.catFam.length - 1; CB.picks = null; save(); return renderCatBuilder();
+  }
+  if(t.dataset.delfam !== undefined){
+    if(!confirm('حذف هذه العائلة وخياراتها؟ الأصناف المضافة منها تبقى في قائمة الأسعار.')) return;
+    DB.catFam.splice(+t.dataset.delfam, 1); CB.fam = 0; CB.picks = null; save(); return renderCatBuilder();
+  }
+  if(t.dataset.addstep !== undefined){
+    const g = DB.catFam[+t.dataset.addstep];
+    g.steps.push({ ar: 'خطوة جديدة', fr: '', optional: true, opts: [['خيار 1', 'option 1']] });
+    CB.picks = null; save(); return renderCatBuilder();
+  }
+  if(t.dataset.delstep !== undefined){
+    const [fi, si] = t.dataset.delstep.split(':').map(Number);
+    if(!confirm('حذف هذه الخطوة وخياراتها؟')) return;
+    DB.catFam[fi].steps.splice(si, 1); CB.picks = null; save(); return renderCatBuilder();
+  }
+});

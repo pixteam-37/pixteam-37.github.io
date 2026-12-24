@@ -188,6 +188,7 @@ function renderCatalog(){
   }));
   bindAll();
   renderCatalogSelect();
+  if(typeof renderCatBuilder === 'function') renderCatBuilder();
 }
 function renderCatalogSelect(){
   const sel = document.getElementById('pf-catalog');
