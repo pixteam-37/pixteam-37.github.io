@@ -136,7 +136,7 @@ label.chk input{width:auto}
 .pf.pf-c3 .pf-mid{margin-top:1.5mm}
 .pf.pf-c3 .pf-words{margin-top:2mm;font-size:9pt}
 .pf.pf-c3 .pf-sign{margin-top:3mm}
-.pf-stamp{width:78mm;height:40mm;margin:2mm 0 0 auto;border:1px dashed #777;box-sizing:border-box}
+.pf-stamp{position:absolute;right:8mm;bottom:14mm;width:78mm;height:40mm;border:1px dashed #777;box-sizing:border-box}
 .pf-top{display:flex;align-items:center;gap:6mm;border-bottom:1px solid #000;padding-bottom:3mm}
 .pf-logo{width:32mm;height:auto}
 .pf-banner{flex:1;background:#2f6fb0;color:#fff;padding:3mm 4mm;font-weight:bold;font-size:12pt;line-height:1.4}
@@ -920,7 +920,6 @@ function load(){
   return d;
 }
 function save(){
-  if(typeof ensureInvoiceNo === 'function') ensureInvoiceNo();
   if(typeof renderProgress === 'function') renderProgress();
   if(DB.active && DB.records && DB.records[DB.active]){
     Object.assign(DB.records[DB.active], { client: DB.client, equip: DB.equip, plans: DB.plans, proforma: DB.proforma, updated: new Date().toISOString() });

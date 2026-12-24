@@ -281,6 +281,8 @@ let lastPreview = null;
 function showPreview(keys){
   const pr = document.getElementById('print');
   DATE_SET = keys.includes('use') ? 'use' : 'acq';
+  // الفاتورة الشكلية (ملف الاقتناء) بدون رقم، أما الفاتورة النهائية (ملف الاستغلال) فتأخذ رقمها عند إنشائها
+  if(DATE_SET === 'use' && typeof ensureInvoiceNo === 'function') ensureInvoiceNo();
   pr.innerHTML = keys.map(k => issuesHTML(k) + FORMS[k]()).join('');
   pr.onclick = e => {
     if(e.target.dataset && e.target.dataset.go){ show(e.target.dataset.go); return; }
@@ -313,18 +315,25 @@ function fitOverlays(){
     // المحتوى يجب أن ينتهي فوق مربع الختم والإمضاء
     const contentBottom = () => {
       const st = p.querySelector('.pf-stamp');
+      const base = p.getBoundingClientRect().top;
       let bottom = 0;
-      [...p.children].forEach(c => { if(c !== st) bottom = Math.max(bottom, c.offsetTop + c.offsetHeight); });
+      p.querySelectorAll('*').forEach(c => {
+        if(c === st || st.contains(c) || c.contains(st)) return;
+        bottom = Math.max(bottom, c.getBoundingClientRect().bottom - base);
+      });
       return bottom;
     };
-    const minStamp = 15 * 3.78; // أقل ارتفاع لمربع الختم (15 مم)
-    const fits = () => contentBottom() <= p.clientHeight - minStamp - 4;
+    const minStamp = 22 * 3.78; // أقل ارتفاع لمربع الختم والإمضاء (22 مم)
+    const bottomPad = 14 * 3.78; // مساحة تُترك أسفل الصفحة
+    const fits = () => contentBottom() <= p.clientHeight - bottomPad - minStamp - 4;
     ['pf-c1', 'pf-c2', 'pf-c3'].forEach(c => { if(!fits()){ p.classList.remove(...['pf-c1','pf-c2','pf-c3'].filter(x => x !== c)); p.classList.add(c); } });
     // مربع الختم: يأخذ الفراغ المتبقي تحت التوقيع (بين 15 و60 مم)
     const st = p.querySelector('.pf-stamp');
     if(st){
-      const free = p.clientHeight - contentBottom() - 12;
-      st.style.height = Math.max(minStamp, Math.min(60 * 3.78, free)) + 'px';
+      // يبدأ مربع الختم تحت التوقيع بـ 3 مم، وينتهي قبل الحد السفلي بـ 14 مم
+      const top = contentBottom() + 3 * 3.78;
+      const h = Math.max(minStamp, Math.min(60 * 3.78, p.clientHeight - bottomPad - top));
+      st.style.bottom = 'auto'; st.style.top = top + 'px'; st.style.height = h + 'px';
     }
   });
   document.querySelectorAll('#print .ov').forEach(ov => {
@@ -525,7 +534,7 @@ function buildProforma(){
         <div>Vidéo Surveillance &nbsp;<span style="font-weight:normal">Informatique Et Réseaux</span></div>
       </div>
     </div>
-    <div class="pf-no" style="text-align:left;font-weight:bold">N° ${v(p.number || '')}</div>
+    <div class="pf-no" style="text-align:left;font-weight:bold">${p.number ? 'N° ' + v(p.number) : ''}</div>
     <div class="pf-mid">
       <div class="pf-sup">
         <div class="pf-name">${v(o.supplier_name)}</div>
