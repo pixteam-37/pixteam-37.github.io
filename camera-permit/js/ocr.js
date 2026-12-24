@@ -278,6 +278,45 @@ function ocrFillOptions(sel, dates, label){
     dates.map(d => `<option value="${d}">${d.split('-').reverse().join('/')}</option>`).join('');
 }
 
+/* تحليل ملصق الكاميرا أو جهاز التسجيل.
+   الرقم التسلسلي يأتي عادة بعد "S/N"، أو وحده في سطر تحت الشفرة (بدون كلمة). المرشحون مرتبون حسب الثقة.
+   الرموز اللاتينية تبقى كما هي دون تحويل. */
+function parseLabel(raw){
+  const lines = String(raw || '').split(/\n/).map(s => s.trim()).filter(Boolean);
+  const up = lines.join('\n').toUpperCase();
+  const model = (up.match(/\b(?:DH|DAHUA\s*DH)[ -]?[A-Z0-9][A-Z0-9-]{4,}\b|\b(?:XVR|NVR|DVR)[A-Z0-9-]{4,}\b|\bDS-[A-Z0-9-]{4,}\b|\b(?:HAC|HFW|HDBW|IPC)-[A-Z0-9-]{4,}\b/) || [''])[0].replace(/^DAHUA\s*/, '');
+  const modelRe = /DH|DAHUA|XVR|NVR|DVR|DS-|IPC|HAC|HFW|HDBW|SRD|SRN/;
+  const cands = new Map();
+  const add = (v, score) => {
+    v = v.replace(/[^A-Z0-9\-\/]/g, '').replace(/^[-\/]+|[-\/]+$/g, '');
+    if(v.length < 6 || !/\d/.test(v)) return;
+    if(model && v === model.replace(/[^A-Z0-9\-]/g, '')) return;
+    cands.set(v, Math.max(cands.get(v) || 0, score));
+  };
+  // 1) بعد S/N: أقوى دليل
+  for(const m of up.matchAll(/\bS\s*[\/\\|.]?\s*[NM]\s*[:.;,\-]?\s*([A-Z0-9][A-Z0-9\-\/]{5,23})/g)) add(m[1], 100);
+  // 2) كلمة S/N وحدها في السطر والرقم في السطر التالي
+  lines.forEach((ln, i) => {
+    if(/\bS\s*[\/\\|.]?\s*[NM]\s*[:.;,\-]?\s*$/i.test(ln) && lines[i + 1]) add(lines[i + 1].toUpperCase().split(/\s+/)[0], 95);
+  });
+  // 3) سطر يحتوي الرقم وحده (غالبًا تحت الكود بار في الموديلات التي لا تكتب S/N)
+  lines.forEach((ln, i) => {
+    const U = ln.toUpperCase().replace(/\s+/g, '');
+    if(/^[A-Z0-9\-\/]{8,24}$/.test(U) && /\d/.test(U) && !modelRe.test(U)){
+      const mixed = /[A-Z]/.test(U);
+      add(U, (mixed ? 80 : 65) + (i > 0 ? 5 : 0));
+    }
+  });
+  // 4) أي رمز مختلط بحروف وأرقام داخل النص (أدنى أولوية)
+  for(const m of up.matchAll(/\b[A-Z0-9][A-Z0-9\-\/]{7,23}\b/g)){
+    const v = m[0];
+    if(modelRe.test(v)) continue;
+    add(v, 30 + (/[A-Z]/.test(v) && /\d/.test(v) ? 10 : 0) + (v.length >= 10 && v.length <= 16 ? 5 : 0));
+  }
+  const serials = [...cands.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  return { model, serials };
+}
+
 async function ocrRun(id){
   if(OCR.busy) return flash('انتظر انتهاء القراءة الحالية');
   const doc = ARCH.find(f => f.id === id);
@@ -295,8 +334,16 @@ async function ocrRun(id){
     ocrStatus('جاري القراءة...');
     const src = await ocrPrep(doc.dataUrl, isLabel ? 2400 : 2000);
     const { data } = await w.recognize(src);
+    let labelRaw = data.text || '';
+    if(isLabel){
+      // قراءة ثانية بوضع "كتلة نص" لالتقاط الرقم المكتوب أسفل الشفرة
+      await w.setParameters({ tessedit_pageseg_mode: '6' });
+      const r2 = await w.recognize(src);
+      labelRaw += '\n' + (r2.data.text || '');
+      await w.setParameters({ tessedit_pageseg_mode: '11' });
+    }
     // ملصقات الكاميرات: تبقى كما هي (لاتينية ورموز)، والوثائق الأخرى تُحوَّل أرقامها العربية
-    const text = isLabel ? (data.text || '') : normDigits(data.text || '');
+    const text = isLabel ? labelRaw : normDigits(data.text || '');
     const mrz = parseMRZ(text);
     const dates = [...new Set([...(mrz && mrz.birth ? [mrz.birth] : []), ...findDates(text), ...(mrz && mrz.expiry ? [mrz.expiry] : [])])];
     OCR.cur = { id, kind: doc.kind, text, dates, mrz };
@@ -331,18 +378,16 @@ async function ocrRun(id){
     if(nin) info.push(`رقم التعريف الوطني (18 رقم): ${nin}`);
     document.getElementById('ocr-info').textContent = info.join(' | ');
     if(isLabel){
-      // الرقم التسلسلي يأتي بعد "S/N"، وطوله ونوعه (أرقام فقط أو أرقام وحروف) يختلفان حسب الموديل
-      const sn = [...text.matchAll(/S\s*\/?\s*N\s*[:.]?\s*([A-Z0-9][A-Z0-9-]{5,24})/gi)].map(m => m[1].toUpperCase());
-      const generic = (text.toUpperCase().match(/\b[A-Z0-9]{8,24}\b/g) || []).filter(x => /[A-Z]/.test(x) && /\d/.test(x));
-      const cands = [...new Set([...sn, ...generic])];
-      const model = (text.toUpperCase().match(/\b(?:DH|DAHUA\s*DH)[ -]?[A-Z0-9][A-Z0-9-]{4,}\b|\bXVR[A-Z0-9-]{4,}\b/) || [''])[0].replace(/^DAHUA\s*/, '');
-      document.getElementById('ocr-model').value = model;
+      const P = parseLabel(text);
+      document.getElementById('ocr-model').value = P.model;
       document.getElementById('ocr-brand').value = detectBrand(text);
-      document.getElementById('ocr-serials').value = cands.join('\n');
-      ocrStatus(cands.length ? 'وجدت ' + cands.length + ' رقمًا محتملًا. راجعها وصححها، ثم اضغط "تعبئة" لإضافتها إلى قائمة المعدات.' : 'لم يُعثر على أرقام تسلسلية واضحة. اكتبها يدويًا أو صوّر الملصق من قريب.');
+      document.getElementById('ocr-serials').value = P.serials[0] || '';
+      ocrStatus(P.serials.length
+        ? `الرقم الأرجح: ${P.serials[0]}` + (P.serials.length > 1 ? ` | بدائل: ${P.serials.slice(1, 4).join('، ')}` : '') + '. راجعه قبل الإضافة، وعدّله إن لزم.'
+        : 'لم يُعثر على رقم تسلسلي واضح. أدخله يدويًا، أو صحح النص المستخرج أدناه.');
     }
     ocrShowGroup(doc.kind);
-    ocrStatus(dates.length
+    if(!isLabel) ocrStatus(dates.length
       ? 'تمت القراءة. راجع كل قيمة قبل التعبئة، فالقراءة من الصور قد تخطئ.'
       : 'تمت القراءة ولم يُعثر على تاريخ. أدخل القيم يدويًا أو صحح النص.');
     // التعبئة تلقائية بعد القراءة، وتبقى كل قيمة قابلة للتعديل ومسجلة في سجل التغييرات
