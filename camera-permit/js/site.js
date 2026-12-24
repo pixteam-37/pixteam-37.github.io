@@ -15,12 +15,15 @@ async function siteDocs(){
 /* معلومات الزبون أسفل الصورة: الفارغة تُحذف */
 function siteRows(){
   const c = DB.client || {};
-  // اسم المحل كما في السجل التجاري، وعنوان المحل، ورقم الهاتف
-  return [['الاسم حسب السجل التجاري', c.site_name || '/'], ['العنوان', c.site_address || '/'], ['الهاتف', c.phone || '/']];
+  // العنوان ثم الهاتف فقط (الاسم يظهر في العنوان الأعلى: محل السيد فلان)
+  return [['العنوان', c.site_address || '/'], ['الهاتف', c.phone || '/']];
 }
 /* موقع التركيب كما يظهر على الشاشة وفي الطباعة: الصورة ثم المعلومات أسفلها */
 function siteBlockHTML(src){
-  const label = (DB.client && DB.client.site_name) || 'موقع التركيب';
+  // العنوان الأعلى: نوع المكان والسيد صاحب الطلب، مثل "محل السيد صابري عبد الحق"
+  const c = DB.client || {};
+  const kind = (c.site_type || 'محل').replace(/\s*تجاري\s*$/, '').trim() || 'محل';
+  const label = `${kind} السيد ${clientName() || '/'}`;
   const rows = siteRows().map(([l, v]) => `<div><b>${esc(l)}:</b> ${esc(v)}</div>`).join('') || '<div class="note">لا توجد معلومات بعد</div>';
   return `<div class="locw"><img src="${src}" alt=""></div>
     <div class="sinfo"><div class="sinfo-t">${esc(label)}</div>${rows}</div>`;
