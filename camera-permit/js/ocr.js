@@ -409,16 +409,35 @@ document.getElementById('archive').addEventListener('click', e => {
 function ocrApply(){
   let n = 0;
   if(OCR.cur && (OCR.cur.kind === 'cam_label' || OCR.cur.kind === 'rec_label')){
-    const list = document.getElementById('ocr-serials').value.split('\n').map(x => x.trim()).filter(Boolean);
-    if(!list.length) return flash('لا توجد أرقام لإضافتها');
+    const serial = (document.getElementById('ocr-serials').value.split('\n').map(x => x.trim()).filter(Boolean))[0];
+    if(!serial) return flash('لا يوجد رقم تسلسلي لإضافته');
     const model = document.getElementById('ocr-model').value.trim();
-    const isRec = OCR.cur.kind === 'rec_label' || /XVR|NVR|DVR/i.test(model);
     const brand = document.getElementById('ocr-brand').value;
+    const kind = OCR.cur.kind === 'rec_label' || /XVR|NVR|DVR/i.test(model) ? 'rec' : 'cam';
+    const des = kind === 'rec' ? 'XVR' : 'كاميرا مراقبة';
+    const L = labelsObj();
     if(model && !(DB.models || []).includes(model)) DB.models = [...(DB.models || []), model];
-    addEquip({ des: isRec ? 'XVR' : 'كاميرا مراقبة', brand, model, serials: list.join('\n') });
-    refreshModelList();
-    save(); bindAll(); renderChecks();
-    return flash(`أُضيفت ${list.length} رقم تسلسلي إلى قائمة المعدات. اربط كل رقم بكاميرته في المخطط.`);
+    const existing = L[serial];
+    if(existing){
+      const same = existing.des === des && existing.brand === brand && existing.model === model;
+      if(same) return flash(`الرقم ${serial} مسجل بنفس المعلومات، ولا يوجد تغيير`);
+      const ok = confirm(`الرقم ${serial} مسجل مسبقًا بملصق (${existing.des || ''} - ${existing.brand || 'بدون علامة'} ${existing.model || ''}).\n\nهل تريد تعديل معلوماته المرتبطة بهذا الملصق بالقراءة الجديدة (${des} - ${brand || 'بدون علامة'} ${model})؟`);
+      if(!ok) return flash('لم يُعدَّل الملصق المسجل');
+      updateLabelEquip(serial, { kind, des, brand, model, docId: OCR.cur.id });
+      refreshModelList(); save(); bindAll(); renderEquip(); renderChecks();
+      return flash(`عُدّل الملصق المرتبط بالرقم ${serial}`);
+    }
+    const row = (DB.equip || []).find(e => (e.serials || '').split('\n').map(s => s.trim()).includes(serial));
+    if(row){
+      // الرقم موجود في التجهيزات بلا ملصق: نربطه بالملصق دون إنشاء تجهيز جديد
+      updateLabelEquip(serial, { kind, des, brand, model, docId: OCR.cur.id });
+      refreshModelList(); save(); bindAll(); renderEquip(); renderChecks();
+      return flash(`رُبط الملصق بالرقم ${serial} الموجود في التجهيزات`);
+    }
+    L[serial] = { serial, kind, des, brand, model, docId: OCR.cur.id, created: new Date().toISOString() };
+    addEquip({ des, brand, model, serials: serial });
+    refreshModelList(); save(); bindAll(); renderEquip(); renderChecks();
+    return flash(`أُضيف التجهيز المرتبط بالملصق الرقم ${serial}`);
   }
   const fields = {
     'ocr-last': 'client.last_name', 'ocr-first': 'client.first_name',

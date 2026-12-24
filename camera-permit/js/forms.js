@@ -184,8 +184,11 @@ let lastPreview = null;
 function showPreview(keys){
   const pr = document.getElementById('print');
   DATE_SET = keys.includes('use') ? 'use' : 'acq';
-  pr.innerHTML = keys.map(k => FORMS[k]()).join('');
-  pr.onclick = e => { const el = e.target.closest && e.target.closest('.tx'); if(el) lineSelect(el); };
+  pr.innerHTML = keys.map(k => issuesHTML(k) + FORMS[k]()).join('');
+  pr.onclick = e => {
+    if(e.target.dataset && e.target.dataset.go){ show(e.target.dataset.go); return; }
+    const el = e.target.closest && e.target.closest('.tx'); if(el) lineSelect(el);
+  };
   pr.style.display = 'block';
   pr.style.maxWidth = '210mm';
   pr.style.margin = '20px auto';

@@ -280,10 +280,13 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 <style>
 #fs-bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:95vw}
 #fs-bar[hidden]{display:none}
+.issues{background:#fee2e2;color:#991b1b;border:2px solid #dc2626;border-radius:10px;padding:8px 12px;margin:0 auto 8px;max-width:210mm;font-size:14px;direction:rtl}
+.issues ul{margin:4px 0 6px 18px;padding:0}
+.issues .sec{margin-top:4px}
 #fs-bar input[type=range]{width:220px}
 .ov .tx.sel{outline:2px dashed #dc2626;outline-offset:1px;cursor:pointer}
 .ov .tx{cursor:pointer}
-@media print{#fs-bar{display:none!important}.ov .tx.sel{outline:none}}
+@media print{.issues{display:none!important}#fs-bar{display:none!important}.ov .tx.sel{outline:none}}
 </style>
 </head>
 <body>
@@ -409,6 +412,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
         <button class="sec" id="btn-bulk">إضافة كاميرات دفعة واحدة</button>
       </div>
       <div style="overflow-x:auto"><table class="eq" id="eq-table"></table></div>
+      <div id="eq-check" style="margin-top:10px"></div>
       <p class="note">الكمية تحسب تلقائيا من عدد الأرقام التسلسلية (سطر لكل جهاز).</p>
     </fieldset>
   </section>
@@ -696,6 +700,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 <script src="js/clients.js"></script>
 <script src="js/audit.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/checks.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم
@@ -852,6 +857,7 @@ function save(){
   if(DB.active && DB.records && DB.records[DB.active]){
     Object.assign(DB.records[DB.active], { client: DB.client, equip: DB.equip, plans: DB.plans, proforma: DB.proforma, updated: new Date().toISOString() });
   }
+  if(DB.active && DB.records && DB.records[DB.active]) DB.records[DB.active].labels = DB.labels || {};
   const { log, ...rest } = DB; // السجل لا يُحفظ مع البيانات، بل في ملفه المنفصل
   localStorage.setItem(KEY, JSON.stringify(rest));
   if(typeof cloudTouch === 'function') cloudTouch();
@@ -973,7 +979,12 @@ function renderEquip(){
   // تعبئة القيم
   t.querySelectorAll('[data-bind]').forEach(el=>{ const val=getPath(el.dataset.bind); if(val!==undefined) el.value=val; });
   // تحديث الأعمدة المحسوبة (القسم، بلد المنشأ) بعد تغيير التعيين أو العلامة
-  t.onchange = () => setTimeout(renderEquip, 0);
+  t.onchange = () => setTimeout(() => {
+    const n = syncEquipLabels();
+    if(n) flash(`تم تحديث ${n} ملصق مرتبط بالتعديل`);
+    save(); renderEquip();
+  }, 0);
+  renderEqIssues();
 }
 function addEquip(e){ auditMutate('equip', ()=>DB.equip.push(Object.assign({des:'كاميرا مراقبة',brand:'',model:'',usage:'مهني',place:'',serials:''}, e))); save(); renderEquip(); }
 

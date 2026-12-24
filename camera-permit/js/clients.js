@@ -44,7 +44,7 @@ async function openClient(id){
   save();
   const r = DB.records[id];
   DB.active = id;
-  DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma;
+  DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma; DB.labels = r.labels || {};
   save();
   PL.floor = 0; PL.sel = null; AUD.plan = null;
   renderStatic(); bindAll(); renderEquip();
