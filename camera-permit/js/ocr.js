@@ -2,7 +2,7 @@
    استخراج البيانات من الوثائق (التعرف الضوئي على الحروف - محلي بدون إنترنت)
    القيم المستخرجة اقتراحات فقط، والمستخدم يراجعها ويعدلها قبل التعبئة.
    ============================================================ */
-const OCR = { worker: null, busy: false, cur: null };
+const OCR = { worker: null, latin: null, busy: false, cur: null };
 const OCR_LANG = 'ara+fra';
 
 function ocrStatus(msg){ document.getElementById('ocr-status').textContent = msg; }
@@ -18,6 +18,52 @@ async function ocrGetWorker(){
     logger: m => { if(m.status === 'recognizing text') ocrStatus(`جاري القراءة ${Math.round((m.progress||0)*100)}%`); }
   });
   return OCR.worker;
+}
+
+/* قارئ لاتيني خاص بملصقات الكاميرات: لغة فرنسية فقط بدون العربية، وحروف وأرقام ورموز الموديل كما هي دون تحويل */
+async function ocrGetLatin(){
+  if(OCR.latin) return OCR.latin;
+  if(typeof Tesseract === 'undefined') throw new Error('محرك القراءة غير محمّل');
+  ocrStatus('جاري تحميل قارئ الملصقات...');
+  OCR.latin = await Tesseract.createWorker('fra', 1, {
+    workerPath: 'vendor/ocr/worker.min.js',
+    corePath: 'vendor/ocr/',
+    langPath: 'vendor/ocr/lang',
+    logger: m => { if(m.status === 'recognizing text') ocrStatus(`جاري القراءة ${Math.round((m.progress||0)*100)}%`); }
+  });
+  await OCR.latin.setParameters({
+    tessedit_pageseg_mode: '11',
+    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-/:._',
+    preserve_interword_spaces: '1'
+  });
+  return OCR.latin;
+}
+/* تحضير الصورة للقراءة: تكبير إلى عرض مناسب، وتحويل إلى الرمادي، وتوسيع التباين */
+function ocrPrep(src, minW){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.max(1, Math.min(3, minW / img.naturalWidth));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+      let mn = 255, mx = 0;
+      for(let i = 0; i < p.length; i += 4){
+        const v = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+        p[i] = p[i + 1] = p[i + 2] = v;
+        if(v < mn) mn = v; if(v > mx) mx = v;
+      }
+      const span = Math.max(1, mx - mn);
+      for(let i = 0; i < p.length; i += 4){ const v = (p[i] - mn) * 255 / span; p[i] = p[i + 1] = p[i + 2] = v; }
+      g.putImageData(d, 0, 0);
+      res(c);
+    };
+    img.onerror = () => rej(new Error('تعذر فتح الصورة للقراءة'));
+    img.src = src;
+  });
 }
 
 /* تحويل الأرقام العربية-الهندية إلى أرقام لاتينية */
@@ -244,10 +290,13 @@ async function ocrRun(id){
   document.getElementById('ocr-info').textContent = '';
   panel.scrollIntoView({ behavior: 'smooth' });
   try{
-    const w = await ocrGetWorker();
+    const isLabel = doc.kind === 'cam_label';
+    const w = isLabel ? await ocrGetLatin() : await ocrGetWorker();
     ocrStatus('جاري القراءة...');
-    const { data } = await w.recognize(doc.dataUrl);
-    const text = normDigits(data.text || '');
+    const src = await ocrPrep(doc.dataUrl, isLabel ? 2400 : 2000);
+    const { data } = await w.recognize(src);
+    // ملصقات الكاميرات: تبقى كما هي (لاتينية ورموز)، والوثائق الأخرى تُحوَّل أرقامها العربية
+    const text = isLabel ? (data.text || '') : normDigits(data.text || '');
     const mrz = parseMRZ(text);
     const dates = [...new Set([...(mrz && mrz.birth ? [mrz.birth] : []), ...findDates(text), ...(mrz && mrz.expiry ? [mrz.expiry] : [])])];
     OCR.cur = { id, kind: doc.kind, text, dates, mrz };
@@ -283,7 +332,7 @@ async function ocrRun(id){
     document.getElementById('ocr-info').textContent = info.join(' | ');
     if(doc.kind === 'cam_label'){
       // الرقم التسلسلي يأتي بعد "S/N"، وطوله ونوعه (أرقام فقط أو أرقام وحروف) يختلفان حسب الموديل
-      const sn = [...text.matchAll(/S\s*\/?\s*N\s*[:.]?\s*([A-Z0-9]{6,24})/gi)].map(m => m[1].toUpperCase());
+      const sn = [...text.matchAll(/S\s*\/?\s*N\s*[:.]?\s*([A-Z0-9][A-Z0-9-]{5,24})/gi)].map(m => m[1].toUpperCase());
       const generic = (text.toUpperCase().match(/\b[A-Z0-9]{8,24}\b/g) || []).filter(x => /[A-Z]/.test(x) && /\d/.test(x));
       const cands = [...new Set([...sn, ...generic])];
       const model = (text.toUpperCase().match(/\b(?:DH|DAHUA\s*DH)[ -]?[A-Z0-9][A-Z0-9-]{4,}\b|\bXVR[A-Z0-9-]{4,}\b/) || [''])[0].replace(/^DAHUA\s*/, '');

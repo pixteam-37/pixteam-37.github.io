@@ -106,7 +106,7 @@ function plCounts(floor){
 /* كل الأرقام التسلسلية المسجلة في قائمة المعدات */
 function plAllSerials(){
   // أجهزة التسجيل (XVR) ليست كاميرات، فلا تُربط بالمخطط
-  return DB.equip.filter(e => e.des !== 'جهاز تسجيل')
+  return DB.equip.filter(e => !eqIsRec(e))
     .flatMap(e => (e.serials || '').split('\n').map(x => x.trim()).filter(Boolean));
 }
 /* الأرقام المرتبطة بكاميرات في كل الطوابق */
@@ -186,6 +186,52 @@ function plDrawFloor(ctx, floor, opts){
     const w = ctx.measureText(it.label).width + 12;
     ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(mx - w / 2, my - 11, w, 22);
     ctx.fillStyle = '#111'; ctx.fillText(it.label, mx, my);
+  }
+  // مخروط الرؤية للكاميرات
+  for(const it of floor.items){
+    if(!PL_CAM_TYPES.includes(it.t)) continue;
+    const { r, fov } = plCamParams(it);
+    const a = (it.a || 0) * Math.PI / 180, half = fov * Math.PI / 360;
+    ctx.beginPath(); ctx.moveTo(it.x, it.y);
+    ctx.arc(it.x, it.y, r, a - half, a + half); ctx.closePath();
+    ctx.fillStyle = it.t === 'cam_out' ? 'rgba(234,88,12,.18)' : 'rgba(29,78,216,.16)';
+    ctx.fill();
+  }
+  // الرموز (الكاميرات والأبواب والنوافذ والسلم)
+  for(const it of floor.items){
+    if(plIsSeg(it)) continue;
+    plDrawIcon(ctx, it);
+    if(opts.selected && it === opts.selected){
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(it.x, it.y, 24, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  // مقابض التحديد: للجدار طرفاه، وللكاميرا والباب والنافذة والسلم مقبض دوران
+  if(plIsSeg(opts.selected)){
+    const w = opts.selected;
+    for(const [x, y] of [[w.x, w.y], [w.x2, w.y2]]){
+      ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+  }
+  if(opts.selected && PL_ANGLE_TYPES.includes(opts.selected.t) && opts.handles !== false){
+    const it = opts.selected, a = (it.a || 0) * Math.PI / 180;
+    const hx = it.x + Math.cos(a) * 46, hy = it.y + Math.sin(a) * 46;
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(it.x + Math.cos(a) * 24, it.y + Math.sin(a) * 24); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#dc2626'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // الوسوم وأرقام الكاميرات والرقم التسلسلي
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = 'bold 15px ' + plFontCSS(); ctx.fillStyle = '#111';
+  for(const it of floor.items){
+    if(plIsSeg(it) || it.t === 'text') continue;
+    let label = it.label || '';
+    if(PL_CAM_TYPES.includes(it.t)){
+      label = 'C' + plCamNumber(floor, it) + (it.label ? ' ' + it.label : '');
+      if(it.serial) label += '\n' + it.serial;
+    }
+    if(label) label.split('\n').forEach((ln, k) => ctx.fillText(ln, it.x, it.y + 16 + k * 16));
   }
   if(opts.legend !== false && floor.legend !== false) plDrawLegend(ctx);
   ctx.restore();
