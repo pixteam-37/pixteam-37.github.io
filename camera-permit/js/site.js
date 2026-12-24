@@ -13,17 +13,29 @@ async function siteDocs(){
     .sort((a, b) => b.created.localeCompare(a.created));
 }
 /* معلومات الزبون أسفل الصورة: الفارغة تُحذف */
+/* هل صاحب الطلب شخص معنوي (مؤسسة أو إدارة) */
+function isOrgClient(){ return (DB.client || {}).client_type === 'شخص معنوي'; }
 function siteRows(){
   const c = DB.client || {};
-  // العنوان ثم الهاتف فقط (الاسم يظهر في العنوان الأعلى: محل السيد فلان)
-  return [['العنوان', c.site_address || '/'], ['الهاتف', c.phone || '/']];
+  // العنوان ثم الهاتف (أو الهاتفان مع نوع كل واحد)، والمسؤول إن كان المكان لمؤسسة أو إدارة
+  const phones = [[c.phone, c.phone_kind], [c.phone2, c.phone2_kind]]
+    .filter(([n]) => String(n || '').trim())
+    .map(([n, k]) => `${n}${k ? ' (' + k + ')' : ''}`);
+  const rows = [['العنوان', c.site_address || '/']];
+  if(isOrgClient()) rows.push([c.org_role || 'المسير', c.org_manager || '/']);
+  rows.push(['الهاتف', phones.length ? phones.join(' - ') : '/']);
+  return rows;
 }
 /* موقع التركيب كما يظهر على الشاشة وفي الطباعة: الصورة ثم المعلومات أسفلها */
 function siteBlockHTML(src){
-  // العنوان الأعلى: نوع المكان والسيد صاحب الطلب، مثل "محل السيد صابري عبد الحق"
+  // العنوان الأعلى: للشخص الطبيعي "محل السيد فلان"، وللمؤسسة أو الإدارة اسمها كما هو
   const c = DB.client || {};
-  const kind = (c.site_type || 'محل').replace(/\s*تجاري\s*$/, '').trim() || 'محل';
-  const label = `${kind} السيد ${clientName() || '/'}`;
+  let label;
+  if(isOrgClient()) label = c.site_name || '/';
+  else {
+    const kind = (c.site_type || 'محل').replace(/\s*تجاري\s*$/, '').trim() || 'محل';
+    label = `${kind} السيد ${clientName() || '/'}`;
+  }
   const rows = siteRows().map(([l, v]) => `<div><b>${esc(l)}:</b> ${esc(v)}</div>`).join('') || '<div class="note">لا توجد معلومات بعد</div>';
   return `<div class="locw"><img src="${src}" alt=""></div>
     <div class="sinfo"><div class="sinfo-t">${esc(label)}</div>${rows}</div>`;

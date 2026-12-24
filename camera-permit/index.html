@@ -782,6 +782,9 @@ const CLIENT_GROUPS = {
     {p:'client.address', l:'العنوان الشخصي', t:'textarea', full:true},
     {p:'client.address_fr', l:'العنوان المختصر بالفرنسية (للفاتورة)', full:true},
     {p:'client.phone', l:'رقم الهاتف', t:'tel'},
+    {p:'client.phone_kind', l:'نوع الهاتف الأول', t:'select', o:['شخصي','أرضي']},
+    {p:'client.phone2', l:'رقم هاتف ثانٍ (اختياري)', t:'tel'},
+    {p:'client.phone2_kind', l:'نوع الهاتف الثاني', t:'select', o:['شخصي','أرضي']},
     {p:'client.profession', l:'المهنة'},
     {p:'client.activity', l:'النشاط التجاري', t:'activity'}
   ],
@@ -790,6 +793,8 @@ const CLIENT_GROUPS = {
     {p:'client.site_wilaya', l:'ولاية الموقع', t:'wilaya'},
     {p:'client.site_commune', l:'بلدية الموقع', t:'commune', w:'client.site_wilaya'},
     {p:'client.site_address', l:'عنوان مكان استغلال نظام الكاميرات', t:'textarea', full:true},
+    {p:'client.org_role', l:'صفة المسؤول (للمؤسسة أو الإدارة)', t:'select', o:['المدير','المسير']},
+    {p:'client.org_manager', l:'اسم المدير أو المسير (فلان بن فلان)', full:true},
     {p:'client.site_type', l:'نوع مكان التركيب', t:'select', o:['محل تجاري','إدارة عمومية','مؤسسة خاصة','مؤسسة تعليمية','مصنع','مستودع','مرآب أو ورشة','حظيرة','بستان','أرض فلاحية','سكن','أخرى']},
     {p:'client.coords', l:'الإحداثيات (خط العرض، خط الطول)'},
     {p:'client.map_link', l:'رابط الموقع (Google Maps / Earth)'}
