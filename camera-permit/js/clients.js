@@ -46,6 +46,11 @@ async function closeFile(silent){
   DB.active = null; DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma; DB.labels = {};
   PL.floor = 0; PL.sel = null; AUD.plan = null;
   save(); renderStatic(); bindAll(); renderEquip(); renderLocation();
+  // تفريغ كل ما يعرض الملف القديم: المخطط ومفتاح الرموز والمعاينة وشريط الخط
+  if(typeof plRedraw === 'function'){ plRenderFloorSelect(); plRenderSummary(); plRenderList(); plRenderProps(); plRedraw(); }
+  const pv = document.getElementById('print'); if(pv) pv.innerHTML = '';
+  lastPreview = null;
+  const fb = document.getElementById('fs-bar'); if(fb) fb.hidden = true;
   if(!silent){ flash('أُغلق الملف. اختر زبونًا من قائمة الزبائن أو أنشئ زبونًا جديدًا'); show('registry'); }
 }
 async function openClient(id){

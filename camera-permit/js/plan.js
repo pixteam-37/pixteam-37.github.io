@@ -234,7 +234,8 @@ function plDrawFloor(ctx, floor, opts){
     }
     if(label) label.split('\n').forEach((ln, k) => ctx.fillText(ln, it.x, it.y + 16 + k * 16));
   }
-  if(opts.legend !== false && floor.legend !== false) plDrawLegend(ctx);
+  // مفتاح الرموز يظهر فقط عندما يوجد على المخطط شيء (المخطط الفارغ للزبون الجديد يبقى نظيفًا)
+  if(opts.legend !== false && floor.legend !== false && ((floor.items || []).length || floor.bg)) plDrawLegend(ctx);
   ctx.restore();
 }
 function plDrawIcon(ctx, it){
