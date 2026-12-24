@@ -202,7 +202,17 @@ nav button{
   transition:transform .15s ease, background .2s ease, box-shadow .2s ease, color .2s ease;
 }
 nav button:hover{background:rgba(216,144,24,.28);transform:translateY(-1px);box-shadow:0 4px 14px rgba(216,144,24,.25)}
-nav button:active{transform:scale(.97)}
+nav button:active{transform:translateY(0) scale(.94);transition-duration:.05s}
+nav button:focus-visible{outline:2px solid #f0b43a;outline-offset:3px}
+nav button .ico{display:inline-block;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+nav button:hover .ico{transform:scale(1.25) rotate(-8deg)}
+nav button:not(.on):hover{border-color:#f0b43a;color:#fff7e0}
+nav button.dragging{opacity:.85;transform:scale(1.08) rotate(-2deg);box-shadow:0 12px 28px rgba(216,144,24,.45);z-index:9;cursor:grabbing}
+nav button.drop-before{box-shadow:-4px 0 0 #f0b43a}
+nav button.drop-after{box-shadow:4px 0 0 #f0b43a}
+nav button{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+nav button.bump{animation:bump .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
 nav button.on{background:linear-gradient(135deg,#f0b43a,#d89018);color:#141414;animation:glow 2.4s ease-in-out infinite}
 main{max-width:1080px}
 .pg.on{animation:pgIn .35s cubic-bezier(.2,.7,.3,1)}
@@ -373,6 +383,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
         </select></label>
       </div>
       <p class="note">يطبق على الاستمارات والمخططات والفاتورة عند المعاينة والطباعة. الخطوط الأخرى تُحمَّل من الإنترنت عند أول استعمال.</p>
+      <div class="bar"><button class="sec sm" id="nav-reset" type="button">إعادة ترتيب الأزرار الأصلي</button><span class="note">لترتيب الأزرار اسحب أي زر من الشريط العلوي إلى مكانه.</span></div>
     </fieldset>
     <fieldset>
       <legend>قالب صفحتي الاعتماد (الوجه الأمامي والخلفي، ملون، يُطبع بالأبيض والأسود تلقائيًا)</legend>
@@ -1293,10 +1304,64 @@ function show(id){
 }
 const PAGE_ICONS = {trash:'🗑️',org:'⚙️',registry:'👥',client:'👤',docs:'📄',equip:'🎥',plan:'🗺️',location:'📍',forms:'🖨️',proforma:'🧾',catalog:'💲',log:'🕘',backup:'💾'};
 document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}"><span class="ico">${PAGE_ICONS[k]||''}</span>${l}</button>`).join('');
-document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page){ playTick(); show(e.target.dataset.page); document.getElementById('nav').classList.remove('open'); } });
+/* ترتيب الأزرار: يُحفظ على الجهاز، ويُغيَّر بسحب الزر إلى مكان آخر */
+const NAV_KEY = 'permit-nav-order';
+function navApplyOrder(){
+  const nav = document.getElementById('nav');
+  let order = []; try { order = JSON.parse(localStorage.getItem(NAV_KEY) || '[]'); } catch(e){}
+  if(!order.length) return;
+  const btns = [...nav.querySelectorAll('button[data-page]')];
+  order.forEach(k => { const b = btns.find(x => x.dataset.page === k); if(b) nav.insertBefore(b, nav.querySelector('#close-file')); });
+}
+function navSaveOrder(){
+  localStorage.setItem(NAV_KEY, JSON.stringify([...document.querySelectorAll('#nav button[data-page]')].map(b => b.dataset.page)));
+}
+navApplyOrder();
+let navDrag = null, navDragged = false;
+document.getElementById('nav').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button[data-page]'); if(!b || e.button > 0) return;
+  navDrag = { b, x: e.clientX, y: e.clientY, on: false, id: e.pointerId };
+});
+window.addEventListener('pointermove', e => {
+  if(!navDrag || e.pointerId !== navDrag.id) return;
+  if(!navDrag.on){
+    if(Math.hypot(e.clientX - navDrag.x, e.clientY - navDrag.y) < 8) return;
+    navDrag.on = true; navDragged = true; navDrag.b.classList.add('dragging'); playHover();
+  }
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const t = under && under.closest && under.closest('#nav button[data-page]');
+  const nav = document.getElementById('nav');
+  document.querySelectorAll('#nav .drop-before,#nav .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+  if(t && t !== navDrag.b){
+    const all = [...nav.querySelectorAll('button[data-page]')];
+    const from = all.indexOf(navDrag.b), to = all.indexOf(t);
+    if(from < to){ nav.insertBefore(navDrag.b, t.nextSibling); t.classList.add('drop-after'); }
+    else { nav.insertBefore(navDrag.b, t); t.classList.add('drop-before'); }
+  }
+});
+window.addEventListener('pointerup', e => {
+  if(!navDrag || e.pointerId !== navDrag.id) return;
+  const b = navDrag.b, wasDrag = navDrag.on;
+  navDrag = null;
+  if(wasDrag){
+    b.classList.remove('dragging'); b.classList.add('bump');
+    setTimeout(() => { b.classList.remove('bump'); navDragged = false; }, 450);
+    document.querySelectorAll('#nav .drop-before,#nav .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+    navSaveOrder(); playTick();
+  }
+});
+window.addEventListener('pointercancel', () => { if(navDrag){ navDrag.b.classList.remove('dragging'); navDrag = null; } });
+document.getElementById('nav').addEventListener('click', e=>{
+  if(navDragged) return; // لا يُفتح الصفحة بعد السحب
+  if(e.target.dataset.page || (e.target.closest && e.target.closest('button[data-page]'))){
+    const b = e.target.closest('button[data-page]') || e.target;
+    playTick(); show(b.dataset.page); document.getElementById('nav').classList.remove('open');
+  }
+});
 // على الهاتف تُخفى القائمة وتظهر بزر واحد (☰ القائمة) حتى لا تحجب الصفحة
 document.getElementById('nav').insertAdjacentHTML('beforebegin', '<button id="menu-toggle" type="button">☰ القائمة</button>');
 document.getElementById('menu-toggle').addEventListener('click', () => document.getElementById('nav').classList.toggle('open'));
+document.getElementById('nav-reset').addEventListener('click', () => { localStorage.removeItem(NAV_KEY); navApplyOrder(); location.reload(); });
 document.getElementById('nav').insertAdjacentHTML('beforeend', '<button id="close-file" class="warn"><span class="ico">📁</span>إغلاق الملف</button>');
 document.getElementById('close-file').addEventListener('click', () => closeFile(false));
 
