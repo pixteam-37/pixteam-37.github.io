@@ -743,8 +743,13 @@ function buildPlans(){
   // عنوان ثابت: مخطط تموضع الكاميرات، مع الطابق إن وُجد، وتحته عنوان المكان ورقم الهاتف كما في موقع التركيب
   const info = siteRows().filter(([l]) => l === 'العنوان' || l === 'الهاتف');
   const rows = info.map(([l, v]) => `<div><b>${esc(l)}:</b> ${esc(v)}</div>`).join('');
+  // العنوان ثابت، والسطر تحته يتغير حسب الطابق (إن وُجد) ونوع المكان واسم الزبون
+  const c = DB.client || {};
+  const kind = (c.site_type || 'محل').replace(/\s*تجاري\s*$/, '').trim() || 'محل';
+  const place = isOrgClient() ? (c.site_name || '/') : `بـ${kind} السيد ${clientName() || '/'}`;
   return DB.plans.map(f => `<div class="plp land">
-      <div class="plt">مخطط تموضع الكاميرات${f.name ? ' — ' + esc(f.name) : ''}</div>
+      <div class="plt">مخطط يوضح مكان موقع الكاميرات</div>
+      <div class="plsub">${f.name ? esc(f.name) + ' ' : ''}${esc(place)}</div>
       <img src="${plFloorPNG(f)}" alt="">
       <div class="sinfo plinfo"><div class="sinfo-t">${esc(siteLabel())}</div>${rows}</div>
     </div>`).join('');
