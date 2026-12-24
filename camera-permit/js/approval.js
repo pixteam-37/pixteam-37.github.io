@@ -71,18 +71,24 @@ function apprRenderStatus(){
   const el = document.getElementById('appr-status');
   if(el) el.innerHTML = `الوجه الأمامي: ${t.p1 ? '<b>✔ مرفوع</b>' : '<b>لم يُرفع</b>'} — الوجه الخلفي: ${t.p2 ? '<b>✔ مرفوع</b>' : '<b>لم يُرفع</b>'}`;
 }
-/* اختيار خط الوثائق من الإعدادات (يُحفظ على الجهاز) */
+/* الخط الموحد لكل الكتابات المضافة والوثائق (يُحفظ على الجهاز) */
+const DOC_FONTS = ['Arial','Amiri','Aref Ruqaa','Cairo','Changa','El Messiri','Harmattan','Lalezar','Lateef','Lemonada','Markazi Text','Mada','Noto Naskh Arabic','Reem Kufi','Scheherazade New','Tajawal','Almarai','Rakkas','Kufam','Baloo Bhaijaan 2','IBM Plex Sans Arabic','Readex Pro'];
 function applyDocFont(){
   const f = localStorage.getItem('permit-doc-font') || 'Arial';
   document.documentElement.style.setProperty('--doc-font', `"${f}",Tahoma,Arial,sans-serif`);
-  const sel = document.getElementById('doc-font-sel'); if(sel) sel.value = f;
+  document.querySelectorAll('#font-grid button').forEach(b => b.classList.toggle('on', b.dataset.font === f));
+  const pv = document.getElementById('font-preview'); if(pv) pv.style.fontFamily = `"${f}",Tahoma,Arial,sans-serif`;
+  if(typeof showPreview === 'function' && document.querySelector('#print .ov, #print .pf, #print .plp')) showPreview(lastPreviewKeys());
 }
+function lastPreviewKeys(){ return (window.PREVIEW_KEYS || ['info']); }
 function initDocFont(){
-  applyDocFont();
-  document.getElementById('doc-font-sel').addEventListener('change', e => {
-    localStorage.setItem('permit-doc-font', e.target.value); applyDocFont();
-    if(typeof showPreview === 'function' && document.querySelector('#print .ov, #print .pf, #print .plp')) flash('تم تغيير الخط، أعد المعاينة لرؤيته');
+  document.getElementById('font-grid').innerHTML = DOC_FONTS.map(f =>
+    `<button type="button" data-font="${f}" style="font-family:&quot;${f}&quot;,Tahoma,Arial,sans-serif"><span class="fn">${f}</span><span class="fs">صابري عبد الحق 0555</span></button>`).join('');
+  document.getElementById('font-grid').addEventListener('click', e => {
+    const b = e.target.closest('button[data-font]'); if(!b) return;
+    localStorage.setItem('permit-doc-font', b.dataset.font); applyDocFont(); playTick();
   });
+  applyDocFont();
 }
 function initApproval(){
   initDocFont();

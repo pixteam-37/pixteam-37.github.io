@@ -281,6 +281,7 @@ let lastPreview = null;
 function showPreview(keys){
   const pr = document.getElementById('print');
   DATE_SET = keys.includes('use') ? 'use' : 'acq';
+  window.PREVIEW_KEYS = keys;
   // الفاتورة الشكلية (ملف الاقتناء) بدون رقم، أما الفاتورة النهائية (ملف الاستغلال) فتأخذ رقمها عند إنشائها
   if(DATE_SET === 'use' && typeof ensureInvoiceNo === 'function') ensureInvoiceNo();
   pr.innerHTML = keys.map(k => issuesHTML(k) + FORMS[k]()).join('');

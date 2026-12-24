@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;700&family=Tajawal:wght@400;700&family=Almarai:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Reem+Kufi:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri&family=Aref+Ruqaa&family=Cairo&family=Changa&family=El+Messiri&family=Harmattan&family=Lalezar&family=Lateef&family=Lemonada&family=Markazi+Text&family=Mada&family=Noto+Naskh+Arabic&family=Reem+Kufi&family=Scheherazade+New&family=Tajawal&family=Almarai&family=Rakkas&family=Kufam&family=Baloo+Bhaijaan+2&family=IBM+Plex+Sans+Arabic&family=Readex+Pro&display=swap">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -17,6 +17,13 @@ body{margin:0;font-family:var(--app-font,"Segoe UI",Tahoma,Arial,sans-serif);bac
 header{background:linear-gradient(90deg,#1a1a1a,#303030);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.25)}
 header h1{margin:0 0 8px;font-size:18px}
 nav{display:flex;gap:6px;flex-wrap:wrap}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:8px 0}
+.fgrid button{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:right;transition:transform .15s,box-shadow .2s,border-color .2s}
+.fgrid button:hover{transform:translateY(-2px);box-shadow:0 6px 16px -8px rgba(216,144,24,.6);border-color:var(--gold)}
+.fgrid button.on{border:2px solid var(--gold);background:#fff7e6}
+.fgrid .fn{display:block;font:12px Arial,sans-serif;color:#666;margin-bottom:2px}
+.fgrid .fs{display:block;font-size:17px;line-height:1.5;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fprev{font-size:24px;padding:12px;border-radius:12px;background:#fff;border:1px dashed var(--gold);text-align:center;margin:6px 0;line-height:1.6}
 #menu-toggle{display:none;align-items:center;gap:6px;background:var(--gold);color:#1a1a1a;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 nav button{background:rgba(216,144,24,.18);color:#fff;border:1px solid rgba(216,144,24,.35);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;transition:background .15s}
 nav button:hover{background:rgba(216,144,24,.45)}
@@ -373,19 +380,10 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   <!-- الإعدادات -->
   <section class="pg" id="p-org">
     <fieldset>
-      <legend>خط الوثائق</legend>
-      <div class="bar" style="align-items:center">
-        <label>الخط <select id="doc-font-sel">
-          <option value="Arial">Arial (الافتراضي)</option>
-          <option value="Cairo">Cairo</option>
-          <option value="Tajawal">Tajawal</option>
-          <option value="Almarai">Almarai</option>
-          <option value="Amiri">Amiri (ديواني)</option>
-          <option value="Noto Naskh Arabic">Noto Naskh Arabic</option>
-          <option value="Reem Kufi">Reem Kufi</option>
-        </select></label>
-      </div>
-      <p class="note">يطبق على الاستمارات والمخططات والفاتورة عند المعاينة والطباعة. الخطوط الأخرى تُحمَّل من الإنترنت عند أول استعمال.</p>
+      <legend>الخط (يُطبق على كل الكتابات المضافة والوثائق)</legend>
+      <div id="font-preview" class="fprev">صابري عبد الحق — 0555 12 34 56</div>
+      <div id="font-grid" class="fgrid"></div>
+      <p class="note">اختر الخط بالنقر على اسمه، فيُطبَّق فورًا على كل الكتابات المضافة فوق الاستمارات والمخططات والفاتورة، وعلى سطور صفحتي الاعتماد. يُحفظ الاختيار على الجهاز.</p>
       <div class="bar"><button class="sec sm" id="nav-reset" type="button">إعادة ترتيب الأزرار الأصلي</button><span class="note">لترتيب الأزرار اسحب أي زر من الشريط العلوي إلى مكانه.</span></div>
     </fieldset>
     <fieldset>
