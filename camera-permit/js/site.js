@@ -14,19 +14,9 @@ async function siteDocs(){
 }
 /* معلومات الزبون أسفل الصورة: الفارغة تُحذف */
 function siteRows(){
-  const c = DB.client || {}, m = siteMap();
-  const place = [c.site_wilaya, c.site_commune].filter(Boolean).join(' - ');
-  const rows = [
-    ['اسم المكان', c.site_name],
-    ['العنوان', c.site_address],
-    ['الولاية / البلدية', place],
-    ['نوع المكان', c.site_type],
-    ['الإحداثيات', c.coords],
-    ['الرابط', c.map_link],
-    ['ملاحظة', m.note],
-    ['المصدر والتاريخ', [m.source, m.date].filter(Boolean).join(' — ')]
-  ];
-  return rows.filter(([, v]) => v && String(v).trim());
+  // بدل معلومات الموقع المطبوعة: رقم هاتف الزبون كما في استمارة المعلومات
+  const c = DB.client || {};
+  return [['رقم الهاتف', c.phone || '/']];
 }
 /* موقع التركيب كما يظهر على الشاشة وفي الطباعة: الصورة ثم المعلومات أسفلها */
 function siteBlockHTML(src){

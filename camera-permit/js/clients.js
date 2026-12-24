@@ -100,25 +100,101 @@ function renderRegistry(){
 }
 
 /* ---------- قائمة الأصناف والأسعار ---------- */
+/* الأصناف الافتراضية مرتبة من الأهم إلى الأقل أهمية. الأسعار تُدخلها أنت (غير محسوبة مسبقًا) */
+const CATALOG_SEED = [
+  ['جهاز تسجيل XVR 4 قنوات 2MP كوبر', 'Enregistreur XVR 4 voies 2MP Cooper'],
+  ['جهاز تسجيل XVR 4 قنوات 2MP i3', 'Enregistreur XVR 4 voies 2MP i3'],
+  ['جهاز تسجيل XVR 4 قنوات 4K كوبر', 'Enregistreur XVR 4 voies 4K Cooper'],
+  ['جهاز تسجيل XVR 4 قنوات 4K i3', 'Enregistreur XVR 4 voies 4K i3'],
+  ['جهاز تسجيل XVR 4 قنوات 5MP كوبر', 'Enregistreur XVR 4 voies 5MP Cooper'],
+  ['جهاز تسجيل XVR 4 قنوات 5MP i3', 'Enregistreur XVR 4 voies 5MP i3'],
+  ['جهاز تسجيل XVR 8 قنوات 2MP كوبر', 'Enregistreur XVR 8 voies 2MP Cooper'],
+  ['جهاز تسجيل XVR 8 قنوات 5MP كوبر', 'Enregistreur XVR 8 voies 5MP Cooper'],
+  ['جهاز تسجيل XVR 16 قناة 5MP', 'Enregistreur XVR 16 voies 5MP'],
+  ['جهاز تسجيل DVR 4 قنوات', 'Enregistreur DVR 4 voies'],
+  ['جهاز تسجيل DVR 8 قنوات', 'Enregistreur DVR 8 voies'],
+  ['جهاز تسجيل DVR 16 قناة', 'Enregistreur DVR 16 voies'],
+  ['كاميرا مراقبة HDTV داخلية 2MP', 'Caméra de surveillance HDTV intérieure 2MP'],
+  ['كاميرا مراقبة HDTV داخلية 5MP', 'Caméra de surveillance HDTV intérieure 5MP'],
+  ['كاميرا مراقبة HDTV خارجية 2MP', 'Caméra de surveillance HDTV extérieure 2MP'],
+  ['كاميرا مراقبة HDTV خارجية 5MP', 'Caméra de surveillance HDTV extérieure 5MP'],
+  ['كاميرا مراقبة HDTV خارجية 4K', 'Caméra de surveillance HDTV extérieure 4K'],
+  ['كاميرا IP داخلية 2MP', 'Caméra IP intérieure 2MP'],
+  ['كاميرا IP داخلية 4MP', 'Caméra IP intérieure 4MP'],
+  ['كاميرا IP داخلية 5MP', 'Caméra IP intérieure 5MP'],
+  ['كاميرا IP خارجية 2MP', 'Caméra IP extérieure 2MP'],
+  ['كاميرا IP خارجية 4MP', 'Caméra IP extérieure 4MP'],
+  ['كاميرا IP خارجية 5MP', 'Caméra IP extérieure 5MP'],
+  ['كاميرا IP خارجية 4K', 'Caméra IP extérieure 4K'],
+  ['كاميرا سبيد دوم (Speed Dome)', 'Caméra Speed Dome'],
+  ['كاميرا عين سمكية 360° (Fish-eye)', 'Caméra fish-eye 360°'],
+  ['كاميرا زوم (PTZ)', 'Caméra zoom PTZ'],
+  ['قرص صلب 500 GB', 'Disque dur 500 GB'],
+  ['قرص صلب 1 TB', 'Disque dur 1 TB'],
+  ['قرص صلب 2 TB', 'Disque dur 2 TB'],
+  ['قرص صلب 4 TB', 'Disque dur 4 TB'],
+  ['قرص صلب 6 TB', 'Disque dur 6 TB'],
+  ['قرص صلب 8 TB', 'Disque dur 8 TB'],
+  ['بلوك تغذية 12V متعدد المخارج', "Bloc d'alimentation 12V multi-sorties"],
+  ['سويتش PoE', 'Switch PoE'],
+  ['كابل كواكسيال / شبكة (100 م)', 'Câble coaxial / réseau (100 m)'],
+  ['موصلات BNC / Balun', 'Connecteurs BNC / Balun'],
+  ['علبة توصيل', 'Boîte de jonction'],
+  ['أكسسوارات تركيب (حوامل، براغي)', 'Accessoires de fixation'],
+  ['خزانة (رف) للتجهيزات', 'Armoire / coffret rack'],
+  ['شاشة مراقبة', 'Écran de surveillance']
+];
+
+/* توحيد بنية الأصناف: الاسم العربي، والاسم في الفاتورة بالفرنسية، والسعر، والترتيب */
+function normalizeCatalog(){
+  DB.catalog = DB.catalog || [];
+  DB.catalog.forEach((x, i) => {
+    if(!x.id) x.id = uid();
+    if(x.ar === undefined) x.ar = x.name || '';
+    if(x.fr === undefined) x.fr = [x.name, x.model].filter(Boolean).join(' ');
+    if(x.rank === undefined) x.rank = i + 1;
+    x.price = Number(x.price) || 0;
+  });
+  DB.catalog.sort((a, b) => (a.rank || 0) - (b.rank || 0));
+}
+/* إضافة الأصناف الافتراضية الناقصة فقط (لا تغيّر أسعار ولا أصنافًا موجودة) */
+function seedCatalog(){
+  normalizeCatalog();
+  let added = 0;
+  CATALOG_SEED.forEach(([ar, fr], k) => {
+    const key = 'seed-' + (k + 1);
+    if(DB.catalog.some(x => x.seedKey === key)) return;
+    DB.catalog.push({ id: uid(), seedKey: key, ar, fr, price: 0, rank: 0 });
+    added++;
+  });
+  normalizeCatalog();
+  DB.catalog.forEach((x, i) => x.rank = i + 1);
+  return added;
+}
 function renderCatalog(){
+  normalizeCatalog();
+  if(!DB.catalog.length) seedCatalog();
   const rows = DB.catalog.map((c, i) => `<tr>
-    <td><input data-bind="catalog.${i}.name" placeholder="اسم الصنف"></td>
-    <td><input data-bind="catalog.${i}.model" placeholder="الموديل"></td>
+    <td><input type="number" min="1" data-bind="catalog.${i}.rank" style="width:70px"></td>
+    <td><input data-bind="catalog.${i}.ar" placeholder="الاسم"></td>
+    <td><input data-bind="catalog.${i}.fr" placeholder="الاسم في الفاتورة (بالفرنسية)" style="min-width:260px"></td>
     <td><input type="number" min="0" step="0.01" data-bind="catalog.${i}.price" style="width:140px"></td>
     <td><button class="warn sm" data-catdel="${i}">حذف</button></td></tr>`).join('');
   document.getElementById('cat-table').innerHTML =
-    `<thead><tr><th>الصنف</th><th>الموديل</th><th>السعر (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+    `<thead><tr><th>الترتيب</th><th>الاسم</th><th>الاسم في الفاتورة</th><th>السعر (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
   document.querySelectorAll('[data-catdel]').forEach(b => b.addEventListener('click', () => {
     if(!confirm('حذف هذا الصنف من القائمة؟ الفواتير السابقة لن تتغير.')) return;
     auditMutate('catalog', ()=>DB.catalog.splice(+b.dataset.catdel, 1)); save(); renderCatalog(); renderCatalogSelect();
   }));
   bindAll();
+  renderCatalogSelect();
 }
 function renderCatalogSelect(){
   const sel = document.getElementById('pf-catalog');
   if(!sel) return;
+  normalizeCatalog();
   sel.innerHTML = DB.catalog.length
-    ? DB.catalog.map((c, i) => `<option value="${i}">${esc(c.name || '(بدون اسم)')} ${esc(c.model || '')} — ${money(c.price)}</option>`).join('')
+    ? DB.catalog.map((c, i) => `<option value="${i}">${esc(c.ar || c.fr || '(بدون اسم)')} — ${money(c.price)}</option>`).join('')
     : '<option value="">لا توجد أصناف، أضفها من صفحة الأسعار</option>';
 }
 function addFromCatalog(){
@@ -126,8 +202,8 @@ function addFromCatalog(){
   const c = DB.catalog[i];
   if(c === undefined) return flash('اختر صنفًا من القائمة');
   const qty = Math.max(1, +document.getElementById('pf-catalog-qty').value || 1);
-  // نسخ السعر الحالي إلى الفاتورة: تغيير السعر لاحقًا لا يغيّر هذه الفاتورة
-  auditMutate('proforma.items', ()=>DB.proforma.items.push({ des: [c.name, c.model].filter(Boolean).join(' '), qty, pu: Number(c.price) || 0, cat: c.id }));
+  // نسخ السعر الحالي إلى الفاتورة: تغيير السعر لاحقًا لا يغيّر الفواتير المنجزة للزبائن السابقين
+  auditMutate('proforma.items', ()=>DB.proforma.items.push({ des: c.fr || c.ar, qty, pu: Number(c.price) || 0, cat: c.id }));
   save(); renderProforma(); bindAll();
   flash('أُضيف الصنف إلى الفاتورة');
 }
@@ -250,19 +326,24 @@ async function ensurePersistent(){
 
 /* تغيير سعر في قائمة الأسعار يمس الفاتورة الحالية فقط (الزبون الذي أمامك واللاحقون)، ولا يمس الفواتير المنجزة للزبائن السابقين لأنها محفوظة في سجلاتهم */
 document.addEventListener('change', e => {
-  const m = ((e.target && e.target.dataset && e.target.dataset.bind) || '').match(/^catalog\.(\d+)\.(name|model|price)$/);
-  if(!m || !DB.proforma) return;
+  const m = ((e.target && e.target.dataset && e.target.dataset.bind) || '').match(/^catalog\.(\d+)\.(ar|fr|price|rank)$/);
+  if(!m) return;
+  if(m[2] === 'rank'){ // تغيير الترتيب يعيد ترتيب القائمة
+    normalizeCatalog(); DB.catalog.forEach((x, i) => x.rank = i + 1); save(); renderCatalog(); renderCatalogSelect(); return;
+  }
+  if(!DB.proforma) return;
   const item = DB.catalog[+m[1]];
   if(!item || !item.id) return;
   let changed = false;
   (DB.proforma.items || []).forEach(it => {
     if(it.cat === item.id){
-      it.des = [item.name, item.model].filter(Boolean).join(' ');
+      it.des = item.fr || item.ar;
       it.pu = Number(item.price) || 0;
       changed = true;
     }
   });
   if(changed){ save(); renderProforma(); bindAll(); flash('تم تحديث سعر الصنف في الفاتورة الحالية'); }
+  save(); renderCatalogSelect();
 });
 
 /* زر تاريخ اليوم: يعيّن التاريخ للقسمين، ويُطبَّق تلقائيًا على كل وثائق القسم */

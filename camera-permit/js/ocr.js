@@ -378,11 +378,18 @@ async function ocrRun(id){
     if(nin) info.push(`رقم التعريف الوطني (18 رقم): ${nin}`);
     document.getElementById('ocr-info').textContent = info.join(' | ');
     if(isLabel){
-      const P = parseLabel(text);
+      // الملصق المحفوظ سابقًا يُعرض بمعلوماته المحفوظة، لا بقراءة جديدة قد تختلف
+      // المطابقة بالرقم التسلسلي لا بالصورة فقط: أي صورة لنفس الملصق تعيد الربط بسجله
+      const L = labelsObj(), fresh = parseLabel(text);
+      const hit = fresh.serials.find(x => L[x]);
+      const prev = L[hit] || Object.values(L).find(l => l.docId === doc.id) || null;
+      const P = prev ? { model: prev.model || '', serials: [prev.serial], prev: true } : fresh;
       document.getElementById('ocr-model').value = P.model;
-      document.getElementById('ocr-brand').value = detectBrand(text);
+      document.getElementById('ocr-brand').value = prev ? (prev.brand || '') : detectBrand(text);
       document.getElementById('ocr-serials').value = P.serials[0] || '';
-      ocrStatus(P.serials.length
+      ocrStatus(P.prev
+        ? `هذا الملصق مسجل مسبقًا بالرقم ${prev.serial}، والمعلومات المعروضة هي المحفوظة. عدّل ما يلزم ثم اضغط تعبئة لتحديثه.`
+        : P.serials.length
         ? `الرقم الأرجح: ${P.serials[0]}` + (P.serials.length > 1 ? ` | بدائل: ${P.serials.slice(1, 4).join('، ')}` : '') + '. راجعه قبل الإضافة، وعدّله إن لزم.'
         : 'لم يُعثر على رقم تسلسلي واضح. أدخله يدويًا، أو صحح النص المستخرج أدناه.');
     }
@@ -417,6 +424,11 @@ function ocrApply(){
     const des = kind === 'rec' ? 'XVR' : 'كاميرا مراقبة';
     const L = labelsObj();
     if(model && !(DB.models || []).includes(model)) DB.models = [...(DB.models || []), model];
+    const byDoc = Object.values(L).find(l => l.docId === OCR.cur.id && l.serial !== serial);
+    if(byDoc){
+      if(!confirm(`هذا الملصق مسجل بالرقم ${byDoc.serial}.\nهل تريد تصحيحه إلى ${serial}؟`)) return flash('لم يُغيَّر الرقم');
+      renameSerial(byDoc.serial, serial);
+    }
     const existing = L[serial];
     if(existing){
       const same = existing.des === des && existing.brand === brand && existing.model === model;

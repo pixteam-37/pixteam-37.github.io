@@ -115,3 +115,13 @@ function renderEqIssues(){
     ? `<div class="issues"><b>ملاحظات:</b><ul>${list.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`
     : '<div class="note">كل تجهيز مرتبط بملصقه، والأعداد متطابقة.</div>';
 }
+
+/* تغيير الرقم التسلسلي للملصق نفسه (مثلًا عند تصحيح قراءة خاطئة): يُنقل الرقم في التجهيز والسجل معًا */
+function renameSerial(oldS, newS){
+  const L = labelsObj();
+  (DB.equip || []).forEach(e => {
+    const arr = (e.serials || '').split('\n').map(s => s.trim());
+    if(arr.includes(oldS)) auditMutate('equip', () => { e.serials = arr.map(s => s === oldS ? newS : s).join('\n'); });
+  });
+  if(L[oldS]){ L[newS] = Object.assign({}, L[oldS], { serial: newS, updated: new Date().toISOString() }); delete L[oldS]; }
+}
