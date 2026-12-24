@@ -49,9 +49,10 @@ async function migrateDocs(){
   for(const d of docs) if(!d.clientId){ d.clientId = DB.active; await idbPut(d); }
 }
 function renderActiveBar(){
-  const r = DB.records[DB.active];
-  document.getElementById('active-bar').innerHTML =
-    `الزبون الحالي: <b>${esc(r ? clientLabel(r) : '—')}</b> <button class="sec sm" onclick="show('registry')">سجل الزبائن</button>`;
+  const r = DB.active ? DB.records[DB.active] : null;
+  document.getElementById('active-bar').innerHTML = r
+    ? `الزبون الحالي: <b>${esc(clientLabel(r))}</b> <button class="sec sm" onclick="show('registry')">سجل الزبائن</button>`
+    : `<b>لا يوجد ملف زبون مفتوح</b> <button class="sec sm" onclick="show('registry')">فتح زبون أو إنشاء زبون جديد</button>`;
 }
 /* إغلاق الملف الحالي: يُحفظ الزبون في ملفه، وتفرغ كل الأقسام لتبدأ من جديد أو تفتح زبونًا آخر */
 async function closeFile(silent){
@@ -60,7 +61,7 @@ async function closeFile(silent){
   const r = newClientRecord();
   DB.active = null; DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma; DB.labels = {};
   PL.floor = 0; PL.sel = null; AUD.plan = null;
-  save(); renderStatic(); bindAll(); renderEquip(); renderLocation();
+  save(); renderStatic(); bindAll(); renderEquip(); renderLocation(); renderActiveBar(); renderRegistry();
   // تفريغ كل ما يعرض الملف القديم: المخطط ومفتاح الرموز والمعاينة وشريط الخط
   if(typeof plRedraw === 'function'){ plRenderFloorSelect(); plRenderSummary(); plRenderList(); plRenderProps(); plRedraw(); }
   const pv = document.getElementById('print'); if(pv) pv.innerHTML = '';

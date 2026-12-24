@@ -567,6 +567,16 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   <section class="pg" id="p-forms">
     <div id="precheck"></div>
     <fieldset>
+      <legend>قالب صفحتي الاعتماد (يُستخدم في ملف الاقتناء وملف الاستغلال)</legend>
+      <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
+      <div class="bar">
+        <label class="sec sm">رفع الوجه الأمامي (الصفحة الأولى) <input type="file" id="appr-file1" accept="image/*" hidden></label>
+        <label class="sec sm">رفع الوجه الخلفي (الصفحة الثانية) <input type="file" id="appr-file2" accept="image/*" hidden></label>
+        <button class="warn sm" id="appr-clear">حذف القالب من هذا الجهاز</button>
+      </div>
+      <p class="note" id="appr-status"></p>
+    </fieldset>
+    <fieldset>
       <legend>تواريخ التحرير</legend>
       <p class="note">التاريخ المختار يُطبَّق تلقائيًا على كل وثائق القسم، ويمكن تغييره في أي وقت. وإن لم يُحدد يكون تاريخ اليوم.</p>
       <div class="grid">
@@ -574,16 +584,6 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
         <label class="f"><span>تاريخ وثائق الاستغلال</span><input type="date" data-bind="client.date_use"></label>
       </div>
       <div class="bar"><button class="sec" id="date-today">تعيين تاريخ اليوم للقسمين</button></div>
-    </fieldset>
-    <fieldset>
-      <legend>قالب صفحتي الاعتماد (يُستخدم في ملف الاقتناء وملف الاستغلال)</legend>
-      <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
-      <div class="bar">
-        <label class="sec sm">رفع الصفحة الأولى <input type="file" id="appr-file1" accept="image/*" hidden></label>
-        <label class="sec sm">رفع الصفحة الثانية <input type="file" id="appr-file2" accept="image/*" hidden></label>
-        <button class="warn sm" id="appr-clear">حذف القالب من هذا الجهاز</button>
-      </div>
-      <p class="note" id="appr-status"></p>
     </fieldset>
     <fieldset>
       <legend>الاستمارات</legend>
