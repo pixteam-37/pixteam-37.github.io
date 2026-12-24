@@ -8,6 +8,12 @@
 const LOC = { src: null, sel: null, drag: null, doc: null };
 
 function siteMap(){ return (DB.client && DB.client.map) || {}; }
+/* حالة اكتمال الملف: تُحسب من وجود لقطة الموقع فعلًا (تُحدَّث بعد الالتقاط أو الحذف) */
+async function syncMapFlag(){
+  const has = (await siteDocs()).length > 0;
+  DB.client = DB.client || {};
+  DB.client.map = Object.assign({}, DB.client.map || {}, { date: has ? ((DB.client.map && DB.client.map.date) || new Date().toISOString().slice(0, 10)) : '' });
+}
 async function siteDocs(){
   return (await idbAll()).filter(d => d.clientId === DB.active && d.kind === 'site' && !d.deletedAt)
     .sort((a, b) => b.created.localeCompare(a.created));
@@ -199,7 +205,7 @@ async function confirmShot(){
   const id = uid();
   await idbPut({ id, clientId: DB.active, kind: 'site', name: 'لقطة الموقع', created: new Date().toISOString(), dataUrl });
   auditAdd({ type: 'doc', action: 'add', docId: id, kind: 'site', clientId: DB.active });
-  save(); closeCrop();
+  await syncMapFlag(); save(); closeCrop();
   await refreshArchive(); await renderLocation();
   flash('تمت إضافة لقطة الموقع إلى الملف');
 }
@@ -281,7 +287,7 @@ document.getElementById('loc-zin').addEventListener('click', () => locZoom(LOC.z
   document.getElementById('loc-cancel').addEventListener('click', closeCrop);
   document.getElementById('loc-del').addEventListener('click', async () => {
     if(!LOC.doc || !confirm('حذف صورة الموقع الحالية؟ تبقى قابلة للاستعادة من المحذوفات.')) return;
-    await docDelete(LOC.doc.id); await renderLocation();
+    await docDelete(LOC.doc.id); await syncMapFlag(); await renderLocation();
   });
   document.getElementById('loc-shot').hidden = !locSupportsCapture();
   renderLocation();
@@ -300,7 +306,9 @@ FORMS.location = buildLocation;
 /* ---------- صورة الموقع من الإحداثيات (بدون لقطة شاشة) ---------- */
 const MAP_SOURCES = {
   street: { url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, credit: '© OpenStreetMap contributors' },
-  sat: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, credit: 'Esri, Maxar, Earthstar Geographics' }
+  sat: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, credit: 'Esri, Maxar, Earthstar Geographics' },
+  // مصدر احتياطي للشوارع إن تعذر الأول (مثلًا بسبب الشبكة أو حظر الخادم)
+  streetAlt: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`, credit: 'Esri, HERE, Garmin, OpenStreetMap contributors' }
 };
 /* يقبل: 36.912345, 8.401234 أو 36°54'44"N 8°24'04"E */
 function parseLatLng(str){
@@ -345,17 +353,29 @@ async function mapCapture(){
   const g = cv.getContext('2d');
   g.fillStyle = '#e5e7eb'; g.fillRect(0, 0, W, H);
   st.textContent = 'جارٍ تحميل صورة المكان...';
-  try{
+  const drawAll = async (S) => {
     const jobs = [];
     for(let ty = ty0; ty <= ty1; ty++) for(let tx = tx0; tx <= tx1; tx++){
       const max = Math.pow(2, z);
       if(ty < 0 || ty >= max) continue;
       const wx = ((tx % max) + max) % max;
-      jobs.push(loadTile(src.url(z, wx, ty)).then(img => g.drawImage(img, tx * T - px0, ty * T - py0, T, T)));
+      jobs.push(loadTile(S.url(z, wx, ty)).then(img => g.drawImage(img, tx * T - px0, ty * T - py0, T, T)));
     }
     await Promise.all(jobs);
+  };
+  let used = src;
+  try{
+    await drawAll(src);
   }catch(e){
-    st.textContent = e.message; return;
+    // محاولة ثانية بمصدر آخر قبل الاستسلام
+    const alt = src === MAP_SOURCES.street ? MAP_SOURCES.streetAlt : MAP_SOURCES.street;
+    try{
+      g.fillStyle = '#e5e7eb'; g.fillRect(0, 0, W, H);
+      await drawAll(alt); used = alt;
+    }catch(e2){
+      st.textContent = 'تعذر تحميل الخريطة من المصدرين. تحقق من اتصال الإنترنت ثم أعد المحاولة (قد يكون الاتصال بطيئًا أو محجوبًا).';
+      return;
+    }
   }
   // علامة المكان في المنتصف تمامًا
   const mx = W / 2, my = H / 2;
@@ -368,7 +388,7 @@ async function mapCapture(){
   // الحقوق وإحداثيات المكان أسفل الصورة
   g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, H - 30, W, 30);
   g.fillStyle = '#111'; g.font = '16px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillText(`${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}   |   ${src.credit}`, 10, H - 15);
+  g.fillText(`${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}   |   ${used.credit}`, 10, H - 15);
   st.textContent = 'تم التقاط الصورة. حدّد الحواف إن لزم ثم اضغط تأكيد.';
   openCrop(cv);
 }
