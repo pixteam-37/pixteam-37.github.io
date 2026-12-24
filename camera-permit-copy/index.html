@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri&family=Aref+Ruqaa&family=Cairo&family=Changa&family=El+Messiri&family=Harmattan&family=Lalezar&family=Lateef&family=Lemonada&family=Markazi+Text&family=Mada&family=Noto+Naskh+Arabic&family=Reem+Kufi&family=Scheherazade+New&family=Tajawal&family=Almarai&family=Rakkas&family=Kufam&family=Baloo+Bhaijaan+2&family=IBM+Plex+Sans+Arabic&family=Readex+Pro&display=swap">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>نظام ملفات تراخيص كاميرات المراقبة</title>
+<link rel="icon" href="assets/pixteam-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&family=Amiri:wght@400;700&family=Cairo:wght@400;700&family=Noto+Kufi+Arabic:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Reem+Kufi:wght@400;700&family=Tajawal:wght@400;700&display=swap">
+<style>
+:root{--doc-font:Arial,Tahoma,sans-serif;--p:#262626;--gold:#d89018;--gold-d:#a86f0f;--bd:#d9d4c7;--bg:#f7f5ef;--err:#dc2626;--ok:#15803d}
+*{box-sizing:border-box}
+fieldset{min-width:0;max-width:100%;box-sizing:border-box}
+body{margin:0;font-family:var(--app-font,"Segoe UI",Tahoma,Arial,sans-serif);background:var(--bg);color:#0f172a;line-height:1.6}
+header{background:linear-gradient(90deg,#1a1a1a,#303030);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+header h1{margin:0 0 8px;font-size:18px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:8px 0}
+.fgrid button{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:right;transition:transform .15s,box-shadow .2s,border-color .2s}
+.fgrid button:hover{transform:translateY(-2px);box-shadow:0 6px 16px -8px rgba(216,144,24,.6);border-color:var(--gold)}
+.fgrid button.on{border:2px solid var(--gold);background:#fff7e6}
+.fgrid .fn{display:block;font:12px Arial,sans-serif;color:#666;margin-bottom:2px}
+.fgrid .fs{display:block;font-size:17px;line-height:1.5;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fprev{font-size:24px;padding:12px;border-radius:12px;background:#fff;border:1px dashed var(--gold);text-align:center;margin:6px 0;line-height:1.6}
+#menu-toggle{display:none;align-items:center;gap:6px;background:var(--gold);color:#1a1a1a;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+nav button{background:rgba(216,144,24,.18);color:#fff;border:1px solid rgba(216,144,24,.35);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;transition:background .15s}
+nav button:hover{background:rgba(216,144,24,.45)}
+nav button.on{background:var(--gold);color:#1a1a1a;font-weight:700;border-color:var(--gold)}
+main{max-width:1000px;margin:20px auto;padding:0 14px 60px}
+.pg{display:none}.pg.on{display:block}
+fieldset{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin:0 0 16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+legend{font-weight:700;color:var(--p);padding:0 6px;border-inline-start:4px solid var(--gold);padding-inline-start:8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.f{display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:3px}
+.f.full{grid-column:1/-1}
+input,select,textarea{padding:8px 9px;border:1px solid var(--bd);border-radius:6px;font:inherit;font-weight:400;background:#fff;width:100%}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #f2c46d;border-color:var(--gold)}
+button{padding:9px 14px;border:0;border-radius:8px;background:var(--p);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:background .15s}
+button:hover{background:var(--gold-d)}
+button.sec{background:#6b6b6b}button.sec:hover{background:#4d4d4d}button.warn{background:#b91c1c}button.sm{padding:4px 8px;font-size:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.note{font-size:12px;color:#475569}
+table.eq{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+table.eq th,table.eq td{border:1px solid var(--bd);padding:4px;vertical-align:top}
+table.eq input,table.eq select,table.eq textarea{font-size:12px;padding:5px}
+table.eq td.qty{text-align:center;font-weight:700;min-width:50px}
+.checklist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
+.chk{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:6px 10px;font-size:14px}
+.chk.ok{border-color:#86efac;background:#f0fdf4}.chk.no{border-color:#fca5a5}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.thumb{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:6px;font-size:12px}
+.thumb img{width:100%;height:110px;object-fit:contain;background:#e2e8f0;border-radius:4px}
+#editor{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px;margin:12px 0}
+#ecv{width:100%;max-width:100%;height:auto;border:1px solid var(--bd);touch-action:none;cursor:crosshair;background:#e2e8f0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:13px}
+.tools input[type=range]{width:120px}
+.hidden{display:none!important}
+#pl-list button{font-size:13px;padding:6px 9px}
+.plrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.plrow>span{font-weight:700;min-width:80px}
+label.chk{display:inline-flex !important;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;width:auto;min-width:0}
+label.chk input{width:auto}
+#pl-tools button.on{background:var(--ac,#2563eb);color:#fff}
+.plan-wrap{border:1px solid var(--bd);background:#fff;overflow:auto;margin:8px 0}
+#plan-cv{width:100%;max-width:1000px;display:block;touch-action:none;margin:auto}
+.locstage{max-width:900px;margin:10px auto}
+.locw{width:100%;overflow:hidden}
+.locw img{display:block;width:100%;height:auto;user-select:none}
+.sinfo{border:1px solid #000;padding:2mm 3mm;margin-top:3mm;font:11pt/1.6 var(--doc-font);color:#000;text-align:right;direction:rtl;overflow-wrap:anywhere;background:#fff}
+.sinfo-t{font-weight:bold;border-bottom:1px solid #000;margin-bottom:1mm}
+.cropbox{max-width:900px;margin:10px auto;border:1px dashed var(--bd);padding:8px;border-radius:8px}
+#loc-cv{display:block;max-width:100%;height:auto;border:1px solid #999;cursor:crosshair;touch-action:none;background:#eee}
+[data-lt].on{background:var(--gold);color:#1a1a1a}
+#loc-hint{height:1.6em;line-height:1.6em;overflow:hidden;white-space:nowrap;margin:4px 0}
+.cropbox input[type=range]{width:120px;vertical-align:middle}
+.locp{page-break-inside:avoid;text-align:right}
+#print .plp.land img{height:152mm!important;width:100%!important;max-width:100%!important;max-height:none!important;object-fit:contain}
+#print .plinfo{margin-top:2mm;font-size:10pt;padding:1.5mm 3mm}
+#print .plsub{font-weight:bold;font-size:12pt;margin:-2mm 0 2mm}
+.plsub{font-weight:bold;margin:-2mm 0 2mm}
+#print .locp.land .locw{height:178mm;overflow:hidden}
+#print .locp.land .locw img{height:178mm!important;width:100%!important;max-width:none!important;max-height:none!important;object-fit:cover}
+/* المعاينة على الشاشة بشكل ورقة A4 عرضية كما ستُطبع */
+.plp.land,.locp.land{aspect-ratio:277/196;width:min(100%,860px);box-sizing:border-box;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#000}
+.plp.land img,.locp.land .locw img{flex:1;min-height:0;height:auto!important;max-height:none!important;width:100%;object-fit:contain}
+.locp.land .locw{flex:1;min-height:0;height:auto}
+.locp.land .locw img{object-fit:cover}
+.appr{position:relative;page-break-after:always;margin:0 auto 6mm;max-width:210mm}
+.apprline{position:absolute;color:#c00000;font-weight:800;line-height:1.2;white-space:nowrap;direction:rtl;font-family:var(--doc-font);cursor:pointer}
+.apprline.sel{outline:2px dashed #2563eb;outline-offset:2px}
+@media print{.apprline.sel{outline:none}}
+.apprbox{position:absolute;background:transparent;color:#000;font-weight:700;line-height:1.55;padding:0;font-family:var(--doc-font);box-sizing:border-box}
+.locp .locw img{max-height:170mm;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
+.plp{page-break-after:always;text-align:center;padding:4mm}
+.plp .plt{font-weight:bold;font-size:13pt;margin-bottom:3mm}
+.plp img{width:100%;max-height:255mm;object-fit:contain}
+.ocr-wrap{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.ocr-img{max-width:380px;width:100%;border:1px solid var(--bd);background:#fff}
+.ocr-side{flex:1;min-width:260px;display:grid;gap:8px;align-content:start}
+.status{margin:6px 0}
+.st{padding:8px 10px;border-radius:8px;margin:6px 0;font-weight:bold;line-height:1.6}
+.st.ok{background:#dcfce7;color:#14532d}
+.st.warn{background:#fef3c7;color:#78350f}
+.st.bad{background:#fee2e2;color:#7f1d1d}
+.st.info{background:#e0f2fe;color:#0c4a6e}
+.status{color:var(--ok);font-size:13px;margin-inline-start:8px}
+#print{display:none}
+@media (max-width:760px){.grid{grid-template-columns:1fr 1fr}.checklist{grid-template-columns:1fr}}
+@media print{
+  body>*:not(#print){display:none!important}
+  #print{display:block!important;background:#fff;padding:0!important;margin:0!important;box-shadow:none!important;max-width:none!important}
+  .ov{page-break-after:always;break-after:page;margin:0}
+  .ov:last-child{page-break-after:auto;break-after:auto}
+  /* الاستمارات العادية تُطبع على طول الورقة A4 بحجم ثابت (196 × 277 مم) */
+  #print .ov:not(.land){width:196mm!important;height:277mm!important;aspect-ratio:auto!important;margin:0 auto!important;overflow:hidden}
+  /* البطاقة التقنية والمخططات وموقع التركيب تُطبع على عرض الورقة */
+  #print .ov.land,#print .plp.land{width:277mm!important;height:196mm!important;aspect-ratio:auto!important;margin:0 auto!important;overflow:hidden;page:land;break-inside:avoid}
+  #print .plp.land img{max-height:170mm!important}
+  @page{size:A4 portrait;margin:6mm}
+  @page land{size:A4 landscape;margin:6mm}
+}
+/* ---- قوالب الاستمارات ---- */
+#print .doc{font-family:var(--doc-font);color:#000;font-size:13px;line-height:2;padding:6px 4px;min-height:260mm}
+#print .hd{display:flex;justify-content:space-between;align-items:flex-start;font-weight:bold;font-size:13px;line-height:1.5}
+#print .hd div:first-child{text-align:center;flex:1}
+#print .t{text-align:center;font-weight:bold;font-size:16px;margin:12px 0;border:2px solid #000;padding:8px}
+#print .lbl{font-weight:bold}
+#print .ln{border-bottom:1px dotted #000;padding:0 4px;display:inline-block;min-width:40px}
+#print table{width:100%;border-collapse:collapse;margin-top:8px}
+#print td,#print th{border:1px solid #000;padding:4px 5px;text-align:center;vertical-align:middle;font-size:12px;line-height:1.5}
+#print .fn{font-size:11px;margin-top:14px;border-top:1px solid #000;padding-top:6px;line-height:1.5}
+#print .sig{margin-top:26px}
+.ov{position:relative;width:100%;container-type:inline-size;background-size:100% 100%;background-repeat:no-repeat;overflow:hidden;margin:0 auto 6px;color:#000;font-family:var(--doc-font)}
+/* كل الكتابات المضافة فوق الاستمارات باللون الأحمر */
+.ov .tx,.apprline{color:#c00000!important}
+.ov .tx{position:absolute;direction:rtl;text-align:right;line-height:1.2;overflow:visible;white-space:pre-wrap;display:flex;align-items:center;justify-content:flex-start;padding:0 2px}
+.ov .tx.cell{justify-content:center;text-align:center;line-height:1.1}
+#print table.kv td{text-align:right;font-size:12.5px;line-height:1.8}
+#print table.kv td.k{width:34%;font-weight:bold;background:#f5f5f5}
+
+/* الفاتورة الشكلية */
+.pf{width:100%;color:#000;font-family:var(--doc-font);font-size:11pt;direction:ltr;text-align:left;padding:6mm 8mm;box-sizing:border-box;height:277mm;overflow:hidden;position:relative}
+/* الفاتورة الطويلة تُضغط تدريجيًا لتبقى في صفحة واحدة (تُطبَّق من البرنامج عند الحاجة) */
+#print .pf.pf-c1 .pf-tbl th,#print .pf.pf-c1 .pf-tbl td{padding:1mm 2mm;font-size:9pt}
+.pf.pf-c1 .pf-mid,.pf.pf-c1 .pf-title{margin-top:3mm}
+#print .pf.pf-c2 .pf-tbl th,#print .pf.pf-c2 .pf-tbl td{padding:0.4mm 1.5mm;font-size:8pt;line-height:1.15}
+.pf.pf-c2 .pf-tbl{font-size:8pt}
+.pf.pf-c2 .pf-logo{width:22mm}
+.pf.pf-c2 .pf-title,.pf.pf-c2 .pf-mid{margin-top:2mm}
+#print .pf.pf-c3 .pf-tbl th,#print .pf.pf-c3 .pf-tbl td{padding:0.1mm 1.2mm;font-size:7.5pt;line-height:1}
+.pf.pf-c3 .pf-logo{width:18mm}
+.pf.pf-c3 .pf-top{padding-bottom:1mm}
+.pf.pf-c3 .pf-title{margin:1.5mm auto 1mm;font-size:12pt}
+.pf.pf-c3 .pf-mid{margin-top:1.5mm}
+.pf.pf-c3 .pf-words{margin-top:2mm;font-size:9pt}
+.pf.pf-c3 .pf-sign{margin-top:3mm}
+.pf-stamp{position:absolute;right:8mm;bottom:14mm;width:78mm;height:40mm;border:1px dashed #777;box-sizing:border-box}
+.pf-top{display:flex;align-items:center;gap:6mm;border-bottom:1px solid #000;padding-bottom:3mm}
+.pf-logo{width:32mm;height:auto}
+.pf-banner{flex:1;background:#e8a33d;color:#1a1a1a;padding:3mm 4mm;font-weight:bold;font-size:12pt;line-height:1.4}
+.pf-mid{display:flex;justify-content:space-between;gap:6mm;margin-top:5mm;align-items:flex-start}
+.pf-sup{line-height:1.6;font-size:10.5pt}
+.pf-name{font-weight:bold;font-size:12pt}
+.pf-date{font-weight:bold;margin-top:6mm}
+.pf-doit{border:1px solid #000;padding:2mm 4mm;min-width:70mm;min-height:22mm;font-weight:bold}
+.pf-buyer{margin-top:2mm;font-weight:normal;white-space:pre-line}
+.pf-title{margin:7mm auto 3mm;width:max-content;border:1px solid #000;padding:2mm 14mm;font-weight:bold;font-size:14pt;text-decoration:underline}
+.pf-objet{margin-bottom:4mm}
+.pf-tbl{width:100%;border-collapse:collapse}
+.pf-tbl th,.pf-tbl td{border:1px solid #000;padding:2mm 2.5mm;vertical-align:top;font-size:10.5pt}
+.pf-tbl th{background:#e8a33d;color:#1a1a1a;font-weight:bold}
+.pf-tbl td.c{text-align:center}
+.pf-tbl td.r{text-align:right}
+.pf-tbl td.l{white-space:pre-line}
+.pf-tot{width:60%;margin:0 0 0 auto;border-collapse:collapse;margin-top:2mm}
+.pf-tot td{border:1px solid #000;padding:1.5mm 3mm;font-size:10.5pt}
+.pf-tot td.r{text-align:right;font-weight:bold}
+.pf-tot td.lb{font-weight:bold}
+.pf-words{margin-top:5mm;font-size:10.5pt;line-height:1.6}
+.pf-sign{margin-top:12mm;text-align:right;padding-right:20mm}
+
+/* ===== تصميم عصري: زجاجي وتفاعلي (يظهر على الشاشة فقط) ===== */
+@keyframes pgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes drift{0%{background-position:0% 0%}100%{background-position:100% 100%}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(216,144,24,.45)}50%{box-shadow:0 0 0 6px rgba(216,144,24,0)}}
+body{
+  background:
+    radial-gradient(1100px 600px at 10% -10%,rgba(216,144,24,.14),transparent 60%),
+    radial-gradient(900px 500px at 110% 10%,rgba(38,38,38,.10),transparent 60%),
+    linear-gradient(135deg,#f9f7f1,#efebe1 60%,#f7f5ef);
+  background-attachment:fixed;
+  min-height:100vh;
+}
+header{
+  background:rgba(22,22,22,.72);
+  -webkit-backdrop-filter:blur(16px) saturate(170%);
+  backdrop-filter:blur(16px) saturate(170%);
+  border-bottom:1px solid rgba(216,144,24,.55);
+  box-shadow:0 8px 30px rgba(0,0,0,.22);
+  transition:padding .25s ease, box-shadow .25s ease;
+}
+header .note,header span:not(#status){color:#d6d3cd}
+header.scrolled{padding-top:8px;padding-bottom:8px;box-shadow:0 10px 36px rgba(0,0,0,.35)}
+header h1{letter-spacing:.2px;background:linear-gradient(90deg,#fff,#f5d88a);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav button{
+  border-radius:999px;padding:7px 14px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(216,144,24,.28);
+  transition:transform .15s ease, background .2s ease, box-shadow .2s ease, color .2s ease;
+}
+nav button:hover{background:rgba(216,144,24,.28);transform:translateY(-1px);box-shadow:0 4px 14px rgba(216,144,24,.25)}
+nav button:active{transform:translateY(0) scale(.94);transition-duration:.05s}
+nav button:focus-visible{outline:2px solid #f0b43a;outline-offset:3px}
+nav button .ico{display:inline-block;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+nav button:hover .ico{transform:scale(1.25) rotate(-8deg)}
+nav button:not(.on):hover{border-color:#f0b43a;color:#fff7e0}
+nav button.dragging{opacity:.85;transform:scale(1.08) rotate(-2deg);box-shadow:0 12px 28px rgba(216,144,24,.45);z-index:9;cursor:grabbing}
+nav button.drop-before{box-shadow:-4px 0 0 #f0b43a}
+nav button.drop-after{box-shadow:4px 0 0 #f0b43a}
+nav button{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+nav button.bump{animation:bump .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+nav button.on{background:linear-gradient(135deg,#f0b43a,#d89018);color:#141414;animation:glow 2.4s ease-in-out infinite}
+main{max-width:1080px}
+.pg.on{animation:pgIn .35s cubic-bezier(.2,.7,.3,1)}
+fieldset{
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.7);
+  border-radius:18px;
+  padding:18px 20px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px -12px rgba(38,38,38,.18);
+  transition:box-shadow .25s ease, transform .25s ease;
+}
+fieldset:hover{box-shadow:0 1px 2px rgba(0,0,0,.05),0 16px 40px -14px rgba(38,38,38,.25)}
+legend{
+  font-size:15px;
+  border-inline-start:none;padding:4px 14px;margin-bottom:6px;
+  background:linear-gradient(90deg,rgba(216,144,24,.18),rgba(216,144,24,.04));
+  border-radius:999px;color:#262626;
+}
+input,select,textarea{
+  border-radius:10px;border:1px solid #d6d0bf;background:rgba(255,255,255,.92);
+  transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+input:hover,select:hover,textarea:hover{border-color:#c9a25a}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(216,144,24,.22);background:#fff}
+button{
+  border-radius:10px;
+  background:linear-gradient(135deg,#333,#1c1c1c);
+  box-shadow:0 2px 6px rgba(0,0,0,.18);
+  transition:transform .15s ease, box-shadow .2s ease, background .2s ease, filter .2s ease;
+}
+button:hover{background:linear-gradient(135deg,#b97a12,#8f5c0d);transform:translateY(-1px);box-shadow:0 6px 16px rgba(168,111,15,.3)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+button.sec{background:linear-gradient(135deg,#7a7a7a,#555)}
+button.sec:hover{background:linear-gradient(135deg,#8c6a1f,#5e4510)}
+button.warn{background:linear-gradient(135deg,#dc2626,#991b1b)}
+button.warn:hover{background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 6px 16px rgba(220,38,38,.3)}
+button.on,#pl-tools button.on{background:linear-gradient(135deg,#f0b43a,#d89018);color:#141414;box-shadow:0 0 0 3px rgba(216,144,24,.25)}
+.bar{gap:10px}
+.note{color:#4b5563}
+table.eq{border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+table.eq tbody tr:nth-child(even){background:rgba(247,245,239,.7)}
+table.eq tbody tr{transition:background .15s ease}
+table.eq tbody tr:hover{background:rgba(216,144,24,.12)}
+table.eq th{background:linear-gradient(#f3eee2,#ebe4d2);font-weight:700}
+.plan-wrap,#ecv,#editor,.thumb{border-radius:14px}
+.plan-wrap{box-shadow:inset 0 0 0 1px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.2)}
+#pl-list button{border-radius:999px}
+.thumb{transition:transform .2s ease, box-shadow .2s ease}
+.thumb:hover{transform:translateY(-2px);box-shadow:0 10px 22px -12px rgba(0,0,0,.35)}
+.chk{border-radius:10px;transition:transform .15s ease}
+.chk:hover{transform:translateY(-1px)}
+/* إشعار عائم بدل السطر الثابت */
+#status{
+  position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);
+  background:rgba(22,22,22,.9);color:#fff;padding:10px 18px;border-radius:999px;
+  box-shadow:0 12px 30px rgba(0,0,0,.3);border:1px solid rgba(216,144,24,.5);
+  font-size:14px;z-index:20;max-width:90vw;text-align:center;
+  animation:pgIn .3s ease;pointer-events:none;
+}
+#status:empty{display:none}
+@media (max-width:640px){
+  #nav{display:none}
+  #nav.open{display:flex}
+  #menu-toggle{display:inline-flex!important;margin-bottom:8px}
+  header{padding:10px 12px}
+  nav button{padding:6px 11px;font-size:13px}
+  fieldset{padding:14px 14px;border-radius:14px}
+  main{padding:0 10px 90px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+.ico{margin-inline-end:4px}
+.hdr-tools{display:flex;justify-content:flex-end;margin:-2px 0 6px}
+.hdr-tools button{padding:5px 10px;font-size:12px;border-radius:999px}
+.cprog-bar{display:inline-block;width:150px;height:8px;border-radius:99px;background:#e5e0d3;overflow:hidden;vertical-align:middle;margin:0 6px}
+.cprog-bar i{display:block;height:100%;background:linear-gradient(90deg,#d89018,#f0b43a);transition:width .4s ease}
+body.dark{background:radial-gradient(1000px 600px at 10% -10%,rgba(216,144,24,.12),transparent 60%),linear-gradient(135deg,#121212,#1b1b1b 60%,#141414);color:#e5e7eb}
+body.dark fieldset{background:rgba(30,30,30,.78);border-color:rgba(255,255,255,.08);box-shadow:0 10px 30px -12px rgba(0,0,0,.6)}
+body.dark legend{color:#f5d88a;background:linear-gradient(90deg,rgba(216,144,24,.25),rgba(216,144,24,.05))}
+body.dark input,body.dark select,body.dark textarea{background:#1f1f1f;color:#f3f4f6;border-color:#3a3a3a}
+body.dark input:focus,body.dark select:focus,body.dark textarea:focus{background:#222}
+body.dark .note,body.dark .f{color:#b6bcc6}
+body.dark table.eq{background:#1c1c1c;color:#e5e7eb}
+body.dark table.eq tbody tr:nth-child(even){background:rgba(255,255,255,.03)}
+body.dark table.eq th{background:linear-gradient(#2a2a2a,#222);color:#f5d88a}
+body.dark .thumb,body.dark .chk,body.dark #editor{background:#1f1f1f;border-color:#333;color:#e5e7eb}
+body.dark #ecv{background:#222}
+body.dark .plan-wrap{background:#fff}
+body.dark .cprog-bar{background:#333}
+body.dark .lsd,body.dark .locw{background:#1f1f1f}
+.chipbtn{font-size:12px;padding:4px 9px;border-radius:999px;margin:3px 2px 0 0}
+.chips{margin-top:4px}
+.alertbox{border:1px solid #fca5a5;background:#fef2f2;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.alertbox.warn{border-color:#fcd34d;background:#fffbeb}
+.alertbox.ok{border-color:#86efac;background:#f0fdf4}
+.alertbox ul{margin:6px 0 0;padding-inline-start:20px}
+.al{margin:4px 0;font-size:14px}
+.al.warn{color:#92400e}.al.bad{color:#991b1b}
+#precheck{margin-bottom:6px}
+body.dark .alertbox{background:#2a1a1a;border-color:#7f1d1d}
+body.dark .alertbox.warn{background:#2a2412;border-color:#78350f}
+body.dark .alertbox.ok{background:#14261a;border-color:#166534}
+@media print{
+  #status,header,nav{display:none!important}
+  body{background:#fff}
+  fieldset{box-shadow:none;background:#fff;backdrop-filter:none}
+}
+</style>
+<style>
+/* صفحتا الاعتماد: تُرفعان ملونتين، وتُعرضان وتُطبعان بالأبيض والأسود بوضوح */
+.ov.appr{position:relative;width:100%;container-type:inline-size;overflow:hidden;margin:0 auto 6px;background:#fff}
+.ov.appr .apprimg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:grayscale(1) contrast(1.25)}
+.apprbox{position:absolute;color:#000;font-family:var(--doc-font);font-weight:800;line-height:1.5;direction:rtl;white-space:nowrap}
+.apprbox div:nth-child(odd){font-weight:600;font-size:.82em}
+#splash{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#1e3a8a,#0b1220 70%);transition:opacity .5s, transform .5s;animation:spIn .6s ease both}
+#splash.out{opacity:0;transform:scale(1.03);pointer-events:none}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+.sp-card{text-align:center;color:#fff;padding:24px;max-width:420px;animation:spUp .9s ease both}
+@keyframes spUp{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.sp-logo{width:min(380px,78vw);filter:drop-shadow(0 10px 30px rgba(0,0,0,.45))}
+.sp-name{font-size:28px;font-weight:800;margin-top:14px;letter-spacing:.5px}
+.sp-phones{margin-top:8px;font-size:18px;opacity:.9}
+.sp-dev{margin-top:18px;font-size:13px;opacity:.6}
+.sp-btn{margin-top:26px;font-size:20px;padding:12px 34px;border:0;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#fbbf24);color:#111;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(245,158,11,.4);animation:spPulse 1.8s ease-in-out infinite}
+@keyframes spPulse{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){#splash,.sp-card,.sp-btn{animation:none}}
+#fs-bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:95vw}
+#fs-bar[hidden]{display:none}
+.cb{margin-bottom:12px}.cb-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}.cb-step{display:flex;flex-direction:column;font-size:14px}.cb-prev{background:rgba(127,127,127,.12);border-radius:10px;padding:8px 12px;margin:8px 0;line-height:1.8}.cb-fam{border:1px solid rgba(127,127,127,.35);border-radius:10px;padding:8px 10px;margin:8px 0}.cb-step-ed{border-top:1px dashed rgba(127,127,127,.4);margin-top:8px;padding-top:6px}.cb-step-ed textarea{width:100%}.cb-edit{margin:10px 0}
+.bx{position:absolute;pointer-events:none;z-index:0}
+.issues{background:#fee2e2;color:#991b1b;border:2px solid #dc2626;border-radius:10px;padding:8px 12px;margin:0 auto 8px;max-width:210mm;font-size:14px;direction:rtl}
+.issues ul{margin:4px 0 6px 18px;padding:0}
+.issues .sec{margin-top:4px}
+#fs-bar input[type=range]{width:220px}
+.ov .tx.sel{outline:2px dashed #dc2626;outline-offset:1px;cursor:pointer}
+.ov .tx{cursor:pointer}
+@media print{.issues{display:none!important}#fs-bar{display:none!important}.ov .tx.sel{outline:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>نظام ملفات تراخيص كاميرات المراقبة</h1>
+  <div class="hdr-tools"><button class="sec sm" id="theme-btn" type="button">🌙 الوضع الداكن</button><button class="sec sm" id="sound-btn" type="button">🔊 الصوت</button></div>
+  <nav id="nav"></nav>
+<div id="active-bar" class="note" style="padding:6px 10px"></div>
+<div id="cprog" class="note" style="padding:0 10px 6px"></div>
+</header>
+
+<main>
+  <!-- الإعدادات -->
+  <section class="pg" id="p-org">
+    <fieldset>
+      <legend>الخط (يُطبق على كل الكتابات المضافة والوثائق)</legend>
+      <div id="font-preview" class="fprev">صابري عبد الحق — 0555 12 34 56</div>
+      <div id="font-grid" class="fgrid"></div>
+      <p class="note">اختر الخط بالنقر على اسمه، فيُطبَّق فورًا على كل الكتابات المضافة فوق الاستمارات والمخططات والفاتورة، وعلى سطور صفحتي الاعتماد. يُحفظ الاختيار على الجهاز.</p>
+      <div class="bar"><button class="sec sm" id="nav-reset" type="button">إعادة ترتيب الأزرار الأصلي</button><span class="note">لترتيب الأزرار اسحب أي زر من الشريط العلوي إلى مكانه.</span></div>
+    </fieldset>
+    <fieldset>
+      <legend>قالب صفحتي الاعتماد (الوجه الأمامي والخلفي، ملون، يُطبع بالأبيض والأسود تلقائيًا)</legend>
+      <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
+      <div class="bar">
+        <button type="button" class="sec" id="appr-pick1">📷 رفع الوجه الأمامي (الصفحة الأولى)</button>
+        <button type="button" class="sec" id="appr-pick2">📷 رفع الوجه الخلفي (الصفحة الثانية)</button>
+        <input type="file" id="appr-file1" accept="image/*" hidden>
+        <input type="file" id="appr-file2" accept="image/*" hidden>
+        <button class="warn sm" id="appr-clear">حذف القالب من هذا الجهاز</button>
+      </div>
+      <p class="note" id="appr-status"></p>
+
+    </fieldset>
+    <fieldset><legend>معلومات المؤسسة (ثابتة)</legend><div class="grid" id="org-fields"></div></fieldset>
+    <fieldset>
+      <legend>القوائم الرسمية (مدمجة)</legend>
+      <p class="note">69 ولاية و1541 بلدية و2136 نشاطا تجاريا بأكوادها، مدمجة في التطبيق ولا تحتاج إلى إدخال.<br>
+      المصادر: القانون 26-06 (الجريدة الرسمية رقم 25 بتاريخ 5 أفريل 2026) عبر GeoAlgeria، وقائمة CNRC 2026 عبر upgrowth.dz.<br>
+      حالة النشاط: بدون علامة = حر، (منظم) = يتطلب ترخيصا، (محظور) = غير مسموح. تحقق منها لدى CNRC قبل الاعتماد.</p>
+    </fieldset>
+  </section>
+
+  <!-- الزبون -->
+  <section class="pg" id="p-client">
+    <fieldset><legend>هوية الزبون</legend><div class="grid" id="cl-id"></div></fieldset>
+    <fieldset><legend>العنوان والنشاط</legend><div class="grid" id="cl-act"></div></fieldset>
+    <fieldset><legend>جواز السفر والاتصال والمساهمون</legend><div class="grid" id="cl-extra"></div></fieldset>
+    <fieldset><legend>موقع التركيب</legend><div class="grid" id="cl-site"></div></fieldset>
+    <fieldset><legend>العقد والسجل التجاري</legend><div class="grid" id="cl-lease"></div><div id="lease-status" class="status"></div></fieldset>
+    <fieldset><legend>التواريخ والإمضاء</legend><div class="grid" id="cl-date"></div></fieldset>
+  </section>
+
+  <!-- الوثائق -->
+  <section class="pg" id="p-docs">
+    <fieldset>
+      <legend>التقاط الوثائق وتجهيزها</legend>
+      <div class="bar">
+        <input type="file" id="files" accept="image/*" multiple>
+        <span class="note">يمكن اختيار عدة صور، أو التقاط صورة من الكاميرا على الهاتف.</span>
+      </div>
+      <div id="editor" class="hidden">
+        <canvas id="ecv"></canvas>
+        <div class="tools">
+          <button class="sec sm" data-act="rl">تدوير يسار</button>
+          <button class="sec sm" data-act="rr">تدوير يمين</button>
+          <button class="sec sm" data-act="resetcrop">إعادة ضبط الكادر</button>
+          <button class="sec sm" data-act="auto">تحسين تلقائي</button>
+          <label>السطوع <input type="range" id="br" min="50" max="150" value="100"></label>
+          <label>التباين <input type="range" id="ct" min="50" max="200" value="100"></label>
+          <label><input type="checkbox" id="gr"> أبيض وأسود</label>
+        </div>
+        <p class="note">اسحب بالفأرة أو الإصبع على الصورة لتحديد الجزء المراد الاحتفاظ به (القص).</p>
+        <div class="bar">
+          <select id="kind" style="max-width:320px"></select>
+          <button id="save-doc">حفظ في ملف الزبون</button>
+          <button class="sec" id="cancel-doc">إلغاء هذه الصورة</button>
+          <span class="note" id="queue-info"></span>
+        </div>
+      </div>
+    </fieldset>
+    <fieldset><legend>الوثائق المطلوبة</legend><div id="doc-status" class="status"></div><div class="checklist" id="checklist"></div></fieldset>
+    <fieldset><legend>الوثائق المحفوظة</legend><div class="thumbs" id="archive"></div></fieldset>
+    <fieldset id="ocr-panel" class="hidden"><legend>استخراج البيانات من الوثيقة</legend>
+      <div class="ocr-wrap">
+        <img id="ocr-img" alt="" class="ocr-img">
+        <div class="ocr-side">
+          <p class="note" id="ocr-status"></p>
+          <p class="note" id="ocr-info"></p>
+          <label class="f" data-grp="id"><span>اللقب (عربي)</span><input id="ocr-last"></label>
+          <label class="f" data-grp="id"><span>الاسم (عربي)</span><input id="ocr-first"></label>
+          <label class="f" data-grp="id"><span>اسم الأب</span><input id="ocr-father"></label>
+          <label class="f" data-grp="id"><span>اسم الأم</span><input id="ocr-mother"></label>
+          <label class="f" data-grp="id"><span>اللقب بالحروف اللاتينية</span><input id="ocr-fr-last"></label>
+          <label class="f" data-grp="id"><span>الاسم بالحروف اللاتينية</span><input id="ocr-fr-first"></label>
+          <label class="f" data-grp="id"><span>رقم بطاقة التعريف</span><input id="ocr-nid"></label>
+          <label class="f" data-grp="id"><span>تاريخ الازدياد</span><select id="ocr-birth"></select></label>
+          <label class="f" data-grp="id"><span>تاريخ صدور البطاقة</span><select id="ocr-issue"></select></label>
+          <label class="f" data-grp="cam"><span>العلامة</span><select id="ocr-brand"></select></label>
+          <label class="f" data-grp="cam"><span>الموديل (يُحفظ في القائمة)</span><input id="ocr-model" list="dl-models"></label>
+          <label class="f" data-grp="cam"><span>أرقام تسلسلية محتملة (سطر لكل رقم)</span><textarea id="ocr-serials" rows="4"></textarea></label>
+          <label class="f" data-grp="rc"><span>رقم السجل التجاري</span><input id="ocr-rc"></label>
+          <label class="f" data-grp="rc"><span>عنوان القاعدة التجارية</span><input id="ocr-rc-addr"></label>
+          <label class="f" data-grp="lease"><span>بداية العقد</span><select id="ocr-start"></select></label>
+          <label class="f" data-grp="lease"><span>نهاية العقد</span><select id="ocr-end"></select></label>
+          <label class="f" data-grp="lease"><span>مدة العقد بالأشهر</span><input id="ocr-months" type="number"></label>
+          <label class="f full" data-grp="lease"><span>عنوان المحل أو المكان حسب العقد</span><textarea id="ocr-lease-addr" rows="2"></textarea></label>
+          <div class="bar"><button id="ocr-apply">تعبئة بيانات الزبون</button><button class="sec" id="ocr-close">إغلاق</button></div>
+        </div>
+      </div>
+      <label class="f full"><span>النص المستخرج (للتصحيح والنسخ)</span><textarea id="ocr-text" rows="8"></textarea></label>
+    </fieldset>
+  </section>
+
+  <!-- المعدات -->
+  <section class="pg" id="p-equip">
+    <fieldset>
+      <legend>التجهيزات والأرقام التسلسلية</legend>
+      <div class="bar">
+        <button id="btn-add">إضافة تجهيز</button>
+        <input type="number" id="bulk-n" min="1" max="200" value="4" style="width:90px">
+        <select id="bulk-brand" style="width:200px"></select>
+        <input type="text" id="bulk-model" placeholder="الموديل" style="width:180px">
+        <button class="sec" id="btn-bulk">إضافة كاميرات دفعة واحدة</button>
+      </div>
+      <div style="overflow-x:auto"><table class="eq" id="eq-table"></table></div>
+      <div id="eq-check" style="margin-top:10px"></div>
+      <p class="note">الكمية تحسب تلقائيا من عدد الأرقام التسلسلية (سطر لكل جهاز).</p>
+    </fieldset>
+  </section>
+
+  <!-- المخطط -->
+  <section class="pg" id="p-plan">
+    <fieldset>
+      <legend>مخطط الكاميرات</legend>
+      <div class="bar">
+        <label>الطابق <select id="pl-floor"></select></label>
+        <label>الطابق <select id="pl-fname"></select></label>
+        <button class="sec sm" id="pl-add-floor">إضافة طابق</button>
+        <button class="sec sm" id="pl-del-floor">حذف الطابق</button>
+      </div>
+      <div class="bar" id="pl-tools"></div>
+      <div class="bar">
+        <button class="sec sm" id="pl-undo">تراجع (Ctrl+Z)</button>
+        <button class="sec sm" id="pl-zin">تكبير +</button>
+        <button class="sec sm" id="pl-zout">تصغير −</button>
+        <button class="sec sm" id="pl-zreset">حجم كامل</button>
+        <label class="chk"><input type="checkbox" id="pl-snap" checked> تثبيت على الشبكة</label>
+        <label class="chk"><input type="checkbox" id="pl-grid" checked> إظهار الشبكة</label>
+        <label class="chk"><input type="checkbox" id="pl-legend" checked> إظهار مفتاح الرموز (يُطبع)</label>
+        <label class="chk"><input type="checkbox" id="pl-labels" checked> إظهار أرقام وأسماء الرموز على المخطط (تُطبع)</label>
+        <label class="chk"><input type="checkbox" id="pl-serials" checked> إظهار الأرقام التسلسلية على المخطط (تُطبع)</label>
+      </div>
+      <div class="bar">
+        <label>صورة خلفية (مخطط أو صورة للموقع) <input type="file" id="pl-bg" accept="image/*"></label>
+        <button class="sec sm" id="pl-bg-clear">إزالة الخلفية</button>
+        <button class="sec sm" id="pl-clear">مسح رموز الطابق</button>
+        <button class="sec sm" id="pl-export">تحميل الطابق كصورة</button>
+      </div>
+      <p class="note">العناصر الموجودة في هذا الطابق (اضغط أحدها لتحديده):</p>
+      <div class="bar" id="pl-list"></div>
+      <div class="plan-wrap" style="overflow:hidden"><canvas id="plan-cv"></canvas></div>
+      <div class="bar" id="pl-props"></div>
+      <p class="note" id="pl-summary"></p>
+      <p class="note">اختر أداة ثم اضغط على المخطط لوضع الرمز. لتعديل أي رمز اضغط عليه من أي أداة: اسحبه للنقل، أو استعمل مقبض الدوران الأحمر، أو الأزرار أسفل المخطط. الجدار تُسحب نهايتاه. الكاميرات تُرقَّم تلقائيًا (C1، C2 …). على الحاسوب: الأسهم للتحريك، Shift مع السهم للتحريك السريع، Ctrl+Z للتراجع. مفتاح الرموز يظهر تلقائيًا في الصورة المطبوعة.</p>
+    </fieldset>
+  </section>
+
+  <!-- سجل الزبائن -->
+  <section class="pg" id="p-registry">
+    <fieldset>
+      <legend>سجل الزبائن</legend>
+      <div class="bar">
+        <button id="reg-new">زبون جديد (سجل منفصل)</button>
+        <input id="reg-q" placeholder="بحث بالاسم أو رقم البطاقة أو المكان" style="max-width:360px">
+        <select id="reg-filter" style="max-width:220px"><option value="all">كل الزبائن</option><option value="incomplete">ملفات ناقصة</option><option value="lease">عقود قريبة الانتهاء</option><option value="nobill">بدون فاتورة</option></select>
+      </div>
+      <div id="reg-alerts"></div>
+      <div style="overflow-x:auto"><table class="eq" id="reg-table"></table></div>
+      <p class="note">كل زبون له سجل منفصل: بياناته ومعداته ومخططاته وفاتورته ووثائقه. اضغط "فتح" للعودة إلى سجل أي زبون.</p>
+    </fieldset>
+  </section>
+
+  <!-- السجل والتراجع -->
+  <section class="pg" id="p-log">
+    <fieldset>
+      <legend>سجل التغييرات</legend>
+      <div class="bar">
+        <select id="log-scope">
+          <option value="current">الزبون الحالي</option>
+          <option value="all">كل الزبائن</option>
+        </select>
+        <button id="log-confirm" class="sec">تأكيد كل التغييرات المعلّقة للزبون الحالي</button>
+        <button id="log-cancel" class="warn">التراجع عن كل المعلّق للزبون الحالي</button>
+      </div>
+      <p class="note">كل تعديل يُسجَّل مع قيمته القديمة والجديدة. عند مغادرة الزبون يُطلب منك تأكيد التغييرات المعلّقة أو إلغاؤها. التغييرات المؤكدة يمكن التراجع عنها من هنا ما دامت لم تُلغ.</p>
+      <div style="overflow-x:auto"><table class="eq" id="log-table"></table></div>
+    </fieldset>
+  </section>
+  <section class="pg" id="p-trash">
+    <fieldset>
+      <legend>المحذوفات (قابلة للاستعادة)</legend>
+      <p class="note">الزبائن والوثائق المحذوفة تبقى هنا، ويمكنك استعادتها في أي وقت.</p>
+      <div id="trash-box"></div>
+    </fieldset>
+  </section>
+
+  <!-- الأسعار -->
+  <section class="pg" id="p-catalog">
+    <fieldset>
+      <legend>قائمة الأصناف والأسعار</legend>
+      <div class="bar"><button id="cat-add">إضافة صنف</button><button class="sec" id="cat-save-def">حفظ كافتراضي</button><button class="sec" id="cat-load-def">استعادة الافتراضي</button><button class="warn" id="cat-clear">تفريغ الجدول</button></div>
+      <div id="cat-builder"></div>
+      <div style="overflow-x:auto"><table class="eq" id="cat-table"></table></div>
+      <p class="note">تُضاف الأصناف والأسعار مرة واحدة، ثم تختار منها عند إنشاء فاتورة كل زبون. تغيير السعر هنا يسري على الفواتير الجديدة فقط، والفواتير السابقة تحتفظ بأسعارها.</p>
+    </fieldset>
+  </section>
+
+  <!-- موقع التركيب -->
+  <section class="pg" id="p-location">
+    <fieldset>
+      <legend>لقطة موقع التركيب</legend>
+      <div class="bar">
+        <label>إحداثيات المكان (من Google Earth) <input id="map-coords" dir="ltr" placeholder="36.912345, 8.401234" style="min-width:250px"></label>
+        <label>التكبير <select id="map-zoom"><option value="16">واسع</option><option value="17">قريب</option><option value="18" selected>متوسط</option><option value="19">تفصيل</option><option value="20">تفصيل جدًا</option></select></label>
+        <button class="sec sm" id="map-zout">تصغير −</button><button class="sec sm" id="map-zin">تكبير +</button>
+        <label>نوع الصورة <select id="map-style"><option value="street">خريطة الشوارع وأسمائها</option><option value="sat">صورة جوية</option></select></label>
+        <button id="map-capture">التقاط صورة المكان تلقائيًا</button>
+      </div>
+      <p class="note" id="map-status">انسخ الإحداثيات من Google Earth ثم اضغط الزر، فيلتقط البرنامج صورة للمكان مع علامة تحديد وأسماء الشوارع المحيطة.</p>
+      <p class="note">على الحاسوب (Chrome أو Edge): افتح Google Earth في تبويب، وحدد المكان، ثم اضغط "أخذ لقطة للموقع" واختر ذلك التبويب. على الهاتف أو أي جهاز آخر: التقط لقطة من تطبيق الخرائط ثم اضغط "رفع لقطة". بعدها اضبط الحواف والإضاءة وأضف العلامة والكتابة، وأكّد.</p>
+      <div class="bar">
+        <button id="loc-shot">أخذ لقطة للموقع</button>
+        <label class="sec sm">رفع لقطة (هاتف أو جهاز آخر) <input type="file" id="loc-file" accept="image/*" hidden></label>
+        <button class="warn sm" id="loc-del">حذف اللقطة الحالية</button>
+      </div>
+      <div id="loc-crop" hidden class="cropbox">
+        <div class="bar">
+          <span class="note">الإضاءة والألوان:</span>
+          <label>سطوع <input type="range" id="loc-b" min="-100" max="100" value="0"></label>
+          <label>تباين <input type="range" id="loc-c" min="-100" max="100" value="0"></label>
+          <label>تشبع الألوان <input type="range" id="loc-s" min="-100" max="100" value="0"></label>
+        </div>
+        <div class="bar">
+          <span class="note">الرموز والكتابة:</span>
+          <button class="sec sm" data-lt="sel">تحديد الحواف</button>
+          <button class="sec sm" data-lt="pin">علامة المكان</button>
+          <button class="sec sm" data-lt="circle">دائرة</button>
+          <button class="sec sm" data-lt="arrow">سهم</button>
+          <button class="sec sm" data-lt="text">كتابة</button>
+          <button class="sec sm" id="loc-undo">تراجع عن آخر رمز</button>
+          <button class="sec sm" id="loc-clear">مسح الرموز</button>
+          <button class="sec sm" id="loc-full">الصورة كاملة</button>
+          <button class="sec sm" id="loc-zout">تصغير −</button>
+          <span class="note" id="loc-zlabel">100%</span>
+          <button class="sec sm" id="loc-zin">تكبير +</button>
+          <button class="sec sm" id="loc-zfit">ملاءمة</button>
+        </div>
+        <p class="note" id="loc-hint"></p>
+        <div style="overflow:auto;max-height:70vh;border:1px solid #cbd5e1;border-radius:10px"><canvas id="loc-cv" style="display:block;max-width:none"></canvas></div>
+        <p class="note" id="loc-size"></p>
+        <div class="bar">
+          <button id="loc-ok">تأكيد وإضافته للملف</button>
+          <button class="sec" id="loc-retake">أخذ لقطة جديدة</button>
+          <button class="sec" id="loc-cancel">إلغاء</button>
+        </div>
+      </div>
+      <p class="note" id="loc-empty">لم تُؤخذ لقطة للموقع بعد.</p>
+      <div class="bar">
+        <label>مصدر الصورة <input data-bind="client.map.source" placeholder="مثال: Google Earth"></label>
+        <label>تاريخ الالتقاط <input type="date" data-bind="client.map.date"></label>
+        <label>ملاحظة <input data-bind="client.map.note" placeholder="مثال: المدخل الرئيسي"></label>
+      </div>
+      <div id="loc-stage" class="locstage" style="display:none"></div>
+    </fieldset>
+  </section>
+
+  <!-- الاستمارات -->
+  <section class="pg" id="p-forms">
+    <div id="precheck"></div>
+    <fieldset>
+      <legend>تواريخ التحرير</legend>
+      <p class="note">التاريخ المختار يُطبَّق تلقائيًا على كل وثائق القسم، ويمكن تغييره في أي وقت. وإن لم يُحدد يكون تاريخ اليوم.</p>
+      <div class="grid">
+        <label class="f"><span>تاريخ وثائق الاقتناء</span><input type="date" data-bind="client.date_acq"></label>
+        <label class="f"><span>تاريخ وثائق الاستغلال</span><input type="date" data-bind="client.date_use"></label>
+      </div>
+      <div class="bar"><button class="sec" id="date-today">تعيين تاريخ اليوم للقسمين</button></div>
+    </fieldset>
+    <fieldset>
+      <legend>الاستمارات</legend>
+      <div class="bar">
+        <button data-form="buy">طلب رخصة اقتناء</button>
+        <button data-form="info">استمارة المعلومات</button>
+        <button data-form="use">طلب رخصة استغلال</button>
+        <button data-form="pledge">التعهد (الملحق الثامن)</button>
+        <button data-form="card">البطاقة التقنية</button>
+        <button data-form="approval">صفحتا الاعتماد</button>
+        <button data-form="plans">مخططات الطوابق</button>
+        <button data-form="location">صورة موقع التركيب</button>
+        <button data-form="proforma">الفاتورة الشكلية</button>
+        <button class="sec" data-form="acq">ملف الاقتناء (الأول)</button>
+        <button class="sec" data-form="usage">ملف الاستغلال (الثاني)</button>
+      </div>
+      <p class="note">اضغط على الاستمارة لعرض معاينتها أسفل الصفحة، ثم اطبعها أو احفظها PDF من نافذة الطباعة.</p>
+      <div class="bar"><button id="btn-print-preview" class="sec">طباعة المعاينة الحالية</button><button id="btn-pdf-save" class="sec">حفظ المعاينة كملف PDF</button><button id="btn-pdf-share" class="sec">إرسال PDF (واتساب، تليجرام، الإيميل)</button></div>
+    </fieldset>
+  </section>
+
+  <!-- الفاتورة الشكلية -->
+  <section class="pg" id="p-proforma">
+    <fieldset>
+      <legend>الفاتورة الشكلية</legend>
+      <div class="grid" id="pf-fields"></div>
+      <h3 style="margin:14px 0 6px">الأصناف</h3>
+      <div class="bar">
+        <select id="pf-catalog" style="max-width:520px"></select>
+        <input type="number" id="pf-catalog-qty" value="1" min="1" style="width:90px">
+        <button id="pf-catalog-add">إضافة من قائمة الأسعار</button>
+      </div>
+      <div style="overflow-x:auto"><table class="eq" id="pf-table"></table></div>
+      <div class="bar"><button id="pf-add" class="sec">إضافة صنف</button></div>
+      <p class="note">المجاميع والمبلغ بالحروف تُحسب تلقائيا. عند إعداد فاتورة زبون جديد غيّر الاسم والتاريخ والأصناف فقط.</p>
+      <div class="bar"><button data-form="proforma">معاينة الفاتورة</button></div>
+    </fieldset>
+  </section>
+
+  <!-- النسخ الاحتياطي -->
+  <section class="pg" id="p-backup">
+    <fieldset>
+      <legend>النسخ الاحتياطي</legend>
+      <div id="backup-status"></div>
+      <p class="note" id="persist-status"></p>
+      <fieldset>
+        <legend>الحفظ التلقائي في Google Drive</legend>
+        <p class="note" id="cloud-status"></p>
+        <div class="bar">
+          <button id="cloud-in">اختيار مجلد Drive للحفظ التلقائي</button>
+          <button class="sec" id="cloud-react" hidden>إعادة تفعيل الحفظ</button>
+          <button class="sec" id="cloud-up">حفظ الآن</button>
+          <button class="sec" id="cloud-down">استعادة من المجلد</button>
+          <button class="sec" id="cloud-out" hidden>إيقاف الحفظ في Drive</button>
+        </div>
+        <p class="note">على الحاسوب: ثبّت "Google Drive for desktop" مرة واحدة، ثم اختر من هذه الخانة أي مجلد داخل Drive. كل تغيير يُحفظ فيه تلقائيًا، ويظهر على أي جهاز مربوط بنفس الحساب. على الهاتف: تبقى البيانات على الهاتف، وتصدّر نسخة من زر "تصدير" عند الحاجة.</p>
+      </fieldset>
+      <div class="bar">
+        <button id="btn-export">تصدير نسخة احتياطية (JSON مع الصور)</button>
+        <button class="sec" id="btn-import">استيراد نسخة احتياطية</button>
+        <input type="file" id="file-import" accept="application/json" hidden>
+      </div>
+      <div class="bar">
+        <button class="sec" id="btn-export-log">تصدير سجل التغييرات وحده (ملف منفصل)</button>
+        <button class="sec" id="btn-import-log">دمج ملف سجل تغييرات</button>
+        <input type="file" id="file-import-log" accept="application/json" hidden>
+      </div>
+      <div class="bar"><button id="btn-new">زبون جديد (سجل منفصل)</button></div>
+      <p class="note">البيانات والصور محفوظة في هذا المتصفح. التصدير يُنزِّل ملفين: النسخة الاحتياطية للبيانات والصور، وملف سجل التغييرات منفصلًا. السجل يحتفظ بآخر 20000 تغيير. استخدم النسخ الاحتياطي قبل مسح المتصفح أو تغيير الجهاز.</p>
+    </fieldset>
+  </section>
+  <span id="status" class="status"></span>
+</main>
+
+<div id="print"></div>
+
+<script>
+(function(){
+  var h = document.querySelector('header');
+  if(!h) return;
+  var on = function(){ h.classList.toggle('scrolled', window.scrollY > 24); };
+  window.addEventListener('scroll', on, {passive:true}); on();
+  var btn = document.getElementById('theme-btn');
+  var apply = function(dark){
+    document.body.classList.toggle('dark', dark);
+    btn.textContent = dark ? '☀️ الوضع الفاتح' : '🌙 الوضع الداكن';
+  };
+  apply(localStorage.getItem('pcopy-theme') === 'dark');
+  btn.addEventListener('click', function(){
+    var dark = !document.body.classList.contains('dark');
+    localStorage.setItem('pcopy-theme', dark ? 'dark' : 'light');
+    apply(dark);
+  });
+})();
+</script>
+<script src="data/geo.js"></script>
+<script src="data/dairas.js"></script>
+<script src="data/brands.js"></script>
+<script src="vendor/ocr/tesseract.min.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/ocr.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/site.js"></script>
+<script src="js/approval.js"></script>
+<script src="js/clients.js"></script>
+<script src="js/audit.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/checks.js"></script>
+<script src="js/catbuild.js"></script>
+<script src="js/splash.js"></script>
+<script src="js/pdf.js"></script>
+<script>
+/* ============================================================
+   البيانات الثابتة والقوائم
+   ============================================================ */
+const KEY = 'pcopy-app-v2';
+// الولايات (69) والبلديات (1541) والأنشطة (2136) من data/geo.js
+const WILAYAS = GEO.WILAYAS.map(w => w.ar);
+const WILAYA_CODE = Object.fromEntries(GEO.WILAYAS.map(w => [w.ar, w.code]));
+const COMMUNES_BY_WILAYA = {};
+GEO.COMMUNES.forEach(([wc, ar]) => {
+  const name = GEO.WILAYAS.find(w => w.code === wc).ar;
+  (COMMUNES_BY_WILAYA[name] ||= []).push(ar);
+});
+const STATUS_LABEL = { normal: '', green: ' (منظم)', red: ' (محظور)' };
+const ACTIVITY_OPTIONS = GEO.ACTIVITIES.map(([code, ar, , st]) => ({ value: `${code} - ${ar}${STATUS_LABEL[st] || ''}`, st }));
+
+const DOC_KINDS = [
+  ['nid_front','بطاقة التعريف الوطنية - الوجه الأمامي'],
+  ['nid_back','بطاقة التعريف الوطنية - الوجه الخلفي'],
+  ['rc_front','السجل التجاري - الوجه الأول'],
+  ['rc_back','السجل التجاري - الوجه الثاني'],
+  ['lease','عقد الإيجار'],
+  ['ownership','عقد الملكية (بدل الإيجار)'],
+  ['birth','شهادة الميلاد'],
+  ['cam_label','ملصق الكاميرا (الرقم التسلسلي والموديل)'],
+  ['rec_label','ملصق جهاز التسجيل XVR / NVR / DVR'],
+  ['site','صورة الموقع / مخطط'],
+  ['other','وثيقة أخرى']
+];
+const REQUIRED_KINDS = ['nid_front','nid_back','rc_front','rc_back','lease','birth'];
+
+const ORG_FIELDS = [
+  {p:'org.directorate', l:'المديرية', full:true},
+  {p:'org.wilaya', l:'الولاية', t:'wilaya'},
+  {p:'org.accred', l:'رقم الاعتماد', full:true},
+  {p:'org.company', l:'اسم المؤسسة'},
+  {p:'org.manager', l:'اسم المسير'},
+  {p:'org.company_address', l:'عنوان المؤسسة', full:true},
+  {p:'org.company_phone', l:'هاتف المؤسسة'},
+  {p:'org.supplier_name', l:'اسم المورد (الفاتورة)'},
+  {p:'org.supplier_address', l:'عنوان المورد (الفاتورة)', full:true},
+  {p:'org.bdl', l:'رقم BDL'},
+  {p:'org.bna', l:'رقم BNA'},
+  {p:'org.rc', l:'رقم السجل التجاري RC'},
+  {p:'org.nif', l:'رقم NIF'},
+  {p:'org.nis', l:'رقم NIS'}
+];
+const PF_FIELDS = [
+  {p:'proforma.number', l:'رقم الفاتورة (تلقائي)'},
+  {p:'proforma.objet', l:'الموضوع', full:true},
+  {p:'proforma.tva', l:'نسبة TVA %', t:'number'}
+];
+const CLIENT_GROUPS = {
+  'cl-id': [
+    {p:'client.last_name', l:'اللقب'},
+    {p:'client.first_name', l:'الاسم'},
+    {p:'client.name_fr_last', l:'اللقب بالحروف اللاتينية'},
+    {p:'client.name_fr_first', l:'الاسم بالحروف اللاتينية'},
+    {p:'client.father', l:'اسم الأب'},
+    {p:'client.mother', l:'اسم الأم'},
+    {p:'client.birth_date', l:'تاريخ الازدياد', t:'date'},
+    {p:'client.birth_wilaya', l:'ولاية الازدياد', t:'wilaya'},
+    {p:'client.birth_commune', l:'بلدية الازدياد', t:'commune', w:'client.birth_wilaya'},
+    {p:'client.nationality', l:'الجنسية', v:'جزائرية'},
+    {p:'client.client_type', l:'صفة الطالب', t:'select', o:['شخص طبيعي','شخص معنوي']},
+    {p:'client.nid', l:'رقم بطاقة التعريف'},
+    {p:'client.nid_date', l:'تاريخ صدور البطاقة', t:'date'},
+    {p:'client.nid_wilaya', l:'ولاية الإصدار', t:'wilaya'},
+    {p:'client.nid_commune', l:'بلدية الإصدار', t:'commune', w:'client.nid_wilaya'},
+    {p:'client.nid_issuer', l:'جهة الإصدار', t:'select', o:['بلدية','دائرة']},
+    {p:'client.nid_daira', l:'الدائرة (عند اختيار دائرة)', t:'daira', w:'client.nid_wilaya'}
+  ],
+  'cl-act': [
+    {p:'client.address', l:'العنوان الشخصي', t:'textarea', full:true},
+    {p:'client.address_fr', l:'العنوان المختصر بالفرنسية (للفاتورة)', full:true},
+    {p:'client.phone', l:'رقم الهاتف', t:'tel'},
+    {p:'client.phone_kind', l:'نوع الهاتف الأول', t:'select', o:['شخصي','أرضي']},
+    {p:'client.phone2', l:'رقم هاتف ثانٍ (اختياري)', t:'tel'},
+    {p:'client.phone2_kind', l:'نوع الهاتف الثاني', t:'select', o:['شخصي','أرضي']},
+    {p:'client.profession', l:'المهنة', t:'profession'},
+    {p:'client.activity', l:'النشاط التجاري', t:'activity'}
+  ],
+  'cl-site': [
+    {p:'client.site_name', l:'اسم المحل / المنزل / المبنى', full:true},
+    {p:'client.site_wilaya', l:'ولاية الموقع', t:'wilaya'},
+    {p:'client.site_commune', l:'بلدية الموقع', t:'commune', w:'client.site_wilaya'},
+    {p:'client.site_address', l:'عنوان مكان استغلال نظام الكاميرات', t:'textarea', full:true},
+    {p:'client.org_role', l:'صفة المسؤول (للمؤسسة أو الإدارة)', t:'select', o:['المدير','المسير']},
+    {p:'client.org_manager', l:'اسم المدير أو المسير (فلان بن فلان)', full:true},
+    {p:'client.site_type', l:'نوع مكان التركيب', t:'select', o:['محل تجاري','إدارة عمومية','مؤسسة خاصة','مؤسسة تعليمية','مصنع','مستودع','مرآب أو ورشة','حظيرة','بستان','أرض فلاحية','سكن','أخرى']},
+    {p:'client.coords', l:'الإحداثيات (خط العرض، خط الطول)'},
+    {p:'client.map_link', l:'رابط الموقع (Google Maps / Earth)'}
+  ],
+  'cl-extra': [
+    {p:'client.passport_no', l:'رقم جواز السفر'},
+    {p:'client.passport_issuer', l:'الصادر عن (الجواز)'},
+    {p:'client.passport_date', l:'تاريخ إصدار الجواز', t:'date'},
+    {p:'client.passport_expiry', l:'تاريخ انتهاء صلاحية الجواز', t:'date'},
+    {p:'client.fax', l:'الفاكس'},
+    {p:'client.email', l:'البريد الإلكتروني', t:'email'},
+    {p:'client.shareholders', l:'اسم ولقب المساهمين (إن وجدوا)', t:'textarea', full:true}
+  ],
+  'cl-lease': [
+    {p:'client.lease_type', l:'نوع الوثيقة', t:'select', o:['عقد إيجار','عقد ملكية','لا توجد وثيقة بعد']},
+    {p:'client.lease_start', l:'بداية العقد', t:'date'},
+    {p:'client.lease_end', l:'نهاية العقد', t:'date'},
+    {p:'client.lease_months', l:'مدة العقد بالأشهر', t:'number'},
+    {p:'client.lease_address', l:'عنوان المحل أو المكان حسب العقد', t:'textarea', full:true},
+    {p:'client.rc_number', l:'رقم السجل التجاري'},
+    {p:'client.rc_address', l:'عنوان القاعدة التجارية حسب السجل', t:'textarea', full:true}
+  ],
+  'cl-date': [
+    {p:'client.request_date', l:'تاريخ الطلب', t:'date'},
+    {p:'client.sign_place', l:'مكان التحرير (افتراضيًا تندوف)'}
+  ]
+};
+
+let DB = load();
+/* إعادة ضبط مرة واحدة لقائمة الأسعار: تفريغ كامل مع الافتراضي المحفوظ، ثم تبدأ من جديد.
+   العلامة محفوظة على هذا الجهاز، فلا تتكرر الإعادة بعد ذلك ولا تمسح ما تضيفه لاحقًا. */
+if(!localStorage.getItem('pcopy-cat-reset-v3')){
+  DB.catalog = []; DB.catDefault = null;
+  localStorage.setItem('pcopy-cat-reset-v3', '1');
+  localStorage.setItem(KEY, JSON.stringify(Object.assign({}, DB, { log: undefined })));
+}
+let ARCH = [];        // ملفات الوثائق (صور) من IndexedDB
+let queue = [];       // ملفات في انتظار التجهيز
+
+function defaults(){
+  return {
+    org:{ directorate:'مديرية التقنين والشؤون العامة', wilaya:'تندوف',
+          accred:'606 م.ع.ج.ع.ش.ق / م.ت.ش.غ / م.ف.أ.خ.ت.ج / 2022',
+          company:'', manager:'', company_address:'', company_phone:'',
+          supplier_name:'Alloun AbdelHay', supplier_address:'Cité El Nasser - Tindouf',
+          bdl:'005004630000020838 9', bna:'0010041103000190763', rc:'37/00-3218396 B22',
+          nif:'197370100917128000 00', nis:'1 997 3701 00917 16' },
+    client:{nationality:'جزائرية'},
+    plans:[{id:'f0', name:'الطابق الأرضي', bg:null, items:[]}],
+    records:{}, active:null, catalog:[], log:[], trash:{},
+    proforma:{date:'', buyer:'', objet:'Vente et Installation le système de caméras de surveillance', tva:0, items:[]},
+    equip:[]
+  };
+}
+/* دمج المحفوظ مع القيم الافتراضية على مستوى الحقول (لا يفقد الحقول الجديدة) */
+function mergeDB(saved){
+  const d = defaults();
+  for(const k of Object.keys(saved||{})){
+    if(d[k] && typeof d[k]==='object' && !Array.isArray(d[k])) d[k] = Object.assign(d[k], saved[k]);
+    else d[k] = saved[k];
+  }
+  return d;
+}
+function load(){
+  let d;
+  try{ d = mergeDB(JSON.parse(localStorage.getItem(KEY)||'{}')); }
+  catch{ d = defaults(); }
+  // السجل في ملفه المنفصل؛ النسخ القديمة كانت تحفظه داخل البيانات، فننقله مرة واحدة
+  let log = loadLog();
+  if(!log) log = Array.isArray(d.log) ? d.log : [];
+  d.log = log;
+  return d;
+}
+function save(){
+  if(typeof renderProgress === 'function') renderProgress();
+  if(DB.active && DB.records && DB.records[DB.active]){
+    Object.assign(DB.records[DB.active], { client: DB.client, equip: DB.equip, plans: DB.plans, proforma: DB.proforma, updated: new Date().toISOString() });
+  }
+  if(DB.active && DB.records && DB.records[DB.active]) DB.records[DB.active].labels = DB.labels || {};
+  const { log, ...rest } = DB; // السجل لا يُحفظ مع البيانات، بل في ملفه المنفصل
+  localStorage.setItem(KEY, JSON.stringify(rest));
+  if(typeof cloudTouch === 'function') cloudTouch();
+}
+
+function getPath(p){ return p.split('.').reduce((o,k)=>o==null?undefined:o[k], DB); }
+function setPath(p,val){
+  const k = p.split('.'); let o = DB;
+  for(let i=0;i<k.length-1;i++){ if(o[k[i]]==null) o[k[i]] = /^\d+$/.test(k[i+1]) ? [] : {}; o = o[k[i]]; }
+  o[k[k.length-1]] = val;
+}
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function flash(m){ const s=document.getElementById('status'); s.textContent=m; clearTimeout(flash.t); flash.t=setTimeout(()=>s.textContent='',3000); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function fdate(d){ return d ? d.split('-').reverse().join('/') : '/'; }
+function v(x){ return x ? esc(x) : '/'; }
+
+/* ============================================================
+   بناء الواجهة من التعريفات
+   ============================================================ */
+function fieldHTML(f){
+  const b = `data-bind="${f.p}"`;
+  let ctl;
+  if(f.t==='select') ctl = `<select ${b}><option value="">— اختر —</option>${f.o.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
+  else if(f.t==='textarea') ctl = `<textarea ${b} rows="2"></textarea>`;
+  else if(f.t==='wilaya') ctl = `<select ${b}><option value="">— اختر الولاية —</option>${WILAYAS.map(w=>`<option>${w}</option>`).join('')}</select>`;
+  else if(f.t==='profession') ctl = `<input ${b} list="dl-professions" placeholder="اختر من القائمة أو اكتب مهنة أخرى">`;
+  else if(f.t==='daira') ctl = `<input ${b} list="dl-${f.p}" placeholder="اكتب أو اختر">`;
+  else if(f.t==='commune') ctl = `<input ${b} list="dl-${f.p}" placeholder="اكتب أو اختر">`;
+  else if(f.t==='activity') ctl = `<input ${b} list="dl-activities" placeholder="اكتب الكود أو الاسم للبحث">`;
+  else ctl = `<input type="${f.t||'text'}" ${b}>`;
+  const dl = (f.t==='commune'||f.t==='daira') ? `<datalist id="dl-${f.p}"></datalist>` : '';
+  return `<label class="f${f.full?' full':''}"><span>${esc(f.l)}</span>${ctl}${dl}</label>`;
+}
+
+function renderStatic(){
+  document.getElementById('org-fields').innerHTML = ORG_FIELDS.map(fieldHTML).join('');
+  renderProforma();
+  for(const [id,fields] of Object.entries(CLIENT_GROUPS))
+    document.getElementById(id).innerHTML = fields.map(fieldHTML).join('');
+  document.getElementById('kind').innerHTML = DOC_KINDS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
+  const act = document.createElement('datalist');
+  act.id = 'dl-activities';
+  act.innerHTML = ACTIVITY_OPTIONS.map(o => `<option value="${esc(o.value)}">`).join('');
+  document.body.appendChild(act);
+  // المهن: قائمة مبدئية + كل مهنة كتبتها سابقًا لزبون آخر، فتتراكم الخيارات تلقائيًا
+  const pros = new Set(PROFESSION_OPTIONS);
+  Object.values(DB.records || {}).forEach(r => { const v = String((r.client || {}).profession || '').trim(); if(v) pros.add(v); });
+  const dp = document.createElement('datalist');
+  dp.id = 'dl-professions';
+  dp.innerHTML = [...pros].map(o => `<option value="${esc(o)}">`).join('');
+  document.body.appendChild(dp);
+}
+
+function renderProforma(){
+  // بند بلا وصف يُملأ من الصنف المرتبط به إن وُجد، فلا يبقى سطر فارغ
+  (DB.proforma.items || []).forEach(it => {
+    if(!String(it.des || '').trim() && it.cat){
+      const c = (DB.catalog || []).find(x => x.id === it.cat);
+      if(c && (c.fr || c.ar)) it.des = c.fr || c.ar;
+    }
+  });
+  document.getElementById('pf-fields').innerHTML = PF_FIELDS.map(f=>fieldHTML(f)).join('');
+  const items = DB.proforma.items;
+  const rows = items.map((it,i)=>`<tr>
+    <td>${String(i+1).padStart(2,'0')}</td>
+    <td><textarea data-bind="proforma.items.${i}.des" rows="2"></textarea></td>
+    <td><input type="number" min="0" data-bind="proforma.items.${i}.qty" style="width:80px"></td>
+    <td><input type="number" min="0" step="0.01" data-bind="proforma.items.${i}.pu" style="width:120px"></td>
+    <td><button class="sec" data-del-item="${i}">حذف</button></td></tr>`).join('');
+  renderCatalogSelect();
+  document.getElementById('pf-table').innerHTML =
+    `<thead><tr><th>N°</th><th>Désignation</th><th>Quantité</th><th>P.U (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+  bindAll();
+  document.querySelectorAll('[data-del-item]').forEach(b=>b.addEventListener('click',()=>{
+    auditMutate('proforma.items', ()=>DB.proforma.items.splice(+b.dataset.delItem,1)); save(); renderProforma(); bindAll();
+  }));
+}
+document.getElementById('pf-add').addEventListener('click', ()=>{
+  auditMutate('proforma.items', ()=>DB.proforma.items.push({des:'', qty:1, pu:0})); save(); renderProforma(); bindAll();
+});
+
+function refreshLists(){
+  const all = [...ORG_FIELDS, ...Object.values(CLIENT_GROUPS).flat()];
+  all.filter(f=>f.t==='commune'||f.t==='daira').forEach(f=>{
+    const dl = document.getElementById('dl-'+f.p);
+    if(dl) dl.innerHTML = ((f.t==='daira' ? DAIRAS : COMMUNES_BY_WILAYA)[getPath(f.w)]||[]).map(c=>`<option value="${esc(c)}">`).join('');
+  });
+}
+
+function bindAll(){
+  refreshLists();
+  document.querySelectorAll('[data-bind]').forEach(el=>{
+    if(el.dataset.bind.startsWith('equip.')) return;
+    const val = getPath(el.dataset.bind);
+    el.value = val ?? '';
+  });
+}
+
+/* ============================================================
+   المعدات
+   ============================================================ */
+const EQ_FIELDS = [
+  ['des','التعيين'],['brand','العلامة'],['model','الموديل'],['section','القسم'],['subsection','القسم الفرعي'],
+  ['origin','بلد المنشأ'],['usage','الاستعمال'],['place','مكان الاستعمال']
+];
+const PROFESSION_OPTIONS = ['صاحب مسكن','مالك محل','مسير','مدير','تاجر','صاحب مؤسسة','مقاول','موظف','طبيب','مهندس','محامي','صيدلي','معلم أو أستاذ','فلاح','حرفي','أخرى'];
+const BRAND_OPTIONS = '<option value="">— اختر —</option>' + BRANDS.map(b => `<option>${b.name}</option>`).join('');
+document.getElementById('bulk-brand').innerHTML = BRAND_OPTIONS;
+document.getElementById('ocr-brand').innerHTML = BRAND_OPTIONS;
+document.body.insertAdjacentHTML('beforeend', '<datalist id="dl-models"></datalist>');
+function eqQty(e){ if(e.qty) return e.qty; const n = (e.serials||'').split('\n').map(s=>s.trim()).filter(Boolean).length; return n || 1; }
+/* قائمة الموديلات المحفوظة من الملصقات */
+function refreshModelList(){ document.getElementById('dl-models').innerHTML = (DB.models || []).map(m => `<option value="${esc(m)}">`).join(''); }
+
+function renderEquip(){
+  // جهاز التسجيل دائمًا في الأعلى، ثم الكاميرات (ترتيب ثابت للجدول)
+  DB.equip.sort((a, b) => (eqIsRec(a) ? 0 : 1) - (eqIsRec(b) ? 0 : 1));
+  refreshModelList();
+  const t = document.getElementById('eq-table');
+  t.innerHTML = `<thead><tr><th>#</th>${EQ_FIELDS.map(([,l])=>`<th>${l}</th>`).join('')}<th>الأرقام التسلسلية (سطر لكل جهاز)</th><th>الكمية</th><th></th></tr></thead><tbody>` +
+    DB.equip.map((e,i)=>{
+      const des = e.des || 'كاميرا مراقبة';
+      const extra = ['كاميرا مراقبة','XVR'].includes(des) ? '' : `<option>${esc(des)}</option>`;
+      return `<tr><td>${i+1}</td>
+      <td><select data-bind="equip.${i}.des"><option>كاميرا مراقبة</option><option>XVR</option>${extra}</select></td>
+      <td><select data-bind="equip.${i}.brand">${BRAND_OPTIONS}</select></td>
+      <td><input data-bind="equip.${i}.model" list="dl-models"></td>
+      <td class="qty">${esc(eqSection(e))}</td>
+      <td class="qty">${esc(eqSub(e))}</td>
+      <td class="qty">${e.brand === 'Autre marque' ? `<input data-bind="equip.${i}.origin" placeholder="اكتب البلد (مثل DZ)" style="width:110px">` : esc(eqOrigin(e))}</td>
+      <td><select data-bind="equip.${i}.usage"><option value="">—</option><option>مهني</option><option>شخصي</option></select></td>
+      <td><input data-bind="equip.${i}.place"></td>
+      <td><textarea rows="2" data-bind="equip.${i}.serials"></textarea></td>
+      <td class="qty">${eqQty(e)}</td>
+      <td><button class="warn sm" data-del="${i}">حذف</button></td></tr>`;
+    }).join('') + `</tbody>`;
+  // تعبئة القيم
+  t.querySelectorAll('[data-bind]').forEach(el=>{ const val=getPath(el.dataset.bind); if(val!==undefined) el.value=val; });
+  // تحديث الأعمدة المحسوبة (القسم، بلد المنشأ) بعد تغيير التعيين أو العلامة
+  t.onchange = () => setTimeout(() => {
+    const n = syncEquipLabels();
+    if(n) flash(`تم تحديث ${n} ملصق مرتبط بالتعديل`);
+    save(); renderEquip();
+  }, 0);
+  renderEqIssues();
+}
+function addEquip(e){ auditMutate('equip', ()=>DB.equip.push(Object.assign({des:'كاميرا مراقبة',brand:'',model:'',usage:'مهني',place:'',serials:''}, e))); save(); renderEquip(); }
+
+/* ============================================================
+   الوثائق: التخزين (IndexedDB) والمحرر
+   ============================================================ */
+const dbp = new Promise((res,rej)=>{
+  const r = indexedDB.open('pcopy-files',1);
+  r.onupgradeneeded = ()=>r.result.createObjectStore('files',{keyPath:'id'});
+  r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error);
+});
+async function tx(mode, fn){
+  const db = await dbp;
+  return new Promise((res,rej)=>{ const t=db.transaction('files',mode); const out=fn(t.objectStore('files')); t.oncomplete=()=>res(out&&out.result); t.onerror=()=>rej(t.error); });
+}
+const idbPut = item => tx('readwrite', s=>s.put(item));
+const idbDel = id => tx('readwrite', s=>s.delete(id));
+const idbClear = () => tx('readwrite', s=>s.clear());
+const idbAll = () => tx('readonly', s=>s.getAll());
+
+async function refreshArchive(){
+  ARCH = (await idbAll()).filter(f => f.clientId === DB.active && !f.deletedAt);
+  ARCH.sort((a,b)=>a.created.localeCompare(b.created));
+  const kindLabel = Object.fromEntries(DOC_KINDS);
+  document.getElementById('archive').innerHTML = ARCH.map(f=>
+    `<div class="thumb"><img src="${f.dataUrl}" alt=""><div>${esc(kindLabel[f.kind]||f.kind)}</div>
+     <button class="sec sm" data-ocr="${f.id}">قراءة</button> <button class="warn sm" data-deldoc="${f.id}">حذف</button></div>`).join('') || '<span class="note">لا توجد وثائق محفوظة بعد</span>';
+  const have = new Set(ARCH.map(f=>f.kind));
+  renderChecklist(have);
+  renderChecks();
+}
+
+const ed = { img:null, rot:0, base:null, k:1, crop:null, drag:null };
+const cv = document.getElementById('ecv'), cx = cv.getContext('2d');
+
+function drawBase(){
+  const {img,rot} = ed;
+  const sw = rot%180 ? img.height : img.width, sh = rot%180 ? img.width : img.height;
+  const b = document.createElement('canvas'); b.width = sw; b.height = sh;
+  const bx = b.getContext('2d'); bx.translate(sw/2,sh/2); bx.rotate(rot*Math.PI/180); bx.drawImage(img,-img.width/2,-img.height/2);
+  ed.base = b;
+  ed.crop = {x:0,y:0,w:sw,h:sh};
+  redraw();
+}
+function filterStr(){
+  const br=document.getElementById('br').value, ct=document.getElementById('ct').value, gr=document.getElementById('gr').checked;
+  return `brightness(${br}%) contrast(${ct}%) grayscale(${gr?100:0}%)`;
+}
+function redraw(){
+  if(!ed.base) return;
+  const maxW = Math.min(900, cv.parentElement.clientWidth - 24);
+  ed.k = Math.min(1, maxW / ed.base.width);
+  cv.width = Math.round(ed.base.width*ed.k); cv.height = Math.round(ed.base.height*ed.k);
+  cx.filter = filterStr();
+  cx.drawImage(ed.base, 0, 0, cv.width, cv.height);
+  cx.filter = 'none';
+  const c = ed.crop, k = ed.k;
+  cx.fillStyle = 'rgba(0,0,0,.45)';
+  cx.fillRect(0,0,cv.width,cv.height);
+  cx.save(); cx.beginPath(); cx.rect(c.x*k,c.y*k,c.w*k,c.h*k); cx.clip();
+  cx.filter = filterStr(); cx.drawImage(ed.base,0,0,cv.width,cv.height); cx.restore();
+  cx.strokeStyle = '#facc15'; cx.lineWidth = 2; cx.strokeRect(c.x*k,c.y*k,c.w*k,c.h*k);
+}
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*cv.width/r.width/ed.k, y:(e.clientY-r.top)*cv.height/r.height/ed.k}; }
+cv.addEventListener('pointerdown', e=>{ if(!ed.base) return; cv.setPointerCapture(e.pointerId); ed.drag = pt(e); });
+cv.addEventListener('pointermove', e=>{
+  if(!ed.drag) return;
+  const p = pt(e), s = ed.drag;
+  const x1=Math.max(0,Math.min(s.x,p.x)), y1=Math.max(0,Math.min(s.y,p.y));
+  const x2=Math.min(ed.base.width,Math.max(s.x,p.x)), y2=Math.min(ed.base.height,Math.max(s.y,p.y));
+  ed.crop = {x:x1,y:y1,w:Math.max(1,x2-x1),h:Math.max(1,y2-y1)}; redraw();
+});
+cv.addEventListener('pointerup', ()=>{ ed.drag = null; });
+
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click', ()=>{
+  const a = b.dataset.act;
+  if(a==='rl'){ ed.rot=(ed.rot+270)%360; drawBase(); }
+  if(a==='rr'){ ed.rot=(ed.rot+90)%360; drawBase(); }
+  if(a==='resetcrop'){ ed.crop={x:0,y:0,w:ed.base.width,h:ed.base.height}; redraw(); }
+  if(a==='auto'){
+    document.getElementById('br').value=110; document.getElementById('ct').value=145;
+    document.getElementById('gr').checked=true; redraw();
+  }
+}));
+['br','ct','gr'].forEach(id=>document.getElementById(id).addEventListener('input', redraw));
+
+function openNext(){
+  if(!queue.length){ document.getElementById('editor').classList.add('hidden'); return; }
+  const file = queue[0];
+  const img = new Image();
+  img.onload = ()=>{
+    ed.img = img; ed.rot = 0; drawBase();
+    document.getElementById('editor').classList.remove('hidden');
+    document.getElementById('queue-info').textContent = `متبقي ${queue.length} صورة`;
+    document.getElementById('editor').scrollIntoView({behavior:'smooth'});
+  };
+  img.onerror = ()=>{ flash('تعذر فتح الصورة: ' + file.name); queue.shift(); openNext(); };
+  img.src = URL.createObjectURL(file);
+}
+function exportEdited(){
+  const c = ed.crop;
+  const out = document.createElement('canvas'); out.width = Math.round(c.w); out.height = Math.round(c.h);
+  const ox = out.getContext('2d');
+  ox.filter = filterStr();
+  ox.drawImage(ed.base, c.x, c.y, c.w, c.h, 0, 0, out.width, out.height);
+  return out.toDataURL('image/jpeg', 0.85);
+}
+
+document.getElementById('files').addEventListener('change', e=>{
+  queue = Array.from(e.target.files);
+  e.target.value = '';
+  if(queue.length) openNext();
+});
+document.getElementById('save-doc').addEventListener('click', async ()=>{
+  if(!ed.base) return;
+  const docId = uid(), kind = document.getElementById('kind').value;
+  await idbPut({ id: docId, clientId: DB.active, kind, name: queue[0]?.name||'', created: new Date().toISOString(), dataUrl: exportEdited() });
+  auditAdd({ type: 'doc', action: 'add', docId, kind, clientId: DB.active }); save();
+  queue.shift();
+  flash('تم حفظ الوثيقة في الأرشيف');
+  ed.base = null;
+  await refreshArchive();
+  if(queue.length) openNext(); else document.getElementById('editor').classList.add('hidden');
+});
+document.getElementById('cancel-doc').addEventListener('click', ()=>{
+  queue.shift(); ed.base = null; openNext();
+});
+document.getElementById('archive').addEventListener('click', async e=>{
+  const id = e.target.dataset.deldoc;
+  if(id && confirm('نقل هذه الوثيقة إلى المحذوفات؟ يمكن استعادتها لاحقًا.')){ await docDelete(id); }
+});
+
+/* ============================================================
+   أحداث عامة: الربط، القوائم، التنقل، النسخ الاحتياطي
+   ============================================================ */
+/* عند تصحيح رقم تسلسلي في الجدول، يتبعه الملصق المرتبط به تلقائيًا (لا يبقى ملصق بالرقم القديم) */
+function relabelOnEdit(oldText, newText){
+  const o = String(oldText || '').split('\n').map(nser), n = String(newText || '').split('\n').map(nser);
+  if(o.length !== n.length) return;
+  const L = labelsObj();
+  o.forEach((old, i) => {
+    if(!old || !n[i] || old === n[i]) return;
+    const key = Object.keys(L).find(k => nser(k) === old);
+    if(!key) return;
+    const v = L[key]; delete L[key];
+    L[n[i]] = Object.assign({}, v, { serial: n[i] });
+  });
+}
+document.addEventListener('focusin', e=>{
+  if(e.target.dataset && e.target.dataset.bind && e.target.dataset.bind.endsWith('.serials')) e.target.dataset.prev = e.target.value;
+});
+document.addEventListener('input', e=>{
+  const p = e.target.dataset && e.target.dataset.bind;
+  if(!p) return;
+  if(p.endsWith('.serials')){ const row = DB.equip[+p.split('.')[1]]; relabelOnEdit(row ? row.serials : '', e.target.value); }
+  auditSet(p, e.target.value); save(); renderChecks();
+  if(p.endsWith('.serials')){
+    const td = e.target.closest('tr').querySelector('td.qty');
+    if(td) td.textContent = eqQty(DB.equip[+p.split('.')[1]]);
+  }
+});
+document.addEventListener('change', e=>{
+  const p = e.target.dataset && e.target.dataset.bind;
+  if(p){ auditSet(p, e.target.value); save(); refreshLists(); renderChecks(); }
+});
+document.getElementById('eq-table').addEventListener('click', e=>{
+  const i = e.target.dataset.del;
+  if(i!==undefined && confirm('حذف هذا التجهيز؟')){ auditMutate('equip', ()=>DB.equip.splice(+i,1)); save(); renderEquip(); }
+});
+document.getElementById('btn-add').addEventListener('click', ()=>{ addEquip({}); });
+document.getElementById('btn-bulk').addEventListener('click', ()=>{
+  const n = Math.max(1, Math.min(200, +document.getElementById('bulk-n').value||1));
+  const model = document.getElementById('bulk-model').value.trim();
+  for(let i=0;i<n;i++) addEquip({des:'كاميرا مراقبة', brand: document.getElementById('bulk-brand').value, model});
+  flash(`تمت إضافة ${n} كاميرا`);
+});
+
+const PAGES = [['org','الإعدادات'],['registry','الزبائن'],['client','بيانات الزبون'],['docs','الوثائق'],['equip','المعدات'],['plan','المخطط'],['location','موقع التركيب'],['forms','الاستمارات'],['proforma','الفاتورة'],['catalog','الأسعار'],['log','السجل والتراجع'],['trash','المحذوفات'],['backup','نسخ احتياطي']];
+function show(id){
+  PAGES.forEach(([k])=>document.getElementById('p-'+k).classList.toggle('on', k===id));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id));
+  if(id==='docs') refreshArchive();
+  if(id==='registry'){ renderRegistry(); renderLeaseAlerts(); }
+  if(id==='forms') renderPrecheck();
+  if(id==='backup'){ renderBackupStatus(); ensurePersistent(); }
+  if(id==='trash') renderTrash();
+  if(id==='catalog') renderCatalog();
+  if(id==='proforma') renderProforma();
+  if(id==='log') renderLog();
+  if(id==='location') renderLocation();
+}
+const PAGE_ICONS = {trash:'🗑️',org:'⚙️',registry:'👥',client:'👤',docs:'📄',equip:'🎥',plan:'🗺️',location:'📍',forms:'🖨️',proforma:'🧾',catalog:'💲',log:'🕘',backup:'💾'};
+document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}"><span class="ico">${PAGE_ICONS[k]||''}</span>${l}</button>`).join('');
+/* ترتيب الأزرار: يُحفظ على الجهاز، ويُغيَّر بسحب الزر إلى مكان آخر */
+const NAV_KEY = 'pcopy-nav-order';
+function navApplyOrder(){
+  const nav = document.getElementById('nav');
+  let order = []; try { order = JSON.parse(localStorage.getItem(NAV_KEY) || '[]'); } catch(e){}
+  if(!order.length) return;
+  const btns = [...nav.querySelectorAll('button[data-page]')];
+  order.forEach(k => { const b = btns.find(x => x.dataset.page === k); if(b) nav.insertBefore(b, nav.querySelector('#close-file')); });
+}
+function navSaveOrder(){
+  localStorage.setItem(NAV_KEY, JSON.stringify([...document.querySelectorAll('#nav button[data-page]')].map(b => b.dataset.page)));
+}
+navApplyOrder();
+let navDrag = null, navDragged = false;
+document.getElementById('nav').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button[data-page]'); if(!b || e.button > 0) return;
+  navDrag = { b, x: e.clientX, y: e.clientY, on: false, id: e.pointerId };
+});
+window.addEventListener('pointermove', e => {
+  if(!navDrag || e.pointerId !== navDrag.id) return;
+  if(!navDrag.on){
+    if(Math.hypot(e.clientX - navDrag.x, e.clientY - navDrag.y) < 8) return;
+    navDrag.on = true; navDragged = true; navDrag.b.classList.add('dragging'); playHover();
+  }
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const t = under && under.closest && under.closest('#nav button[data-page]');
+  const nav = document.getElementById('nav');
+  document.querySelectorAll('#nav .drop-before,#nav .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+  if(t && t !== navDrag.b){
+    const all = [...nav.querySelectorAll('button[data-page]')];
+    const from = all.indexOf(navDrag.b), to = all.indexOf(t);
+    if(from < to){ nav.insertBefore(navDrag.b, t.nextSibling); t.classList.add('drop-after'); }
+    else { nav.insertBefore(navDrag.b, t); t.classList.add('drop-before'); }
+  }
+});
+window.addEventListener('pointerup', e => {
+  if(!navDrag || e.pointerId !== navDrag.id) return;
+  const b = navDrag.b, wasDrag = navDrag.on;
+  navDrag = null;
+  if(wasDrag){
+    b.classList.remove('dragging'); b.classList.add('bump');
+    setTimeout(() => { b.classList.remove('bump'); navDragged = false; }, 450);
+    document.querySelectorAll('#nav .drop-before,#nav .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+    navSaveOrder(); playTick();
+  }
+});
+window.addEventListener('pointercancel', () => { if(navDrag){ navDrag.b.classList.remove('dragging'); navDrag = null; } });
+document.getElementById('nav').addEventListener('click', e=>{
+  if(navDragged) return; // لا يُفتح الصفحة بعد السحب
+  if(e.target.dataset.page || (e.target.closest && e.target.closest('button[data-page]'))){
+    const b = e.target.closest('button[data-page]') || e.target;
+    playTick(); show(b.dataset.page); document.getElementById('nav').classList.remove('open');
+    // الصعود إلى أعلى الصفحة حتى يظهر الزر الذي ضُغط وما تحته مباشرة
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+});
+// على الهاتف تُخفى القائمة وتظهر بزر واحد (☰ القائمة) حتى لا تحجب الصفحة
+document.getElementById('nav').insertAdjacentHTML('beforebegin', '<button id="menu-toggle" type="button">☰ القائمة</button>');
+document.getElementById('menu-toggle').addEventListener('click', () => document.getElementById('nav').classList.toggle('open'));
+document.getElementById('nav-reset').addEventListener('click', () => { localStorage.removeItem(NAV_KEY); navApplyOrder(); location.reload(); });
+document.getElementById('nav').insertAdjacentHTML('beforeend', '<button id="close-file" class="warn"><span class="ico">📁</span>إغلاق الملف</button>');
+document.getElementById('close-file').addEventListener('click', () => closeFile(false));
+
+document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click', async ()=>{
+  const k = b.dataset.form;
+  const SETS = { acq: ALL_FORMS, usage: ['use','approval','pledge','card','plans','location','proforma'] };
+  await renderLocation(); // صورة الموقع تُقرأ من الأرشيف قبل المعاينة
+  showPreview(SETS[k] || [k]);
+}));
+document.getElementById('btn-print-preview').addEventListener('click', printPreview);
+
+function downloadBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+document.getElementById('btn-export').addEventListener('click', async ()=>{
+  markBackup();
+  const docs = await idbAll();
+  const day = new Date().toISOString().slice(0,10);
+  const { log, ...rest } = DB;
+  // ملفان منفصلان: النسخة الاحتياطية للبيانات والصور، وملف السجل
+  downloadBlob(new Blob([JSON.stringify({db:rest, docs}, null, 1)], {type:'application/json'}), `pcopy-backup-${day}.json`);
+  downloadBlob(logExportBlob(), `pcopy-log-${day}.json`);
+});
+document.getElementById('btn-export-log').addEventListener('click', ()=>{
+  downloadBlob(logExportBlob(), `pcopy-log-${new Date().toISOString().slice(0,10)}.json`);
+});
+document.getElementById('btn-import-log').addEventListener('click', ()=>document.getElementById('file-import-log').click());
+document.getElementById('file-import-log').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    const list = Array.isArray(data) ? data : (data.log || []);
+    if(!Array.isArray(list)) throw new Error('bad');
+    const n = logMerge(list);
+    renderLog(); flash(`تم دمج ${n} تغييرًا من ملف السجل`);
+  }catch{ flash('ملف سجل غير صالح'); }
+  e.target.value = '';
+});
+document.getElementById('btn-import').addEventListener('click', ()=>document.getElementById('file-import').click());
+document.getElementById('file-import').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    const oldLog = DB.log || [];
+    DB = mergeDB(data.db || {});
+    DB.log = oldLog;
+    if(Array.isArray(data.log)) logMerge(data.log); // سجل النسخة يُدمج مع السجل الحالي
+    else if(Array.isArray(data.db && data.db.log)) logMerge(data.db.log); // نسخ قديمة كان السجل فيها داخل البيانات
+    DB.log = (DB.log && DB.log.length) ? DB.log : (loadLog() || []);
+    ensureRecords(); save();
+    await idbClear();
+    for(const d of (data.docs||[])) await idbPut(d);
+    await migrateDocs();
+    await openClient(DB.active);
+    renderCatalog();
+    flash('تم استيراد النسخة الاحتياطية');
+  }catch{ flash('ملف غير صالح'); }
+  e.target.value = '';
+});
+document.getElementById('btn-new').addEventListener('click', createClient);
+document.getElementById('reg-new').addEventListener('click', createClient);
+document.getElementById('reg-filter').addEventListener('change', ()=>renderRegistry());
+document.getElementById('reg-q').addEventListener('input', renderRegistry);
+document.getElementById('cat-add').addEventListener('click', () => {
+  auditMutate('catalog', ()=>DB.catalog.push({ id: uid(), ar: '', fr: '', price: 0, rank: DB.catalog.length + 1 })); save(); renderCatalog(); renderCatalogSelect();
+});
+document.getElementById('cat-save-def').addEventListener('click', saveCatalogDefault);
+document.getElementById('cat-load-def').addEventListener('click', e => { if(!DB.catDefault) return loadCatalogDefault(); twoTap(e.currentTarget, 'اضغط مرة أخرى: استعادة الافتراضي', loadCatalogDefault); });
+document.getElementById('cat-clear').addEventListener('click', e => twoTap(e.currentTarget, 'اضغط مرة أخرى: تفريغ الكل', clearCatalog));
+document.getElementById('pf-catalog-add').addEventListener('click', addFromCatalog);
+document.getElementById('log-scope').addEventListener('change', renderLog);
+document.getElementById('log-confirm').addEventListener('click', auditConfirmAll);
+document.getElementById('log-cancel').addEventListener('click', auditCancelAll);
+window.addEventListener('pagehide', () => { try { save(); } catch(e){} });
+window.addEventListener('beforeunload', e => { if(auditPending(DB.active)){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ============================================================
+   البداية
+   ============================================================ */
+/* كل قسم يبدأ بمعزل عن غيره: خلل في قسم واحد لا يوقف الأقسام الأخرى (مثل الإعدادات) */
+[initPlan, initLocation, initApproval, initCloud].forEach(f => { try { f(); } catch(e) { console.error(f.name, e); } });
+ensurePersistent(); renderBackupStatus();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+ensureRecords(); save();
+soundBtnInit(); splashInit();
+(async () => {
+  await migrateDocs();
+  // تحديث الصفحة (Reload) يُبقي الملف المفتوح كما هو، أما فتح التطبيق من جديد فيُغلق الملف السابق ويحفظه
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if(nav && nav.type === 'reload' && DB.active && DB.records[DB.active]) await openClient(DB.active);
+  else await closeFile(true);
+  renderCatalog();
+  renderLocation();
+  show('org');
+})();
+</script>
+</body>
+</html>
