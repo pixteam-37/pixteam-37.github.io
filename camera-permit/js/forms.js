@@ -399,7 +399,7 @@ function buildProforma(){
       <div class="pf-date">Tindouf le: ${fdate(setDate())}</div>
       <div class="pf-doit"><div>DOIT :</div><div class="pf-buyer">${buyerHTML()}</div></div>
     </div>
-    <div class="pf-title"><span>${DATE_SET === 'use' ? 'Facture définitive' : 'Facteur Proforma'}</span></div>
+    <div class="pf-title"><span>${DATE_SET === 'use' ? 'Facture définitive' : 'Facture proforma'}</span></div>
     <div class="pf-objet"><b>Objet :</b> ${v(p.objet)} .</div>
     <table class="pf-tbl">
       <thead><tr><th style="width:7%">N°</th><th>Désignation</th><th style="width:12%">Quantité</th><th style="width:16%">P.U</th><th style="width:18%">Montant</th></tr></thead>

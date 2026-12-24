@@ -1,15 +1,15 @@
 /* سجل علامات الكاميرات والأجهزة الرائجة وبلد منشأ كل علامة كما يُكتب في الاستمارات.
    عند اختيار العلامة يُملأ بلد المنشأ تلقائيًا. (بلد المنشأ الفعلي قد يختلف حسب الموديل، فراجعه عند الحاجة) */
 const BRANDS = [
-  { name: 'Dahua', origin: 'P.R.C' },
-  { name: 'Hikvision', origin: 'P.R.C' },
-  { name: 'Uniview (UNV)', origin: 'P.R.C' },
-  { name: 'Reolink', origin: 'P.R.C' },
-  { name: 'Ezviz', origin: 'P.R.C' },
-  { name: 'Imou', origin: 'P.R.C' },
-  { name: 'Tiandy', origin: 'P.R.C' },
-  { name: 'Milesight', origin: 'P.R.C' },
-  { name: 'TP-Link (Tapo)', origin: 'P.R.C' },
+  { name: 'Dahua', origin: 'R.P.C' },
+  { name: 'Hikvision', origin: 'R.P.C' },
+  { name: 'Uniview (UNV)', origin: 'R.P.C' },
+  { name: 'Reolink', origin: 'R.P.C' },
+  { name: 'Ezviz', origin: 'R.P.C' },
+  { name: 'Imou', origin: 'R.P.C' },
+  { name: 'Tiandy', origin: 'R.P.C' },
+  { name: 'Milesight', origin: 'R.P.C' },
+  { name: 'TP-Link (Tapo)', origin: 'R.P.C' },
   { name: 'Hanwha Vision', origin: 'Corée du Sud' },
   { name: 'Axis', origin: 'Suède' },
   { name: 'Bosch', origin: 'Allemagne' },
@@ -23,7 +23,7 @@ const BRANDS = [
   { name: 'Avigilon', origin: 'Canada' },
   { name: 'Lorex', origin: 'Canada' },
   { name: 'Samsung', origin: 'Corée du Sud' },
-  { name: 'Autre marque chinoise', origin: 'P.R.C' },
+  { name: 'Autre marque chinoise', origin: 'R.P.C' },
   { name: 'Autre marque', origin: '' }
 ];
 const BRAND_BY = Object.fromEntries(BRANDS.map(b => [b.name, b]));

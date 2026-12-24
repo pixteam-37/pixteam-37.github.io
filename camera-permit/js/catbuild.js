@@ -24,11 +24,13 @@ const CAT_FAM_SEED = [
   ]},
   { ar: 'كاميرا مراقبة HDTV', fr: 'Caméra de surveillance HDTV', steps: [
     { ar: 'المكان', fr: '', optional: false, opts: [['داخلية','intérieure'],['خارجية','extérieure']] },
-    { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4MP','4MP'],['5MP','5MP']] }
+    { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4MP','4MP'],['5MP','5MP']] },
+    { ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['Lite','Lite'],['Sire Pro','Sire Pro']] }
   ]},
   { ar: 'كاميرا IP', fr: 'Caméra IP', steps: [
     { ar: 'المكان', fr: '', optional: false, opts: [['داخلية','intérieure'],['خارجية','extérieure']] },
-    { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']] }
+    { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']] },
+    { ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['Lite','Lite'],['Sire Pro','Sire Pro']] }
   ]},
   { ar: 'كاميرا سبيد دوم', fr: 'Caméra Speed Dome', steps: [
     { ar: 'الدقة', fr: '', optional: true, opts: [['2MP','2MP'],['5MP','5MP']] }
@@ -84,6 +86,15 @@ function ensureCatFam(){
       else DB.catFam.push(Object.assign(cp, { key: seed.key || ('s' + uid()) }));
     });
     DB.catFamVer = 4;
+  }
+  // v5: إضافة خطوة السلسلة (Cooper / Lite / Sire Pro) لكاميرات HDTV و IP إن لم تكن موجودة
+  if((DB.catFamVer || 0) < 5){
+    DB.catFam.forEach(g => {
+      if(g.ar !== 'كاميرا مراقبة HDTV' && g.ar !== 'كاميرا IP') return;
+      if(g.steps.some(s => s.ar === 'السلسلة')) return;
+      g.steps.push(JSON.parse(JSON.stringify({ ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['Lite','Lite'],['Sire Pro','Sire Pro']] })));
+    });
+    DB.catFamVer = 5;
   }
   DB.catFam.forEach((f, i) => { f.key = f.key || ('f' + i + uid()); });
 }
