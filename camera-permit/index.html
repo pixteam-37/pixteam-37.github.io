@@ -70,6 +70,9 @@ label.chk input{width:auto}
 .locp{page-break-inside:avoid;text-align:right}
 #print .plp.land img,#print .locp.land .locw img{height:176mm!important;width:100%!important;max-width:100%!important;max-height:none!important;object-fit:contain}
 .appr{position:relative;page-break-after:always;margin:0 auto 6mm;max-width:210mm}
+.apprline{position:absolute;color:#000;font-weight:800;line-height:1.2;white-space:nowrap;direction:rtl;font-family:var(--doc-font);cursor:pointer}
+.apprline.sel{outline:2px dashed #2563eb;outline-offset:2px}
+@media print{.apprline.sel{outline:none}}
 .apprbox{position:absolute;background:transparent;color:#000;font-weight:700;line-height:1.55;padding:0;font-family:var(--doc-font);box-sizing:border-box}
 .locp .locw img{max-height:170mm;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
 .plp{page-break-after:always;text-align:center;padding:4mm}
@@ -353,19 +356,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
         <button class="warn sm" id="appr-clear">حذف القالب من هذا الجهاز</button>
       </div>
       <p class="note" id="appr-status"></p>
-      <div class="bar" style="align-items:center">
-        <label>الصفحة <select id="appr-adj-page"><option value="1">الوجه الأمامي</option><option value="2">الوجه الخلفي</option></select></label>
-        <label>حجم الكتابة <input type="range" id="appr-adj-size" min="0.5" max="1.8" step="0.05" style="width:160px"> <span id="appr-adj-val"></span></label>
-        <span class="nudge">
-          <button class="sec sm" data-appr-nudge="0,-0.5">▲</button>
-          <button class="sec sm" data-appr-nudge="-0.5,0">◀</button>
-          <button class="sec sm" data-appr-nudge="0.5,0">▶</button>
-          <button class="sec sm" data-appr-nudge="0,0.5">▼</button>
-        </span>
-        <button class="sec sm" id="appr-adj-reset" type="button">إعادة الضبط</button>
-      </div>
-      <p class="note">اضبط موقع الكتابة وحجمها على صفحة الاعتماد. يُحفظ الضبط في هذا الجهاز ويُطبَّق على كل الزبائن القادمين.</p>
-      <div id="appr-adj-prev" style="max-width:260px;margin:8px auto"></div>
+
     </fieldset>
     <fieldset>
       <legend>الخط والطباعة</legend>
@@ -1345,6 +1336,7 @@ document.getElementById('pf-catalog-add').addEventListener('click', addFromCatal
 document.getElementById('log-scope').addEventListener('change', renderLog);
 document.getElementById('log-confirm').addEventListener('click', auditConfirmAll);
 document.getElementById('log-cancel').addEventListener('click', auditCancelAll);
+window.addEventListener('pagehide', () => { try { save(); } catch(e){} });
 window.addEventListener('beforeunload', e => { if(auditPending(DB.active)){ e.preventDefault(); e.returnValue = ''; } });
 
 /* ============================================================
@@ -1360,7 +1352,10 @@ ensureRecords(); save();
 soundBtnInit(); splashInit();
 (async () => {
   await migrateDocs();
-  await closeFile(true);
+  // تحديث الصفحة (Reload) يُبقي الملف المفتوح كما هو، أما فتح التطبيق من جديد فيُغلق الملف السابق ويحفظه
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if(nav && nav.type === 'reload' && DB.active && DB.records[DB.active]) await openClient(DB.active);
+  else await closeFile(true);
   renderCatalog();
   renderLocation();
   show('org');

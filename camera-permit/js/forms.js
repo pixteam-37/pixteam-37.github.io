@@ -284,7 +284,7 @@ function showPreview(keys){
   pr.innerHTML = keys.map(k => issuesHTML(k) + FORMS[k]()).join('');
   pr.onclick = e => {
     if(e.target.dataset && e.target.dataset.go){ show(e.target.dataset.go); return; }
-    const el = e.target.closest && e.target.closest('.tx'); if(el) lineSelect(el);
+    const el = e.target.closest && (e.target.closest('.tx') || e.target.closest('.apprline')); if(el) lineSelect(el);
   };
   pr.style.display = 'block';
   pr.style.maxWidth = '210mm';
@@ -299,6 +299,14 @@ function showPreview(keys){
 /* حجم الكتابة: قريب من ضعف النص السابق داخل المربع، مع تعديل يدوي لكل سطر من المعاينة (DB.lineFs)،
    ويبقى النص في سطر واحد ويُصغَّر فقط إن لم يتسع عرضًا. القياس بالمدى (Range) لأن العربية تفيض إلى اليسار */
 function fitOverlays(){
+  // كتابة صفحتي الاعتماد: تُضبط حجمًا وموضعًا مثل باقي الكتابات (يُحفظ في DB.lineFs / DB.lineOff)
+  document.querySelectorAll('#print .apprline').forEach(el => {
+    const cw = el.closest('.ov').clientWidth || 1;
+    const manual = (DB.lineFs && DB.lineFs[el.dataset.ln]) || 1;
+    el.style.fontSize = (+el.dataset.size * manual).toFixed(3) + 'cqw';
+    const off = (DB.lineOff && DB.lineOff[el.dataset.ln]) || null;
+    el.style.transform = off ? `translate(${(off.dx || 0) / cw * 100}cqw, ${(off.dy || 0) / cw * 100}cqw)` : '';
+  });
   // الفاتورة تبقى في صفحة واحدة مهما طالت: تُصغَّر قليلًا عند الحاجة
   document.querySelectorAll('#print .pf').forEach(p => {
     p.classList.remove('pf-c1', 'pf-c2', 'pf-c3');

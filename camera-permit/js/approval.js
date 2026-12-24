@@ -35,36 +35,23 @@ function apprLines(){
     `كاميرا ${String(n).padStart(2, '0')}`
   ];
 }
-/* ضبط الكتابة لكل صفحة (يحفظ في هذا الجهاز): إزاحة أفقية وعمودية بالنسبة المئوية، وحجم بمعامل */
-function apprAdj(num){
-  const a = (apprTpl().adj || {})[num] || {};
-  return { dx: a.dx || 0, dy: a.dy || 0, k: a.k || 1 };
-}
-function apprSetAdj(num, patch){
-  const t = apprTpl(); t.adj = t.adj || {};
-  t.adj[num] = { ...apprAdj(num), ...patch }; apprSave(t);
-}
+/* كل سطر من الكتابة مستقل: يُضبط حجمه ومكانه وحده في المعاينة (النقر على السطر) */
 function apprPage(num, src){
-  const b = APPR_BOX[num], a = apprAdj(num);
-  const pos = b.align === 'right'
-    ? `right:${b.right - a.dx}%;top:${b.top + a.dy}%;text-align:right`
-    : `left:${b.left + a.dx}%;top:${b.top + a.dy}%;text-align:center`;
-  const lines = apprLines().map(l => `<div>${esc(l)}</div>`).join('');
+  const b = APPR_BOX[num];
+  const lines = apprLines();
+  const step = b.size * 1.7; // المسافة بين الأسطر (بوحدة cqw)
+  const h = lines.map((l, i) => {
+    const label = i % 2 === 0; // الأسطر الأولى والثالثة... عناوين صغيرة
+    const size = label ? b.size * 0.8 : b.size;
+    const hpos = b.align === 'right'
+      ? `right:${b.right}%;width:${b.width}%;text-align:right`
+      : `left:${b.left}%;width:${b.width}%;text-align:center`;
+    const top = `top:calc(${b.top}% + ${(i * step).toFixed(2)}cqw)`;
+    return `<div class="apprline" data-ln="appr:${num}:${i}" data-size="${size.toFixed(2)}" style="${hpos};${top}">${esc(l)}</div>`;
+  }).join('');
   return `<div class="ov appr" style="aspect-ratio:${APPR_W}/${APPR_H};">
-    <img class="apprimg" src="${src}" alt="">
-    <div class="apprbox" style="${pos};width:${b.width}%;font-size:${(b.size * a.k).toFixed(2)}cqw">${lines}</div>
+    <img class="apprimg" src="${src}" alt="">${h}
   </div>`;
-}
-/* لوحة الضبط في الإعدادات: معاينة مباشرة مع أزرار الحجم والتحريك */
-function apprAdjRender(){
-  const box = document.getElementById('appr-adj-prev');
-  if(!box) return;
-  const num = +document.getElementById('appr-adj-page').value || 1;
-  const t = apprTpl();
-  box.innerHTML = t['p' + num] ? apprPage(num, t['p' + num]) : '<p class="note">ارفع الوجه أولًا لتظهر المعاينة.</p>';
-  const a = apprAdj(num);
-  document.getElementById('appr-adj-size').value = a.k;
-  document.getElementById('appr-adj-val').textContent = Math.round(a.k * 100) + '%';
 }
 function buildApproval(){
   const t = apprTpl();
@@ -95,18 +82,4 @@ function initApproval(){
     localStorage.removeItem(APPR_KEY); apprRenderStatus();
   });
   apprRenderStatus();
-  const pg = document.getElementById('appr-adj-page');
-  if(pg){
-    pg.addEventListener('change', apprAdjRender);
-    document.getElementById('appr-adj-size').addEventListener('input', e => { apprSetAdj(+pg.value, { k: +e.target.value }); apprAdjRender(); });
-    document.querySelectorAll('[data-appr-nudge]').forEach(btn => btn.addEventListener('click', () => {
-      const [dx, dy] = btn.dataset.apprNudge.split(',').map(Number);
-      const num = +pg.value, a = apprAdj(num);
-      apprSetAdj(num, { dx: a.dx + dx, dy: a.dy + dy }); apprAdjRender();
-    }));
-    document.getElementById('appr-adj-reset').addEventListener('click', () => {
-      const num = +pg.value; apprSetAdj(num, { dx: 0, dy: 0, k: 1 }); apprAdjRender();
-    });
-    apprAdjRender();
-  }
 }
