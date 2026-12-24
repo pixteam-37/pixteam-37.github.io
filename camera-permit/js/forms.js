@@ -14,14 +14,14 @@ const FORM_CFG = {
       { x0: 330, y0: 670, x1: 1380, y1: 712, fs: 22, t: DB.client.address },
       { x0: 330, y0: 728, x1: 1150, y1: 768, fs: 22, t: [DB.client.profession, actName(DB.client.activity)].filter(Boolean).join(' - ') }
     ],
-    table: { top: 1014, bottom: 1860, rowH: 60, font: 20, cols: [
-      { x0: 1311, x1: 1568, f: e => e.des },
-      { x0: 1029, x1: 1311, f: e => e.brand || '' },
-      { x0: 904, x1: 1029, f: e => eqQty(e) },
-      { x0: 642, x1: 904, f: e => serialsText(e) },
-      { x0: 542, x1: 642, f: e => eqOrigin(e) },
-      { x0: 219, x1: 542, f: e => e.usage },
-      { x0: 58, x1: 219, f: e => e.place }
+    table: { top: 1014, bottom: 1860, rowH: 60, font: 20, lines: true, cols: [
+      { x0: 1311, x1: 1568, mode: 'first', f: e => e.des },
+      { x0: 1029, x1: 1311, mode: 'first', f: e => e.brand || '' },
+      { x0: 904, x1: 1029, mode: 'first', f: e => eqQty(e) },
+      { x0: 642, x1: 904, mode: 'each', f: e => e.serial || '' },
+      { x0: 542, x1: 642, mode: 'first', f: e => eqOrigin(e) },
+      { x0: 219, x1: 542, mode: 'span', vert: true, f: e => e.usage || '' },
+      { x0: 58, x1: 219, mode: 'first', f: e => e.place || '' }
     ]},
     last: () => signItems({ x0: 420, y0: 1895, x1: 630, y1: 1937 }, { x0: 70, y0: 1895, x1: 355, y1: 1937 })
   },
@@ -38,12 +38,12 @@ const FORM_CFG = {
       { x0: 190, y0: 786, x1: 1310, y1: 826, fs: 20, t: actName(DB.client.activity) },
       { x0: 190, y0: 844, x1: 1300, y1: 884, fs: 20, t: DB.org.accred || '' }
     ],
-    table: { top: 1107, bottom: 1722, rowH: 40, font: 19, cols: [
-      { x0: 1297, x1: 1547, f: e => e.des },
-      { x0: 999, x1: 1297, f: e => e.brand || '' },
-      { x0: 759, x1: 999, keep: true, f: e => eqSection(e) },
-      { x0: 513, x1: 759, keep: true, f: e => eqSub(e) },
-      { x0: 228, x1: 513, f: e => eqQty(e) }
+    table: { top: 1107, bottom: 1722, rowH: 40, font: 19, lines: true, cols: [
+      { x0: 1297, x1: 1547, mode: 'first', f: e => e.des },
+      { x0: 999, x1: 1297, mode: 'first', f: e => e.brand || '' },
+      { x0: 759, x1: 999, mode: 'first', keep: true, f: e => eqSection(e) },
+      { x0: 513, x1: 759, mode: 'first', keep: true, f: e => eqSub(e) },
+      { x0: 228, x1: 513, mode: 'first', f: e => eqQty(e) }
     ]},
     last: () => signItems({ x0: 290, y0: 1905, x1: 570, y1: 1945 }, { x0: 60, y0: 1905, x1: 330, y1: 1945 })
   },
@@ -68,7 +68,7 @@ const FORM_CFG = {
         { x0: 60, y0: 1113, x1: 570, y1: 1150, fs: 20, t: c.passport_issuer },
         { x0: 820, y0: 1163, x1: 1370, y1: 1200, fs: 20, t: fdate(c.passport_date) },
         { x0: 60, y0: 1163, x1: 470, y1: 1200, fs: 20, t: fdate(c.passport_expiry) },
-        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: actName(c.activity) },
+        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: c.site_name || '/' },
         { x0: 60, y0: 1318, x1: 1430, y1: 1358, fs: 22, t: c.site_address },
         { x0: 1120, y0: 1420, x1: 1455, y1: 1460, fs: 19, t: c.phone },
         { x0: 680, y0: 1420, x1: 1000, y1: 1460, fs: 19, t: c.fax },
@@ -99,7 +99,7 @@ const FORM_CFG = {
     table: { dynamic: true, rowsY: [628,673,718,764,809,854,899,944,989,1034,1080,1125,1170,1215,1260,1306,1351,1396], font: 22, cols: [
       { x0: 1975, x1: 2110, f: (e, i) => String(i + 1).padStart(2, '0') },
       { x0: 1641, x1: 1975, f: e => e.des },
-      { x0: 1250, x1: 1641, f: e => eqModel(e) },
+      { x0: 1250, x1: 1641, f: e => e.brand || '' },
       { x0: 1113, x1: 1250, f: e => String(eqQty(e)).padStart(2, '0') },
       { x0: 410, x1: 1113, f: e => serialsText(e) },
       { x0: 98, x1: 410, f: e => eqOrigin(e) }
@@ -150,7 +150,7 @@ function ovPage(cfg, items, pageNo, pages){
     const fs = (it.fs * TXT_SCALE / cfg.W * 100).toFixed(3);
     const css = `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
       `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;` +
-      `font-size:${fs}cqw;` + (it.cell ? '' : '');
+      `font-size:${fs}cqw;` + (it.vert ? 'writing-mode:vertical-rl;text-align:center;display:flex;align-items:center;justify-content:center;' : '');
     return `<div class="tx${it.cell ? ' cell' : ''}" data-ln="${cfg.key}:${pageNo}:${idx}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
   }).join('');
   return `<div class="ov" data-k="${cfg.k || ''}" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
@@ -168,7 +168,10 @@ function sortedEquip(){
 function buildPages(key){
   const cfg = FORM_CFG[key];
   cfg.key = key;
-  const rows = key === 'card' ? sortedEquip() : (key === 'buy' || key === 'use') ? eqGroups() : DB.equip;
+  const rows = key === 'card' ? sortedEquip()
+    : key === 'use' ? eqLines()                                   // استغلال: سطر لكل رقم تسلسلي
+    : key === 'buy' ? eqGroups().map(g => ({ ...g, first: true, n: 1 })) // اقتناء: سطر لكل مجموعة
+    : DB.equip;
   const T = cfg.table;
   if(!T) return ovPage(cfg, [...cfg.first(), ...cfg.last()], 1, 1);
   if(T.rowsY && T.dynamic) return buildDynamicTable(cfg, rows);
@@ -183,7 +186,17 @@ function buildPages(key){
     let items = pi === 0 ? cfg.first() : [];
     chunk.forEach((e, i) => {
       const [y0, y1] = slots[i];
-      T.cols.forEach(col => items.push({ x0: col.x0, x1: col.x1, y0, y1, fs: T.font, cell: true, keep: !!col.keep, t: String(col.f(e, pi * perPage + i) ?? '') }));
+      T.cols.forEach(col => {
+        const mode = col.mode || 'each';
+        if(mode === 'span'){ // خانة تمتد على كل صفوف المجموعة (مثل: مهني عموديًا)
+          if(!e.first) return;
+          const last = slots[Math.min(i + e.n - 1, slots.length - 1)];
+          items.push({ x0: col.x0, x1: col.x1, y0, y1: last[1], fs: T.font, cell: true, vert: !!col.vert, t: String(col.f(e) ?? '') });
+          return;
+        }
+        if(mode === 'first' && !e.first) return; // بيانات المجموعة تُكتب مرة واحدة في أول صف
+        items.push({ x0: col.x0, x1: col.x1, y0, y1, fs: T.font, cell: true, keep: !!col.keep, t: String(col.f(e, pi * perPage + i) ?? '') });
+      });
     });
     if(pi === chunks.length - 1) items = items.concat(cfg.last());
     return ovPage(cfg, items.map(it => ({ ...it, fs: it.fs })), pi + 1, chunks.length);
@@ -300,12 +313,22 @@ function lineSelect(el){
   bar._setVal(cur);
   bar.hidden = false;
 }
+/* أسطر جدول الاقتناء والاستغلال: سطر لكل رقم تسلسلي، والمجموعة تأخذ عددًا من الأسطر يساوي كميتها */
+function eqLines(){
+  const out = [];
+  for(const g of eqGroups()){
+    const ser = String(g.serials || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const n = Math.max(g.qty || 0, ser.length, 1);
+    for(let i = 0; i < n; i++) out.push({ ...g, first: i === 0, n, serial: ser[i] || '' });
+  }
+  return out;
+}
 /* سطر في الجدول: مجموعة تجهيزات متشابهة (نفس التعيين والعلامة) تُجمع في سطر واحد بكمية مجموعة */
 function eqGroups(){
   const g = new Map();
   for(const e of sortedEquip()){
     const k = (e.des || '') + '|' + (e.brand || '');
-    if(!g.has(k)) g.set(k, { des: e.des || 'كاميرا مراقبة', brand: e.brand || '', qty: 0, models: [], serials: [], origin: e.origin, usage: e.usage, place: e.place });
+    if(!g.has(k)) g.set(k, { des: e.des || 'كاميرا مراقبة', brand: e.brand || '', qty: 0, models: [], serials: [], origin: e.origin, usage: e.usage || 'مهني', place: e.place || DB.client.site_type || '' });
     const x = g.get(k);
     x.qty += eqQty(e);
     if(e.model && !x.models.includes(e.model)) x.models.push(e.model);
