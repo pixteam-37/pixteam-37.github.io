@@ -540,8 +540,11 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
       <p class="note">كل تعديل يُسجَّل مع قيمته القديمة والجديدة. عند مغادرة الزبون يُطلب منك تأكيد التغييرات المعلّقة أو إلغاؤها. التغييرات المؤكدة يمكن التراجع عنها من هنا ما دامت لم تُلغ.</p>
       <div style="overflow-x:auto"><table class="eq" id="log-table"></table></div>
     </fieldset>
+  </section>
+  <section class="pg" id="p-trash">
     <fieldset>
       <legend>المحذوفات (قابلة للاستعادة)</legend>
+      <p class="note">الزبائن والوثائق المحذوفة تبقى هنا، ويمكنك استعادتها في أي وقت.</p>
       <div id="trash-box"></div>
     </fieldset>
   </section>
@@ -1246,7 +1249,7 @@ document.getElementById('btn-bulk').addEventListener('click', ()=>{
   flash(`تمت إضافة ${n} كاميرا`);
 });
 
-const PAGES = [['org','الإعدادات'],['registry','الزبائن'],['client','بيانات الزبون'],['docs','الوثائق'],['equip','المعدات'],['plan','المخطط'],['location','موقع التركيب'],['forms','الاستمارات'],['proforma','الفاتورة'],['catalog','الأسعار'],['log','السجل والتراجع'],['backup','نسخ احتياطي']];
+const PAGES = [['org','الإعدادات'],['registry','الزبائن'],['client','بيانات الزبون'],['docs','الوثائق'],['equip','المعدات'],['plan','المخطط'],['location','موقع التركيب'],['forms','الاستمارات'],['proforma','الفاتورة'],['catalog','الأسعار'],['log','السجل والتراجع'],['trash','المحذوفات'],['backup','نسخ احتياطي']];
 function show(id){
   PAGES.forEach(([k])=>document.getElementById('p-'+k).classList.toggle('on', k===id));
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id));
@@ -1254,12 +1257,13 @@ function show(id){
   if(id==='registry'){ renderRegistry(); renderLeaseAlerts(); }
   if(id==='forms') renderPrecheck();
   if(id==='backup'){ renderBackupStatus(); ensurePersistent(); }
+  if(id==='trash') renderTrash();
   if(id==='catalog') renderCatalog();
   if(id==='proforma') renderProforma();
   if(id==='log') renderLog();
   if(id==='location') renderLocation();
 }
-const PAGE_ICONS = {org:'⚙️',registry:'👥',client:'👤',docs:'📄',equip:'🎥',plan:'🗺️',location:'📍',forms:'🖨️',proforma:'🧾',catalog:'💲',log:'🕘',backup:'💾'};
+const PAGE_ICONS = {trash:'🗑️',org:'⚙️',registry:'👥',client:'👤',docs:'📄',equip:'🎥',plan:'🗺️',location:'📍',forms:'🖨️',proforma:'🧾',catalog:'💲',log:'🕘',backup:'💾'};
 document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}"><span class="ico">${PAGE_ICONS[k]||''}</span>${l}</button>`).join('');
 document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page){ playTick(); show(e.target.dataset.page); } });
 document.getElementById('nav').insertAdjacentHTML('beforeend', '<button id="close-file" class="warn"><span class="ico">📁</span>إغلاق الملف</button>');
