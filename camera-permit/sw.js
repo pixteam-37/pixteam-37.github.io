@@ -1,7 +1,7 @@
 /* عمل البرنامج بدون إنترنت بعد أول فتح */
 const CACHE = 'permit-cache-v2';
 const CORE = [
-  './', './index.html', './data/geo.js', './js/forms.js', './js/ocr.js', './js/plan.js', './js/site.js',
+  './', './index.html', './data/geo.js', './data/dairas.js', './js/forms.js', './js/ocr.js', './js/plan.js', './js/site.js',
   './js/approval.js', './js/clients.js', './js/audit.js', './js/cloud.js',
   './forms/buy.jpg', './forms/info.jpg', './forms/pledge.jpg', './forms/card_blank.jpg', './forms/use.jpg', './forms/logo.png',
   './assets/pixteam-logo.png', './vendor/ocr/tesseract.min.js', './vendor/ocr/worker.min.js',

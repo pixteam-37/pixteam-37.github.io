@@ -146,6 +146,7 @@ function openCrop(src){
   ['loc-b','loc-c','loc-s'].forEach(id => document.getElementById(id).value = 0);
   const cv = document.getElementById('loc-cv');
   cv.width = src.width; cv.height = src.height;
+  locZoom(1);
   document.getElementById('loc-crop').hidden = false;
   locSetTool('sel');
   drawCrop();
@@ -236,6 +237,9 @@ function locPointerUp(e){
 
 function initLocation(){
   document.getElementById('map-capture').addEventListener('click', mapCapture);
+  document.getElementById('loc-zin').addEventListener('click', () => locZoom(LOC.zoom * 1.25));
+  document.getElementById('loc-zout').addEventListener('click', () => locZoom(LOC.zoom / 1.25));
+  document.getElementById('loc-zfit').addEventListener('click', () => locZoom(1));
   document.getElementById('loc-shot').addEventListener('click', async () => {
     const c = await captureScreen(); if(c) openCrop(c);
   });
@@ -353,4 +357,13 @@ async function mapCapture(){
   g.fillText(`${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}   |   ${src.credit}`, 10, H - 15);
   st.textContent = 'تم التقاط الصورة. حدّد الحواف إن لزم ثم اضغط تأكيد.';
   openCrop(cv);
+}
+
+/* تكبير وتصغير الصورة في محرر الاقتطاع (تتحرك داخل الإطار بالتمرير) */
+LOC.zoom = 1;
+function locZoom(f){
+  LOC.zoom = Math.min(4, Math.max(0.5, f));
+  const cv = document.getElementById('loc-cv');
+  cv.style.width = (LOC.zoom * 100).toFixed(0) + '%';
+  document.getElementById('loc-zlabel').textContent = Math.round(LOC.zoom * 100) + '%';
 }

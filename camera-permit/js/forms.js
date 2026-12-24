@@ -30,7 +30,7 @@ const FORM_CFG = {
   buy: {
     title: 'طلب رخصة اقتناء', src: 'forms/buy.jpg', W: 1623, H: 2296,
     first: () => [
-      { x0: 190, y0: 496, x1: 1330, y1: 540, fs: 18, t: `${clientName()} - بطاقة التعريف رقم ${DB.client.nid || '…'} الصادرة في ${fdate(DB.client.nid_date)} بـ ${DB.client.nid_commune || '…'} ولاية ${DB.client.nid_wilaya || '…'}، ابن ${DB.client.father || '…'} و${DB.client.mother || '…'}` },
+      { x0: 190, y0: 496, x1: 1330, y1: 540, fs: 18, t: clientName() },
       { x0: 190, y0: 553, x1: 1390, y1: 592, fs: 20, t: birthPlace() },
       { x0: 190, y0: 606, x1: 1390, y1: 645, fs: 20, t: DB.client.nationality },
       { x0: 190, y0: 666, x1: 1420, y1: 706, fs: 20, t: DB.client.address },
@@ -55,22 +55,21 @@ const FORM_CFG = {
       const c = DB.client, o = DB.org;
       return [
         { x0: 65, y0: 507, x1: 1185, y1: 557, fs: 22, t: clientName() },
-        { x0: 65, y0: 563, x1: 1185, y1: 614, fs: 19, t: `${clientName()} - بطاقة التعريف رقم ${c.nid || '…'}` },
-        { x0: 810, y0: 622, x1: 1310, y1: 672, fs: 20, t: fdate(c.birth_date) },
-        { x0: 65, y0: 622, x1: 740, y1: 672, fs: 20, t: `${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}` },
+                { x0: 810, y0: 622, x1: 1310, y1: 672, fs: 20, t: fdate(c.birth_date) },
+        { x0: 65, y0: 622, x1: 740, y1: 672, fs: 20, t: `بلدية ${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}` },
         { x0: 520, y0: 680, x1: 1385, y1: 728, fs: 20, t: c.father },
         { x0: 65, y0: 680, x1: 465, y1: 728, fs: 20, t: c.mother },
         { x0: 65, y0: 736, x1: 1385, y1: 785, fs: 20, t: c.nationality },
         { x0: 65, y0: 793, x1: 1345, y1: 842, fs: 20, t: c.address },
         { x0: 320, y0: 985, x1: 1215, y1: 1030, fs: 22, t: c.nid },
-        { x0: 820, y0: 1035, x1: 1385, y1: 1075, fs: 20, t: `${c.nid_commune || ''} ولاية ${c.nid_wilaya || ''}` },
+        { x0: 820, y0: 1035, x1: 1385, y1: 1075, fs: 20, t: issuePlace() },
         { x0: 60, y0: 1035, x1: 700, y1: 1075, fs: 20, t: fdate(c.nid_date) },
         { x0: 760, y0: 1113, x1: 1345, y1: 1150, fs: 20, t: c.passport_no },
         { x0: 60, y0: 1113, x1: 570, y1: 1150, fs: 20, t: c.passport_issuer },
         { x0: 820, y0: 1163, x1: 1370, y1: 1200, fs: 20, t: fdate(c.passport_date) },
         { x0: 60, y0: 1163, x1: 470, y1: 1200, fs: 20, t: fdate(c.passport_expiry) },
-        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: o.company },
-        { x0: 60, y0: 1318, x1: 1430, y1: 1358, fs: 22, t: o.company_address },
+        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: c.activity },
+        { x0: 60, y0: 1318, x1: 1430, y1: 1358, fs: 22, t: c.site_address },
         { x0: 1120, y0: 1420, x1: 1455, y1: 1460, fs: 19, t: c.phone },
         { x0: 680, y0: 1420, x1: 1000, y1: 1460, fs: 19, t: c.fax },
         { x0: 60, y0: 1420, x1: 430, y1: 1460, fs: 18, t: c.email },
@@ -94,7 +93,7 @@ const FORM_CFG = {
   card: {
     title: 'البطاقة التقنية', src: 'forms/card_blank.jpg', W: 2184, H: 1688,
     first: () => [
-      { x0: 120, y0: 398, x1: 1940, y1: 460, fs: 30, t: [DB.org.company, DB.org.company_address].filter(Boolean).join(' - ') }
+      { x0: 120, y0: 398, x1: 1940, y1: 460, fs: 30, t: cardRecipient() }
     ],
     // حدود صفوف الجدول الفعلية كما في الصورة (17 صفا)
     table: { rowsY: [628,673,718,764,809,854,899,944,989,1034,1080,1125,1170,1215,1260,1306,1351,1396], font: 22, cols: [
@@ -106,25 +105,33 @@ const FORM_CFG = {
       { x0: 98, x1: 410, f: e => e.origin }
     ]},
     last: () => [
-      { x0: 470, y0: 1405, x1: 1000, y1: 1450, fs: 24, t: DB.org.manager || '' },
-      { x0: 1500, y0: 1405, x1: 1950, y1: 1450, fs: 22, t: `التاريخ: ${fdate(DB.client.sign_date)}` }
+      { x0: 1500, y0: 1405, x1: 1950, y1: 1450, fs: 22, t: `التاريخ: ${fdate(setDate())}` }
     ]
   }
 };
 
 /* ---------- أدوات مساعدة ---------- */
 function clientName(){ const c = DB.client; return [c.first_name, c.last_name].filter(Boolean).join(' ') || ''; }
-function birthPlace(){ const c = DB.client; return `${fdate(c.birth_date)} بـ ${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}`; }
+function birthPlace(){ const c = DB.client; return `${fdate(c.birth_date)} بـ بلدية ${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}`; }
+/* مكان صدور البطاقة: بلدية أو دائرة حسب الاختيار */
+function issuePlace(){ const c = DB.client; const di = c.nid_issuer === 'دائرة'; return `${di ? 'دائرة' : 'بلدية'} ${(di ? c.nid_daira : c.nid_commune) || ''} ولاية ${c.nid_wilaya || ''}`; }
+/* تاريخ التحرير حسب القسم: الاقتناء أو الاستغلال، وإن لم يُحدد يكون تاريخ اليوم */
+let DATE_SET = 'acq';
+function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function setDate(){ const c = DB.client; return (DATE_SET === 'use' ? c.date_use : c.date_acq) || todayISO(); }
+/* الحقل الفارغ يُكتب بالإشارة / */
+function orSlash(x){ const s = (x === undefined || x === null) ? '' : String(x).trim(); return s || '/'; }
+function cardRecipient(){ const c = DB.client; return [c.site_type, 'السيد ' + clientName(), c.site_address, c.site_commune ? 'بلدية ' + c.site_commune : '', c.site_wilaya ? 'ولاية ' + c.site_wilaya : ''].filter(Boolean).join(' - '); }
 function idLine(){
   const c = DB.client;
-  return `${clientName()} مولود(ة) في ${birthPlace()}، الجنسية ${c.nationality || ''}، بطاقة التعريف رقم ${c.nid || ''} الصادرة في ${fdate(c.nid_date)} بـ ${c.nid_commune || ''} ولاية ${c.nid_wilaya || ''}، ابن(ة) ${c.father || ''} و${c.mother || ''}`;
+  return clientName(); // طلب الرخصة: الاسم فقط دون رقم البطاقة أو الأب والأم
 }
 function serialsText(e){ return (e.serials || '').split('\n').map(s => s.trim()).filter(Boolean).join('، '); }
 function signItems(place, date){
   const c = DB.client;
   const out = [];
-  if(place) out.push({ ...place, fs: 22, t: c.sign_place || '' });
-  if(date) out.push({ ...date, fs: 22, t: fdate(c.sign_date) });
+  if(place) out.push({ ...place, fs: 22, t: c.sign_place || 'تندوف' });
+  if(date) out.push({ ...date, fs: 22, t: fdate(setDate()) });
   return out;
 }
 
@@ -137,7 +144,7 @@ function ovPage(cfg, items, pageNo, pages){
     const css = `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
       `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;` +
       `font-size:${fs}cqw;` + (it.cell ? '' : '');
-    return `<div class="tx${it.cell ? ' cell' : ''}" data-fs="${fs}" style="${css}">${esc(it.t)}</div>`;
+    return `<div class="tx${it.cell ? ' cell' : ''}" data-fs="${fs}" style="${css}">${esc(orSlash(it.t))}</div>`;
   }).join('');
   return `<div class="ov" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
@@ -175,6 +182,7 @@ let lastPreview = null;
 
 function showPreview(keys){
   const pr = document.getElementById('print');
+  DATE_SET = keys.includes('use') ? 'use' : 'acq';
   pr.innerHTML = keys.map(k => FORMS[k]()).join('');
   pr.style.display = 'block';
   pr.style.maxWidth = '210mm';
@@ -186,15 +194,19 @@ function showPreview(keys){
   pr.scrollIntoView({ behavior: 'smooth' });
   requestAnimationFrame(fitOverlays);
 }
-/* يصغّر الكتابة فقط في المربعات التي لا تتسع */
+/* يكبّر الكتابة لتملأ المربع بشكل مناسب للنموذج، ثم يصغّرها فقط إن لم تتسع */
 function fitOverlays(){
-  document.querySelectorAll('#print .tx').forEach(el => {
-    let fs = parseFloat(el.dataset.fs);
-    el.style.fontSize = fs + 'cqw';
-    let guard = 0;
-    while((el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && fs > 0.5 && guard++ < 120){
-      fs *= 0.97; el.style.fontSize = fs + 'cqw';
-    }
+  document.querySelectorAll('#print .ov').forEach(ov => {
+    const cw = ov.clientWidth;
+    const set = px => (px / cw * 100).toFixed(3) + 'cqw';
+    ov.querySelectorAll('.tx').forEach(el => {
+      let px = Math.max(6, el.clientHeight * 0.7);
+      el.style.fontSize = set(px);
+      let guard = 0;
+      while((el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && px > 6 && guard++ < 200){
+        px *= 0.96; el.style.fontSize = set(px);
+      }
+    });
   });
 }
 function printPreview(){
@@ -260,6 +272,12 @@ function proformaTotals(){
   return { total, tva, ttc: total + tva };
 }
 
+/* المشتري في الفاتورة: الاسم بالفرنسية، ثم عنوانه المختصر بالفرنسية */
+function buyerHTML(){
+  const c = DB.client;
+  const name = [c.name_fr_first, c.name_fr_last].filter(Boolean).join(' ') || clientName();
+  return `${esc(orSlash(name))}<br>${esc(orSlash(c.address_fr))}`;
+}
 function buildProforma(){
   const p = DB.proforma || {}, o = DB.org;
   const { total, tva, ttc } = proformaTotals();
@@ -290,10 +308,10 @@ function buildProforma(){
         <div>N° NIF: ${v(o.nif)}</div>
         <div>N° NIS: ${v(o.nis)}</div>
       </div>
-      <div class="pf-date">Tindouf le: ${fdate(p.date)}</div>
-      <div class="pf-doit"><div>DOIT :</div><div class="pf-buyer">${v(p.buyer)}</div></div>
+      <div class="pf-date">Tindouf le: ${fdate(setDate())}</div>
+      <div class="pf-doit"><div>DOIT :</div><div class="pf-buyer">${buyerHTML()}</div></div>
     </div>
-    <div class="pf-title"><span>Facteur Proforma</span></div>
+    <div class="pf-title"><span>${DATE_SET === 'use' ? 'Facture définitive' : 'Facteur Proforma'}</span></div>
     <div class="pf-objet"><b>Objet :</b> ${v(p.objet)} .</div>
     <table class="pf-tbl">
       <thead><tr><th style="width:7%">N°</th><th>Désignation</th><th style="width:12%">Quantité</th><th style="width:16%">P.U</th><th style="width:18%">Montant</th></tr></thead>

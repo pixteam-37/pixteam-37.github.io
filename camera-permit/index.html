@@ -518,9 +518,13 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
           <button class="sec sm" id="loc-undo">تراجع عن آخر رمز</button>
           <button class="sec sm" id="loc-clear">مسح الرموز</button>
           <button class="sec sm" id="loc-full">الصورة كاملة</button>
+          <button class="sec sm" id="loc-zout">تصغير −</button>
+          <span class="note" id="loc-zlabel">100%</span>
+          <button class="sec sm" id="loc-zin">تكبير +</button>
+          <button class="sec sm" id="loc-zfit">ملاءمة</button>
         </div>
         <p class="note" id="loc-hint"></p>
-        <canvas id="loc-cv"></canvas>
+        <div style="overflow:auto;max-height:70vh;border:1px solid #cbd5e1;border-radius:10px"><canvas id="loc-cv" style="display:block;max-width:none"></canvas></div>
         <p class="note" id="loc-size"></p>
         <div class="bar">
           <button id="loc-ok">تأكيد وإضافته للملف</button>
@@ -541,6 +545,15 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   <!-- الاستمارات -->
   <section class="pg" id="p-forms">
     <div id="precheck"></div>
+    <fieldset>
+      <legend>تواريخ التحرير</legend>
+      <p class="note">التاريخ المختار يُطبَّق تلقائيًا على كل وثائق القسم، ويمكن تغييره في أي وقت. وإن لم يُحدد يكون تاريخ اليوم.</p>
+      <div class="grid">
+        <label class="f"><span>تاريخ وثائق الاقتناء</span><input type="date" data-bind="client.date_acq"></label>
+        <label class="f"><span>تاريخ وثائق الاستغلال</span><input type="date" data-bind="client.date_use"></label>
+      </div>
+      <div class="bar"><button class="sec" id="date-today">تعيين تاريخ اليوم للقسمين</button></div>
+    </fieldset>
     <fieldset>
       <legend>قالب صفحتي الاعتماد</legend>
       <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
@@ -662,6 +675,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 })();
 </script>
 <script src="data/geo.js"></script>
+<script src="data/dairas.js"></script>
 <script src="vendor/ocr/tesseract.min.js"></script>
 <script src="js/forms.js"></script>
 <script src="js/ocr.js"></script>
@@ -719,8 +733,6 @@ const ORG_FIELDS = [
 ];
 const PF_FIELDS = [
   {p:'proforma.number', l:'رقم الفاتورة (تلقائي)'},
-  {p:'proforma.date', l:'التاريخ', t:'date'},
-  {p:'proforma.buyer', l:'المشتري (DOIT)', full:true},
   {p:'proforma.objet', l:'الموضوع', full:true},
   {p:'proforma.tva', l:'نسبة TVA %', t:'number'}
 ];
@@ -740,10 +752,13 @@ const CLIENT_GROUPS = {
     {p:'client.nid', l:'رقم بطاقة التعريف'},
     {p:'client.nid_date', l:'تاريخ صدور البطاقة', t:'date'},
     {p:'client.nid_wilaya', l:'ولاية الإصدار', t:'wilaya'},
-    {p:'client.nid_commune', l:'بلدية الإصدار', t:'commune', w:'client.nid_wilaya'}
+    {p:'client.nid_commune', l:'بلدية الإصدار', t:'commune', w:'client.nid_wilaya'},
+    {p:'client.nid_issuer', l:'جهة الإصدار', t:'select', o:['بلدية','دائرة']},
+    {p:'client.nid_daira', l:'الدائرة (عند اختيار دائرة)', t:'daira', w:'client.nid_wilaya'}
   ],
   'cl-act': [
     {p:'client.address', l:'العنوان الشخصي', t:'textarea', full:true},
+    {p:'client.address_fr', l:'العنوان المختصر بالفرنسية (للفاتورة)', full:true},
     {p:'client.phone', l:'رقم الهاتف', t:'tel'},
     {p:'client.profession', l:'المهنة'},
     {p:'client.activity', l:'النشاط التجاري', t:'activity'}
@@ -777,8 +792,7 @@ const CLIENT_GROUPS = {
   ],
   'cl-date': [
     {p:'client.request_date', l:'تاريخ الطلب', t:'date'},
-    {p:'client.sign_place', l:'مكان الإمضاء (في)'},
-    {p:'client.sign_date', l:'تاريخ الإمضاء', t:'date'}
+    {p:'client.sign_place', l:'مكان التحرير (افتراضيًا تندوف)'}
   ]
 };
 
@@ -840,8 +854,8 @@ function setPath(p,val){
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function flash(m){ const s=document.getElementById('status'); s.textContent=m; clearTimeout(flash.t); flash.t=setTimeout(()=>s.textContent='',3000); }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
-function fdate(d){ return d ? d.split('-').reverse().join('/') : '…………'; }
-function v(x){ return x ? esc(x) : '…………'; }
+function fdate(d){ return d ? d.split('-').reverse().join('/') : '/'; }
+function v(x){ return x ? esc(x) : '/'; }
 
 /* ============================================================
    بناء الواجهة من التعريفات
@@ -852,10 +866,11 @@ function fieldHTML(f){
   if(f.t==='select') ctl = `<select ${b}><option value="">— اختر —</option>${f.o.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
   else if(f.t==='textarea') ctl = `<textarea ${b} rows="2"></textarea>`;
   else if(f.t==='wilaya') ctl = `<select ${b}><option value="">— اختر الولاية —</option>${WILAYAS.map(w=>`<option>${w}</option>`).join('')}</select>`;
+  else if(f.t==='daira') ctl = `<input ${b} list="dl-${f.p}" placeholder="اكتب أو اختر">`;
   else if(f.t==='commune') ctl = `<input ${b} list="dl-${f.p}" placeholder="اكتب أو اختر">`;
   else if(f.t==='activity') ctl = `<input ${b} list="dl-activities" placeholder="اكتب الكود أو الاسم للبحث">`;
   else ctl = `<input type="${f.t||'text'}" ${b}>`;
-  const dl = f.t==='commune' ? `<datalist id="dl-${f.p}"></datalist>` : '';
+  const dl = (f.t==='commune'||f.t==='daira') ? `<datalist id="dl-${f.p}"></datalist>` : '';
   return `<label class="f${f.full?' full':''}"><span>${esc(f.l)}</span>${ctl}${dl}</label>`;
 }
 
@@ -893,9 +908,9 @@ document.getElementById('pf-add').addEventListener('click', ()=>{
 
 function refreshLists(){
   const all = [...ORG_FIELDS, ...Object.values(CLIENT_GROUPS).flat()];
-  all.filter(f=>f.t==='commune').forEach(f=>{
+  all.filter(f=>f.t==='commune'||f.t==='daira').forEach(f=>{
     const dl = document.getElementById('dl-'+f.p);
-    if(dl) dl.innerHTML = (COMMUNES_BY_WILAYA[getPath(f.w)]||[]).map(c=>`<option value="${esc(c)}">`).join('');
+    if(dl) dl.innerHTML = ((f.t==='daira' ? DAIRAS : COMMUNES_BY_WILAYA)[getPath(f.w)]||[]).map(c=>`<option value="${esc(c)}">`).join('');
   });
 }
 
@@ -1110,7 +1125,7 @@ document.getElementById('nav').addEventListener('click', e=>{ if(e.target.datase
 
 document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click', async ()=>{
   const k = b.dataset.form;
-  const SETS = { acq: ALL_FORMS, usage: ['use'] };
+  const SETS = { acq: ALL_FORMS, usage: ['use','card','plans','location','proforma'] };
   await renderLocation(); // صورة الموقع تُقرأ من الأرشيف قبل المعاينة
   showPreview(SETS[k] || [k]);
 }));

@@ -127,7 +127,7 @@ function addFromCatalog(){
   if(c === undefined) return flash('اختر صنفًا من القائمة');
   const qty = Math.max(1, +document.getElementById('pf-catalog-qty').value || 1);
   // نسخ السعر الحالي إلى الفاتورة: تغيير السعر لاحقًا لا يغيّر هذه الفاتورة
-  auditMutate('proforma.items', ()=>DB.proforma.items.push({ des: [c.name, c.model].filter(Boolean).join(' '), qty, pu: Number(c.price) || 0 }));
+  auditMutate('proforma.items', ()=>DB.proforma.items.push({ des: [c.name, c.model].filter(Boolean).join(' '), qty, pu: Number(c.price) || 0, cat: c.id }));
   save(); renderProforma(); bindAll();
   flash('أُضيف الصنف إلى الفاتورة');
 }
@@ -222,7 +222,7 @@ function ensureInvoiceNo(){
   if(!DB.proforma || DB.proforma.number || !(DB.proforma.items || []).length) return;
   DB.org = DB.org || {};
   DB.org.invoiceSeq = (Number(DB.org.invoiceSeq) || 0) + 1;
-  const y = (DB.proforma.date || new Date().toISOString()).slice(0, 4);
+  const y = new Date().toISOString().slice(0, 4);
   DB.proforma.number = `FP-${y}-${String(DB.org.invoiceSeq).padStart(4, '0')}`;
 }
 
@@ -246,3 +246,28 @@ async function ensurePersistent(){
     if(el) el.textContent = ok ? 'التخزين محمي: المتصفح لن يمسح بيانات البرنامج تلقائيًا.' : 'التخزين غير مؤكد: خذ نسخة احتياطية بين الحين والآخر.';
   }catch{}
 }
+
+
+/* تغيير سعر في قائمة الأسعار يمس الفاتورة الحالية فقط (الزبون الذي أمامك واللاحقون)، ولا يمس الفواتير المنجزة للزبائن السابقين لأنها محفوظة في سجلاتهم */
+document.addEventListener('change', e => {
+  const m = ((e.target && e.target.dataset && e.target.dataset.bind) || '').match(/^catalog\.(\d+)\.(name|model|price)$/);
+  if(!m || !DB.proforma) return;
+  const item = DB.catalog[+m[1]];
+  if(!item || !item.id) return;
+  let changed = false;
+  (DB.proforma.items || []).forEach(it => {
+    if(it.cat === item.id){
+      it.des = [item.name, item.model].filter(Boolean).join(' ');
+      it.pu = Number(item.price) || 0;
+      changed = true;
+    }
+  });
+  if(changed){ save(); renderProforma(); bindAll(); flash('تم تحديث سعر الصنف في الفاتورة الحالية'); }
+});
+
+/* زر تاريخ اليوم: يعيّن التاريخ للقسمين، ويُطبَّق تلقائيًا على كل وثائق القسم */
+document.getElementById('date-today').addEventListener('click', () => {
+  auditSet('client.date_acq', todayISO());
+  auditSet('client.date_use', todayISO());
+  save(); bindAll(); flash('تم تعيين تاريخ اليوم لوثائق الاقتناء والاستغلال');
+});
