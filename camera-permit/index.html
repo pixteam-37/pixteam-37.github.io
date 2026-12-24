@@ -991,7 +991,7 @@ function renderEquip(){
       <td><input data-bind="equip.${i}.model" list="dl-models"></td>
       <td class="qty">${esc(eqSection(e))}</td>
       <td class="qty">${esc(eqSub(e))}</td>
-      <td class="qty">${esc(eqOrigin(e))}</td>
+      <td class="qty">${e.brand === 'Autre marque' ? `<input data-bind="equip.${i}.origin" placeholder="اكتب البلد (مثل DZ)" style="width:110px">` : esc(eqOrigin(e))}</td>
       <td><select data-bind="equip.${i}.usage"><option value="">—</option><option>مهني</option><option>شخصي</option></select></td>
       <td><input data-bind="equip.${i}.place"></td>
       <td><textarea rows="2" data-bind="equip.${i}.serials"></textarea></td>
