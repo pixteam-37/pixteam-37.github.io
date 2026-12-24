@@ -51,7 +51,7 @@ const CAT_FAM_SEED = [
   ]},
   { ar: 'كابل كوكسيال', fr: 'Câble coaxial', steps: [
     { ar: 'المكان', fr: '', optional: false, opts: [['داخلي','intérieur'],['خارجي','extérieur']] },
-    { ar: 'الطول', fr: '', optional: false, opts: [['100 متر','100 m'],['305 متر','305 m']] }
+    { ar: 'الطول', fr: '', optional: false, opts: [['1 متر','1 m'],['100 متر','100 m'],['300 متر','300 m'],['500 متر','500 m']] }
   ]},
   { ar: 'بلوك تغذية', fr: "Bloc d'alimentation", steps: [
     { ar: 'عدد القنوات', fr: '', optional: false, opts: [['4 قنوات','4 voies'],['9 قنوات','9 voies'],['18 قناة','18 voies']] }
@@ -166,6 +166,14 @@ function ensureCatFam(){
       g.steps.forEach(x => { if(o[x.ar]) x.opts = JSON.parse(JSON.stringify(o[x.ar])); });
     });
     DB.catFamVer = 9;
+  }
+  // v10: الكابل الكوكسيال: الأطوال 1 و100 و300 و500 متر فقط، والكمية تُحدد في الفاتورة
+  if((DB.catFamVer || 0) < 10){
+    DB.catFam.forEach(g => {
+      if(g.ar !== 'كابل كوكسيال') return;
+      g.steps.forEach(x => { if(x.ar === 'الطول') x.opts = [['1 متر','1 m'],['100 متر','100 m'],['300 متر','300 m'],['500 متر','500 m']]; });
+    });
+    DB.catFamVer = 10;
   }
   // v5: إضافة خطوة السلسلة (Cooper / Lite / Sire Pro) لكاميرات HDTV و IP إن لم تكن موجودة
   if((DB.catFamVer || 0) < 5){
