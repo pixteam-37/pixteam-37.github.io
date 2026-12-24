@@ -511,6 +511,7 @@ function buildProforma(){
     </table>
     <div class="pf-words"><u><b>Arrêtée La Présente Facture en TTC a La Somme De :</b></u><br>${esc(amountWordsFR(ttc))}.</div>
     <div class="pf-sign"><u><b>Le gérant</b></u></div>
+    <div class="pf-stamp">Cachet et signature</div>
   </div>`;
 }
 

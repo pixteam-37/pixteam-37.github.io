@@ -26,8 +26,10 @@ async function buildPdfBlob(keys){
   await loadLib('jspdf', 'vendor/pdf/jspdf.umd.min.js');
   const pr = document.getElementById('print');
   await waitImages(pr);
-  const pages = [...pr.children].filter(el => !el.classList.contains('issues') && el.offsetHeight > 0);
+  const pages = [...pr.children].filter(el => !el.classList.contains('issues'));
   if(!pages.length){ flash('لا توجد صفحات للتصدير'); return null; }
+  const names = pages.map(el => el.classList.contains('pf') ? 'الفاتورة' : el.classList.contains('locp') ? 'موقع التركيب' : el.classList.contains('plp') ? 'المخطط' : el.classList.contains('ov') ? (el.classList.contains('land') ? 'البطاقة التقنية' : 'استمارة') : 'صفحة');
+  flash(`سيتم تضمين ${pages.length} صفحة: ${names.join('، ')}`);
   const { jsPDF } = window.jspdf;
   const M = 6;
   let pdf = null;
