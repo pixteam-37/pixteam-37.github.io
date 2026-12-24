@@ -1230,8 +1230,8 @@ document.getElementById('cat-add').addEventListener('click', () => {
   auditMutate('catalog', ()=>DB.catalog.push({ id: uid(), ar: '', fr: '', price: 0, rank: DB.catalog.length + 1 })); save(); renderCatalog(); renderCatalogSelect();
 });
 document.getElementById('cat-save-def').addEventListener('click', saveCatalogDefault);
-document.getElementById('cat-load-def').addEventListener('click', loadCatalogDefault);
-document.getElementById('cat-clear').addEventListener('click', clearCatalog);
+document.getElementById('cat-load-def').addEventListener('click', e => { if(!DB.catDefault) return loadCatalogDefault(); twoTap(e.currentTarget, 'اضغط مرة أخرى: استعادة الافتراضي', loadCatalogDefault); });
+document.getElementById('cat-clear').addEventListener('click', e => twoTap(e.currentTarget, 'اضغط مرة أخرى: تفريغ الكل', clearCatalog));
 document.getElementById('pf-catalog-add').addEventListener('click', addFromCatalog);
 document.getElementById('log-scope').addEventListener('change', renderLog);
 document.getElementById('log-confirm').addEventListener('click', auditConfirmAll);

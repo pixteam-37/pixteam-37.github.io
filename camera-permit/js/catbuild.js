@@ -188,7 +188,6 @@ function saveCatalogDefault(){
 }
 function loadCatalogDefault(){
   if(!DB.catDefault) return flash('لا يوجد افتراضي محفوظ بعد');
-  if(!confirm('استعادة الافتراضي المحفوظ؟ ستُستبدل قائمة الأصناف الحالية بالافتراضي. الفواتير السابقة لا تتغير.')) return;
   auditMutate('catalog', () => {
     DB.catalog = DB.catDefault.cat.map((x, i) => Object.assign({}, x, { id: uid(), rank: x.rank || i + 1 }));
   });
@@ -200,8 +199,19 @@ function loadCatalogDefault(){
 /* تفريغ الجدول كله دفعة واحدة. لا يعيد أي شيء تلقائيًا، والافتراضي المحفوظ يبقى كما هو */
 function clearCatalog(){
   if(!(DB.catalog || []).length) return flash('الجدول فارغ أصلًا');
-  if(!confirm(`حذف كل الأصناف (${DB.catalog.length}) من القائمة؟ الفواتير السابقة لا تتغير.`)) return;
   auditMutate('catalog', () => { DB.catalog = []; });
   save(); renderCatalog(); renderCatalogSelect();
   flash('فُرّغ جدول الأصناف');
+}
+
+/* تأكيد بضغطتين بدل نافذة confirm: بعض المتصفحات المدمجة في التطبيقات والهواتف تمنع نافذة التأكيد فلا يحدث شيء */
+function twoTap(btn, sureText, action){
+  if(btn.dataset.armed === '1'){
+    clearTimeout(btn._t); btn.dataset.armed = ''; btn.textContent = btn.dataset.label;
+    return action();
+  }
+  btn.dataset.label = btn.dataset.label || btn.textContent;
+  btn.dataset.armed = '1'; btn.textContent = sureText;
+  btn._t = setTimeout(() => { btn.dataset.armed = ''; btn.textContent = btn.dataset.label; }, 5000);
+  flash('اضغط الزر مرة أخرى خلال 5 ثوان للتأكيد');
 }
