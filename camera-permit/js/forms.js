@@ -113,7 +113,7 @@ const FORM_CFG = {
 };
 
 /* ---------- أدوات مساعدة ---------- */
-function clientName(){ const c = DB.client; return [c.first_name, c.last_name].filter(Boolean).join(' ') || ''; }
+function clientName(){ const c = DB.client; return [c.last_name, c.first_name].filter(Boolean).join(' ') || ''; }
 function birthPlace(){ const c = DB.client; return `${fdate(c.birth_date)} بـ بلدية ${orSlash(c.birth_commune)} ولاية ${orSlash(c.birth_wilaya)}`; }
 /* مكان صدور البطاقة: بلدية أو دائرة حسب الاختيار */
 function issuePlace(){ const c = DB.client; const di = c.nid_issuer === 'دائرة'; return `${di ? 'دائرة' : 'بلدية'} ${orSlash(di ? c.nid_daira : c.nid_commune)} ولاية ${orSlash(c.nid_wilaya)}`; }

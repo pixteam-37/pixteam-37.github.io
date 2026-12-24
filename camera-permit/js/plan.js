@@ -369,11 +369,18 @@ function plUndo(){
   PL.sel = null; plSave(); plRenderFloorSelect(); plRedraw(); plRenderProps();
 }
 
+/* مستويات المبنى: المخطط بدون طابق (محل أو مكان واحد) أو طابق محدد */
+const PL_LEVELS = ['الطابق الأرضي','الطابق الأول','الطابق الثاني','الطابق الثالث','الطابق الرابع','الطابق الخامس','السطح'];
+function plLevelLabel(f){ return f.name || 'بدون طابق (مكان واحد)'; }
 function plRenderFloorSelect(){
   const sel = document.getElementById('pl-floor');
-  sel.innerHTML = DB.plans.map((f, i) => `<option value="${i}">${esc(f.name)}</option>`).join('');
+  sel.innerHTML = DB.plans.map((f, i) => `<option value="${i}">${esc(plLevelLabel(f))}</option>`).join('');
   sel.value = PL.floor;
-  document.getElementById('pl-fname').value = plFloor().name;
+  const lv = document.getElementById('pl-fname');
+  const cur = plFloor().name || '';
+  const opts = ['', ...PL_LEVELS, ...(cur && !PL_LEVELS.includes(cur) ? [cur] : [])];
+  lv.innerHTML = opts.map(o => `<option value="${esc(o)}">${esc(o || 'بدون طابق (مكان واحد)')}</option>`).join('');
+  lv.value = cur;
   const lg = document.getElementById('pl-legend');
   if(lg) lg.checked = plFloor().legend !== false;
   const lb = document.getElementById('pl-labels');
@@ -664,9 +671,9 @@ function initPlan(){
   if(lb){ lb.checked = plFloor().labels !== false; lb.addEventListener('change', e => { plFloor().labels = e.target.checked; plSave(); plRedraw(); }); }
   syncLegend();
   document.getElementById('pl-floor').addEventListener('change', e => { PL.floor = +e.target.value; PL.sel = null; plRenderFloorSelect(); plRedraw(); plRenderProps(); });
-  document.getElementById('pl-fname').addEventListener('input', e => { plFloor().name = e.target.value || 'طابق'; plRenderFloorSelect(); plSave(); });
+  document.getElementById('pl-fname').addEventListener('change', e => { plFloor().name = e.target.value; plRenderFloorSelect(); plSave(); plRedraw(); });
   document.getElementById('pl-add-floor').addEventListener('click', () => {
-    DB.plans.push({ id: uid(), name: 'طابق ' + (DB.plans.length + 1), bg: null, items: [] });
+    DB.plans.push({ id: uid(), name: '', bg: null, items: [] });
     PL.floor = DB.plans.length - 1; PL.sel = null; plSave(); plRenderFloorSelect(); plRedraw(); plRenderProps();
   });
   document.getElementById('pl-del-floor').addEventListener('click', () => {
@@ -733,10 +740,13 @@ function plFloorPNG(floor){
 
 /* الطباعة: صفحة لكل طابق بنفس ترتيب الملف (بعد البطاقة التقنية) */
 function buildPlans(){
-  const site = (DB.client && DB.client.site_name) || '/';
+  // عنوان ثابت: مخطط تموضع الكاميرات، مع الطابق إن وُجد، وتحته عنوان المكان ورقم الهاتف كما في موقع التركيب
+  const info = siteRows().filter(([l]) => l === 'العنوان' || l === 'الهاتف');
+  const rows = info.map(([l, v]) => `<div><b>${esc(l)}:</b> ${esc(v)}</div>`).join('');
   return DB.plans.map(f => `<div class="plp land">
-      <div class="plt">مخطط ${esc(f.name)} — ${esc(site)}</div>
+      <div class="plt">مخطط تموضع الكاميرات${f.name ? ' — ' + esc(f.name) : ''}</div>
       <img src="${plFloorPNG(f)}" alt="">
+      <div class="sinfo plinfo"><div class="sinfo-t">${esc(siteLabel())}</div>${rows}</div>
     </div>`).join('');
 }
 FORMS.plans = buildPlans;

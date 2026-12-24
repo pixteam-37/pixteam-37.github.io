@@ -33,6 +33,13 @@ function siteRows(){
   return rows;
 }
 /* موقع التركيب كما يظهر على الشاشة وفي الطباعة: الصورة ثم المعلومات أسفلها */
+/* عنوان المكان: «محل السيد اللقب الاسم» أو اسم المؤسسة (يُستعمل في موقع التركيب والمخطط) */
+function siteLabel(){
+  const c = DB.client || {};
+  if(isOrgClient()) return c.site_name || '/';
+  const kind = (c.site_type || 'محل').replace(/\s*تجاري\s*$/, '').trim() || 'محل';
+  return `${kind} السيد ${clientName() || '/'}`;
+}
 function siteBlockHTML(src){
   // العنوان الأعلى: للشخص الطبيعي "محل السيد فلان"، وللمؤسسة أو الإدارة اسمها كما هو
   const c = DB.client || {};
