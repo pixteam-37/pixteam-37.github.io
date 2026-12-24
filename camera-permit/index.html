@@ -785,7 +785,7 @@ const CLIENT_GROUPS = {
     {p:'client.phone_kind', l:'نوع الهاتف الأول', t:'select', o:['شخصي','أرضي']},
     {p:'client.phone2', l:'رقم هاتف ثانٍ (اختياري)', t:'tel'},
     {p:'client.phone2_kind', l:'نوع الهاتف الثاني', t:'select', o:['شخصي','أرضي']},
-    {p:'client.profession', l:'المهنة'},
+    {p:'client.profession', l:'المهنة', t:'profession'},
     {p:'client.activity', l:'النشاط التجاري', t:'activity'}
   ],
   'cl-site': [
@@ -901,6 +901,7 @@ function fieldHTML(f){
   if(f.t==='select') ctl = `<select ${b}><option value="">— اختر —</option>${f.o.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
   else if(f.t==='textarea') ctl = `<textarea ${b} rows="2"></textarea>`;
   else if(f.t==='wilaya') ctl = `<select ${b}><option value="">— اختر الولاية —</option>${WILAYAS.map(w=>`<option>${w}</option>`).join('')}</select>`;
+  else if(f.t==='profession') ctl = `<input ${b} list="dl-professions" placeholder="اختر من القائمة أو اكتب مهنة أخرى">`;
   else if(f.t==='daira') ctl = `<input ${b} list="dl-${f.p}" placeholder="اكتب أو اختر">`;
   else if(f.t==='commune') ctl = `<input ${b} list="dl-${f.p}" placeholder="اكتب أو اختر">`;
   else if(f.t==='activity') ctl = `<input ${b} list="dl-activities" placeholder="اكتب الكود أو الاسم للبحث">`;
@@ -919,6 +920,13 @@ function renderStatic(){
   act.id = 'dl-activities';
   act.innerHTML = ACTIVITY_OPTIONS.map(o => `<option value="${esc(o.value)}">`).join('');
   document.body.appendChild(act);
+  // المهن: قائمة مبدئية + كل مهنة كتبتها سابقًا لزبون آخر، فتتراكم الخيارات تلقائيًا
+  const pros = new Set(PROFESSION_OPTIONS);
+  Object.values(DB.records || {}).forEach(r => { const v = String((r.client || {}).profession || '').trim(); if(v) pros.add(v); });
+  const dp = document.createElement('datalist');
+  dp.id = 'dl-professions';
+  dp.innerHTML = [...pros].map(o => `<option value="${esc(o)}">`).join('');
+  document.body.appendChild(dp);
 }
 
 function renderProforma(){
@@ -973,6 +981,7 @@ const EQ_FIELDS = [
   ['des','التعيين'],['brand','العلامة'],['model','الموديل'],['section','القسم'],['subsection','القسم الفرعي'],
   ['origin','بلد المنشأ'],['usage','الاستعمال'],['place','مكان الاستعمال']
 ];
+const PROFESSION_OPTIONS = ['صاحب مسكن','مالك محل','مسير','مدير','تاجر','صاحب مؤسسة','مقاول','موظف','طبيب','مهندس','محامي','صيدلي','معلم أو أستاذ','فلاح','حرفي','أخرى'];
 const BRAND_OPTIONS = '<option value="">— اختر —</option>' + BRANDS.map(b => `<option>${b.name}</option>`).join('');
 document.getElementById('bulk-brand').innerHTML = BRAND_OPTIONS;
 document.getElementById('ocr-brand').innerHTML = BRAND_OPTIONS;
