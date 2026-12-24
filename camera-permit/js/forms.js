@@ -12,7 +12,7 @@ const FORM_CFG = {
     first: () => [
       { x0: 300, y0: 600, x1: 1310, y1: 662, fs: 20, t: idLine() },
       { x0: 330, y0: 670, x1: 1380, y1: 712, fs: 22, t: DB.client.address },
-      { x0: 330, y0: 728, x1: 1150, y1: 768, fs: 22, t: [DB.client.profession, DB.client.activity].filter(Boolean).join(' - ') }
+      { x0: 330, y0: 728, x1: 1150, y1: 768, fs: 22, t: [DB.client.profession, actName(DB.client.activity)].filter(Boolean).join(' - ') }
     ],
     table: { top: 1014, bottom: 1860, rowH: 60, font: 20, cols: [
       { x0: 1311, x1: 1568, f: e => e.des },
@@ -33,9 +33,9 @@ const FORM_CFG = {
       { x0: 190, y0: 496, x1: 1330, y1: 540, fs: 18, t: clientName() },
       { x0: 190, y0: 553, x1: 1390, y1: 592, fs: 20, t: birthPlace() },
       { x0: 190, y0: 606, x1: 1390, y1: 645, fs: 20, t: DB.client.nationality },
-      { x0: 190, y0: 666, x1: 1420, y1: 706, fs: 20, t: DB.client.address },
+      { x0: 190, y0: 666, x1: 1420, y1: 706, fs: 20, t: actAddr() },
       { x0: 190, y0: 726, x1: 1420, y1: 766, fs: 20, t: DB.client.profession },
-      { x0: 190, y0: 786, x1: 1310, y1: 826, fs: 20, t: DB.client.activity },
+      { x0: 190, y0: 786, x1: 1310, y1: 826, fs: 20, t: actName(DB.client.activity) },
       { x0: 190, y0: 844, x1: 1300, y1: 884, fs: 20, t: DB.org.accred || '' }
     ],
     table: { top: 1107, bottom: 1722, rowH: 40, font: 19, cols: [
@@ -68,7 +68,7 @@ const FORM_CFG = {
         { x0: 60, y0: 1113, x1: 570, y1: 1150, fs: 20, t: c.passport_issuer },
         { x0: 820, y0: 1163, x1: 1370, y1: 1200, fs: 20, t: fdate(c.passport_date) },
         { x0: 60, y0: 1163, x1: 470, y1: 1200, fs: 20, t: fdate(c.passport_expiry) },
-        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: c.activity },
+        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: actName(c.activity) },
         { x0: 60, y0: 1318, x1: 1430, y1: 1358, fs: 22, t: c.site_address },
         { x0: 1120, y0: 1420, x1: 1455, y1: 1460, fs: 19, t: c.phone },
         { x0: 680, y0: 1420, x1: 1000, y1: 1460, fs: 19, t: c.fax },
@@ -122,6 +122,10 @@ function setDate(){ const c = DB.client; return (DATE_SET === 'use' ? c.date_use
 /* الحقل الفارغ يُكتب بالإشارة / */
 function orSlash(x){ const s = (x === undefined || x === null) ? '' : String(x).trim(); return s || '/'; }
 function cardRecipient(){ const c = DB.client; return [c.site_type, 'السيد ' + clientName(), c.site_address, c.site_commune ? 'بلدية ' + c.site_commune : '', c.site_wilaya ? 'ولاية ' + c.site_wilaya : ''].filter(Boolean).join(' - '); }
+/* النشاط في الاستمارات: الاسم فقط بدون الكود (مثلًا "50-12-02 حلويات" تصبح "حلويات") */
+function actName(x){ return String(x || '').replace(/^\s*\d{1,3}(\s*-\s*\d{1,3})*\s*[-–:،]?\s*/, '').trim(); }
+/* عنوان "بصفتي مسير الشركة": مكان استغلال نظام المراقبة، وإلا العنوان الشخصي */
+function actAddr(){ return DB.client.site_address || DB.client.address || ''; }
 function idLine(){
   const c = DB.client;
   return clientName(); // طلب الرخصة: الاسم فقط دون رقم البطاقة أو الأب والأم
