@@ -382,7 +382,7 @@ async function ocrRun(id){
       // المطابقة بالرقم التسلسلي لا بالصورة فقط: أي صورة لنفس الملصق تعيد الربط بسجله
       const L = labelsObj(), fresh = parseLabel(text);
       const hit = fresh.serials.find(x => L[x]);
-      const rowOf = sn => (DB.equip || []).some(e => (e.serials || '').split('\n').map(x => x.trim()).includes(sn));
+      const rowOf = sn => (DB.equip || []).some(e => String(e.serials || '').split('\n').map(nser).includes(nser(sn)));
       const prev = (L[hit] && rowOf(hit) && L[hit]) || (Object.values(L).find(l => l.docId === doc.id && rowOf(l.serial)) || null);
       const P = prev ? { model: prev.model || '', serials: [prev.serial], prev: true } : fresh;
       document.getElementById('ocr-model').value = P.model;
@@ -417,7 +417,7 @@ document.getElementById('archive').addEventListener('click', e => {
 });
 /* إضافة الملصق المقروء إلى الجدول مباشرة (تُستدعى بعد القراءة وعند زر التعبئة) */
 function labelApplyNow(){
-    const serial = (document.getElementById('ocr-serials').value.split('\n').map(x => x.trim()).filter(Boolean))[0];
+    const serial = nser((document.getElementById('ocr-serials').value.split('\n').map(x => nser(x)).filter(Boolean))[0]);
     if(!serial) return flash('لا يوجد رقم تسلسلي لإضافته');
     const model = document.getElementById('ocr-model').value.trim();
     const brand = document.getElementById('ocr-brand').value;
@@ -432,7 +432,7 @@ function labelApplyNow(){
     }
     const existing = L[serial];
     // الرقم موجود في جدول المعدات؟ إن حُذف التجهيز من الجدول يُعاد إضافته عند القراءة
-    const rowHas = (DB.equip || []).find(e => (e.serials || '').split('\n').map(x => x.trim()).includes(serial));
+    const rowHas = (DB.equip || []).find(e => String(e.serials || '').split('\n').map(nser).includes(serial));
     if(existing && rowHas){
       const same = existing.des === des && existing.brand === brand && existing.model === model;
       if(same) return flash(`الرقم ${serial} مسجل بنفس المعلومات، ولا يوجد تغيير`);

@@ -24,6 +24,14 @@ function ensureRecords(){
   if(!DB.catalog) DB.catalog = [];
   // لا يُنشأ زبون تلقائيًا: يبدأ البرنامج فارغًا حتى يضغط المستخدم "زبون جديد"
   if(DB.active && !DB.records[DB.active]) DB.active = null;
+  // تطبيع الأرقام التسلسلية مرة واحدة في كل الملفات (المسافات والرموز الخفية) حتى تتطابق الملصقات مع الجدول
+  if(!localStorage.getItem('permit-serial-norm-v1')){
+    const fixLabels = L => { if(!L) return L; const out = {}; for(const k of Object.keys(L)){ const key = nser(L[k].serial || k); out[key] = Object.assign({}, out[key] || {}, L[k], { serial: key }); } return out; };
+    const fixEquip = rows => (rows || []).forEach(e => { if(e.serials) e.serials = String(e.serials).split('\n').map(nser).filter(Boolean).join('\n'); });
+    fixEquip(DB.equip); DB.labels = fixLabels(DB.labels) || {};
+    for(const id of Object.keys(DB.records)){ const r = DB.records[id]; fixEquip(r.equip); if(r.labels) r.labels = fixLabels(r.labels); }
+    localStorage.setItem('permit-serial-norm-v1', '1');
+  }
   // تنظيف مرة واحدة: إزالة الملفات الفارغة (بلا اسم ولا معدات ولا بنود) التي أنشأها الخلل السابق
   if(!localStorage.getItem('permit-blank-clean-v1')){
     for(const id of Object.keys(DB.records)){

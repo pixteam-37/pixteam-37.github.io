@@ -13,15 +13,26 @@ const REQ_FIELDS = [
 ];
 
 /* الأرقام التسلسلية في التجهيزات وسجلات الملصقات */
+/* تطبيع الرقم التسلسلي: يزيل المسافات والرموز الخفية (اتجاه النص) وحروف الصيغة الكبيرة، حتى تتطابق الملصقات مع الجدول */
+function nser(s){ return String(s || '').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0\s]/g, '').toUpperCase(); }
 function serialRows(){
   const out = [];
-  (DB.equip || []).forEach((e, i) => (e.serials || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(s => out.push({ s, e, i })));
+  (DB.equip || []).forEach((e, i) => String(e.serials || '').split('\n').map(nser).filter(Boolean).forEach(s => out.push({ s, e, i })));
   return out;
 }
 function labelsObj(){ DB.labels = DB.labels || {}; return DB.labels; }
+/* الملصقات بمفاتيح مطبّعة (تُدمج المكررة بعد التطبيع) */
+function labelsNorm(){
+  const L = labelsObj(), out = {};
+  for(const k of Object.keys(L)){
+    const key = nser(L[k].serial || k);
+    out[key] = Object.assign({}, out[key] || {}, L[k], { serial: key });
+  }
+  return out;
+}
 
 function eqStats(){
-  const rows = DB.equip || [], L = labelsObj(), ser = serialRows();
+  const rows = DB.equip || [], L = labelsNorm(), ser = serialRows();
   const cnt = {};
   ser.forEach(x => cnt[x.s] = (cnt[x.s] || 0) + 1);
   const labels = Object.values(L);
