@@ -369,7 +369,7 @@ function fitOverlays(){
 }
 /* التحكم اليدوي: النقر على سطر في المعاينة يُظهر شريطًا لتكبير/تصغير خطه */
 function lineSelect(el){
-  document.querySelectorAll('#print .tx.sel').forEach(x => x.classList.remove('sel'));
+  document.querySelectorAll('#print .tx.sel, #print .apprline.sel').forEach(x => x.classList.remove('sel'));
   el.classList.add('sel');
   let bar = document.getElementById('fs-bar');
   if(!bar){
