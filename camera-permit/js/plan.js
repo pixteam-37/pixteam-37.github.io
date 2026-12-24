@@ -420,7 +420,7 @@ function plRenderProps(){
   if(PL_CAM_TYPES.includes(it.t)){
     const p = plCamParams(it);
     html += `<div class="plrow"><label>المدى <input type="range" id="pl-r" min="60" max="320" value="${p.r}"> <span id="pl-r-v">${p.r}</span></label>
-      <label>زاوية الرؤية <input type="range" id="pl-fov" min="20" max="120" value="${p.fov}"> <span id="pl-fov-v">${p.fov}°</span></label></div>`;
+      <label>زاوية الرؤية <input type="range" id="pl-fov" min="20" max="180" value="${p.fov}"> <span id="pl-fov-v">${p.fov}°</span></label></div>`;
     const used = plUsedSerials(it.id);
     const opts = plAllSerials().map(sn => used.has(sn)
       ? `<option value="${esc(sn)}" disabled>${esc(sn)} (مربوط بـ ${esc(used.get(sn))})</option>`
