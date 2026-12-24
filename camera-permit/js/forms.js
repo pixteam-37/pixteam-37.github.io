@@ -14,7 +14,7 @@ const FORM_CFG = {
       { x0: 330, y0: 670, x1: 1380, y1: 712, fs: 22, t: DB.client.address },
       { x0: 330, y0: 728, x1: 1150, y1: 768, fs: 22, t: [DB.client.profession, actName(DB.client.activity)].filter(Boolean).join(' - ') }
     ],
-    table: { top: 1014, bottom: 1860, rowH: 60, font: 20, lines: true, cols: [
+    table: { top: 1014, bottom: 1860, rowH: 60, font: 24, lines: true, cols: [
       { x0: 1311, x1: 1568, mode: 'first', f: e => e.des },
       { x0: 1029, x1: 1311, mode: 'first', f: e => e.brand || '' },
       { x0: 904, x1: 1029, mode: 'first', f: e => eqQty(e) },
@@ -38,7 +38,7 @@ const FORM_CFG = {
       { x0: 190, y0: 786, x1: 1310, y1: 826, fs: 20, t: actName(DB.client.activity) },
       { x0: 190, y0: 844, x1: 1300, y1: 884, fs: 20, t: DB.org.accred || '' }
     ],
-    table: { top: 1107, bottom: 1722, rowH: 40, font: 19, lines: true, cols: [
+    table: { top: 1107, bottom: 1722, rowH: 40, font: 24, lines: true, cols: [
       { x0: 1297, x1: 1547, mode: 'first', f: e => e.des },
       { x0: 999, x1: 1297, mode: 'first', f: e => e.brand || '' },
       { x0: 759, x1: 999, mode: 'first', keep: true, f: e => eqSection(e) },
@@ -190,20 +190,18 @@ function buildPages(key){
   const perPage = slots.length;
   const chunks = [];
   // جدول الاقتناء والاستغلال: إن كانت الأسطر أقل من قالب الجدول تُوزَّع على ارتفاعه (بحد أقصى ضعف ارتفاع السطر)
-  const distribute = false; // الجدول يبقى كما في الاستمارة، بلا تقسيم أو خطوط إضافية
+  // جدول الاقتناء والاستغلال: الأسطر تتوزع على كل خانات الجدول الأصلية (بين كل سطر وسطر فراغ)
+  // دون رسم أي خطوط جديدة، فيبدو الجدول ممتلئًا ويبقى مطابقًا للاستمارة
+  const spread = (key === 'buy' || key === 'use') && !T.rowsY;
   for(let i = 0; i < Math.max(rows.length, 1); i += perPage) chunks.push(rows.slice(i, i + perPage));
   return chunks.map((chunk, pi) => {
     let items = pi === 0 ? cfg.first() : [];
     let rowSlots = slots;
-    if(distribute && chunk.length && chunk.length < perPage){
-      const n = chunk.length, total = T.bottom - T.top;
-      const rh = total / n; // توزيع على كامل ارتفاع الجدول
-      const xs = [...new Set(T.cols.flatMap(c => [c.x0, c.x1]))].sort((a, b) => a - b);
-      const x0 = xs[0], x1 = xs[xs.length - 1], bottomOrig = T.top + perPage * T.rowH;
-      items.push({ x0: x0 - 8, x1: x1 + 8, y0: T.top - 2, y1: bottomOrig + 4, bg: '#fff' });
-      for(let i = 0; i <= n; i++) items.push({ x0, x1, y0: T.top + i * rh - 1, y1: T.top + i * rh + 1, bg: '#000' });
-      xs.forEach(x => items.push({ x0: x - 1, x1: x + 1, y0: T.top, y1: T.top + n * rh, bg: '#000' }));
-      rowSlots = Array.from({ length: n }, (_, i) => [T.top + i * rh, T.top + (i + 1) * rh]);
+    if(spread && chunk.length && chunk.length < perPage){
+      const n = chunk.length;
+      // أسطر قليلة: تُوسَّط في وسط الجدول. أسطر كثيرة: تتوزع بين أول الجدول وآخره
+      const idx = i => n <= 3 ? Math.floor((perPage - n) / 2) + i : Math.round(i * (perPage - 1) / (n - 1));
+      rowSlots = chunk.map((_, i) => slots[idx(i)]);
     }
     chunk.forEach((e, i) => {
       const [y0, y1] = rowSlots[i];
@@ -217,8 +215,7 @@ function buildPages(key){
         }
         if(mode === 'once'){ // كلمة واحدة لكل الجدول (مثل: مهني، مكان الاستعمال)
           if(pi === 0 && i === 0){
-            const last = rowSlots[Math.min(chunk.length, perPage) - 1];
-            items.push({ x0: col.x0, x1: col.x1, y0: rowSlots[0][0], y1: last[1], fs: T.font, cell: true, vert: !!col.vert, t: String(col.f(rows[0]) ?? '') });
+            items.push({ x0: col.x0, x1: col.x1, y0: T.top, y1: T.top + perPage * (T.rowH || (slots[0][1] - slots[0][0])), fs: T.font, cell: true, vert: !!col.vert, t: String(col.f(rows[0]) ?? '') });
           }
           return;
         }
