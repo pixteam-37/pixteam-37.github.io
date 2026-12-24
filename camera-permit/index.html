@@ -968,6 +968,8 @@ function eqQty(e){ if(e.qty) return e.qty; const n = (e.serials||'').split('\n')
 function refreshModelList(){ document.getElementById('dl-models').innerHTML = (DB.models || []).map(m => `<option value="${esc(m)}">`).join(''); }
 
 function renderEquip(){
+  // جهاز التسجيل دائمًا في الأعلى، ثم الكاميرات (ترتيب ثابت للجدول)
+  DB.equip.sort((a, b) => (eqIsRec(a) ? 0 : 1) - (eqIsRec(b) ? 0 : 1));
   refreshModelList();
   const t = document.getElementById('eq-table');
   t.innerHTML = `<thead><tr><th>#</th>${EQ_FIELDS.map(([,l])=>`<th>${l}</th>`).join('')}<th>الأرقام التسلسلية (سطر لكل جهاز)</th><th>الكمية</th><th></th></tr></thead><tbody>` +

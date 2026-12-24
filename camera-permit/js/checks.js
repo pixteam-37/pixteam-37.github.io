@@ -28,8 +28,9 @@ function eqStats(){
   return {
     devCam: rows.filter(e => !eqIsRec(e)).reduce((n, e) => n + eqQty(e), 0),
     devRec: rows.filter(e => eqIsRec(e)).reduce((n, e) => n + eqQty(e), 0),
-    labCam: labels.filter(l => l.kind !== 'rec').length,
-    labRec: labels.filter(l => l.kind === 'rec').length,
+    // لا تُحسب الملصقات المحفوظة التي لا يوجد لها تجهيز في الجدول (حُذف)
+    labCam: labels.filter(l => cnt[l.serial] && l.kind !== 'rec').length,
+    labRec: labels.filter(l => cnt[l.serial] && l.kind === 'rec').length,
     noLabel: ser.filter(x => !L[x.s]).map(x => x.s),
     orphan: Object.keys(L).filter(s => !cnt[s]),
     dup: Object.keys(cnt).filter(s => cnt[s] > 1),
@@ -43,7 +44,6 @@ function eqIssues(){
   if(s.devCam !== s.labCam) out.push(`عدد الكاميرات في التجهيزات (${s.devCam}) لا يطابق عدد ملصقات الكاميرات (${s.labCam})`);
   if(s.devRec !== s.labRec) out.push(`عدد أجهزة التسجيل في التجهيزات (${s.devRec}) لا يطابق عدد ملصقات أجهزة التسجيل (${s.labRec})`);
   if(s.noLabel.length) out.push(`أرقام تسلسلية بلا ملصق مرتبط: ${s.noLabel.join('، ')}`);
-  if(s.orphan.length) out.push(`ملصقات بلا تجهيز مرتبط: ${s.orphan.join('، ')}`);
   if(s.dup.length) out.push(`أرقام تسلسلية مكررة: ${s.dup.join('، ')}`);
   if(s.noSerial) out.push(`${s.noSerial} تجهيز بلا رقم تسلسلي`);
   return out;

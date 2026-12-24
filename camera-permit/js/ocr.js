@@ -430,7 +430,9 @@ function ocrApply(){
       renameSerial(byDoc.serial, serial);
     }
     const existing = L[serial];
-    if(existing){
+    // الرقم موجود في جدول المعدات؟ إن حُذف التجهيز من الجدول يُعاد إضافته عند القراءة
+    const rowHas = (DB.equip || []).find(e => (e.serials || '').split('\n').map(x => x.trim()).includes(serial));
+    if(existing && rowHas){
       const same = existing.des === des && existing.brand === brand && existing.model === model;
       if(same) return flash(`الرقم ${serial} مسجل بنفس المعلومات، ولا يوجد تغيير`);
       const ok = confirm(`الرقم ${serial} مسجل مسبقًا بملصق (${existing.des || ''} - ${existing.brand || 'بدون علامة'} ${existing.model || ''}).\n\nهل تريد تعديل معلوماته المرتبطة بهذا الملصق بالقراءة الجديدة (${des} - ${brand || 'بدون علامة'} ${model})؟`);
@@ -439,15 +441,17 @@ function ocrApply(){
       refreshModelList(); save(); bindAll(); renderEquip(); renderChecks();
       return flash(`عُدّل الملصق المرتبط بالرقم ${serial}`);
     }
-    const row = (DB.equip || []).find(e => (e.serials || '').split('\n').map(s => s.trim()).includes(serial));
-    if(row){
-      // الرقم موجود في التجهيزات بلا ملصق: نربطه بالملصق دون إنشاء تجهيز جديد
+    if(rowHas){
+      // التجهيز موجود بلا ملصق: نربطه بالملصق دون إنشاء تجهيز ثانٍ
       updateLabelEquip(serial, { kind, des, brand, model, docId: OCR.cur.id });
       refreshModelList(); save(); bindAll(); renderEquip(); renderChecks();
       return flash(`رُبط الملصق بالرقم ${serial} الموجود في التجهيزات`);
     }
+    // لا يوجد تجهيز بهذا الرقم (ربما حُذف): نعيد إضافته مباشرة ونحدّث سجل الملصق
     L[serial] = { serial, kind, des, brand, model, docId: OCR.cur.id, created: new Date().toISOString() };
     addEquip({ des, brand, model, serials: serial });
+    refreshModelList(); save(); bindAll(); renderEquip(); renderChecks();
+    return flash(`أُضيف التجهيز المرتبط بالملصق الرقم ${serial}`);
     refreshModelList(); save(); bindAll(); renderEquip(); renderChecks();
     return flash(`أُضيف التجهيز المرتبط بالملصق الرقم ${serial}`);
   }
