@@ -235,6 +235,7 @@ function locPointerUp(e){
 }
 
 function initLocation(){
+  document.getElementById('map-capture').addEventListener('click', mapCapture);
   document.getElementById('loc-shot').addEventListener('click', async () => {
     const c = await captureScreen(); if(c) openCrop(c);
   });
@@ -276,3 +277,80 @@ function buildLocation(){
   return `<div class="plp locp"><div class="plt">موقع التركيب — ${esc(site)}</div>${siteBlockHTML(LOC.doc.dataUrl)}</div>`;
 }
 FORMS.location = buildLocation;
+
+
+/* ---------- صورة الموقع من الإحداثيات (بدون لقطة شاشة) ---------- */
+const MAP_SOURCES = {
+  street: { url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, credit: '© OpenStreetMap contributors' },
+  sat: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, credit: 'Esri, Maxar, Earthstar Geographics' }
+};
+/* يقبل: 36.912345, 8.401234 أو 36°54'44"N 8°24'04"E */
+function parseLatLng(str){
+  const t = normDigits(String(str || '')).replace(/[٫،]/g, '.').trim();
+  const dms = [...t.matchAll(/(\d{1,3})\s*°\s*(\d{1,2})\s*['′]\s*(\d{1,2}(?:\.\d+)?)\s*["″]?\s*([NSEW])?/gi)];
+  if(dms.length >= 2){
+    const v = m => { const d = (+m[1]) + (+m[2]) / 60 + (+m[3]) / 3600; return /[SW]/i.test(m[4] || '') ? -d : d; };
+    const a = v(dms[0]), b = v(dms[1]);
+    return /[EW]/i.test(dms[0][4] || '') || /[NS]/i.test(dms[1][4] || '') ? { lat: /[EW]/i.test(dms[0][4]||'') ? b : a, lng: /[EW]/i.test(dms[0][4]||'') ? a : b } : { lat: a, lng: b };
+  }
+  const m = t.match(/(-?\d{1,3}(?:\.\d+)?)\s*°?\s*([NS])?\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*°?\s*([EW])?/i);
+  if(!m) return null;
+  let lat = +m[1], lng = +m[3];
+  if(m[2] && /S/i.test(m[2])) lat = -Math.abs(lat);
+  if(m[4] && /W/i.test(m[4])) lng = -Math.abs(lng);
+  if(Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
+function lonLatToTile(lat, lng, z){
+  const n = Math.pow(2, z), latR = lat * Math.PI / 180;
+  return { x: (lng + 180) / 360 * n, y: (1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2 * n };
+}
+function loadTile(url){
+  return new Promise((res, rej) => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => res(img); img.onerror = () => rej(new Error('تعذر تحميل الخريطة. تحقق من الإنترنت.'));
+    img.src = url;
+  });
+}
+async function mapCapture(){
+  const st = document.getElementById('map-status');
+  const pt = parseLatLng(document.getElementById('map-coords').value);
+  if(!pt){ st.textContent = 'الإحداثيات غير مفهومة. انسخها من Google Earth بالشكل: 36.912345, 8.401234'; return; }
+  const z = +document.getElementById('map-zoom').value || 18;
+  const src = MAP_SOURCES[document.getElementById('map-style').value] || MAP_SOURCES.street;
+  const W = 1200, H = 900, T = 256;
+  const c = lonLatToTile(pt.lat, pt.lng, z);
+  const px0 = c.x * T - W / 2, py0 = c.y * T - H / 2;
+  const tx0 = Math.floor(px0 / T), ty0 = Math.floor(py0 / T);
+  const tx1 = Math.floor((px0 + W) / T), ty1 = Math.floor((py0 + H) / T);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#e5e7eb'; g.fillRect(0, 0, W, H);
+  st.textContent = 'جارٍ تحميل صورة المكان...';
+  try{
+    const jobs = [];
+    for(let ty = ty0; ty <= ty1; ty++) for(let tx = tx0; tx <= tx1; tx++){
+      const max = Math.pow(2, z);
+      if(ty < 0 || ty >= max) continue;
+      const wx = ((tx % max) + max) % max;
+      jobs.push(loadTile(src.url(z, wx, ty)).then(img => g.drawImage(img, tx * T - px0, ty * T - py0, T, T)));
+    }
+    await Promise.all(jobs);
+  }catch(e){
+    st.textContent = e.message; return;
+  }
+  // علامة المكان في المنتصف تمامًا
+  const mx = W / 2, my = H / 2;
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(mx, my + 34, 16, 6, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(mx, my + 34); g.lineTo(mx - 16, my - 6); g.lineTo(mx + 16, my - 6); g.closePath();
+  g.fillStyle = '#dc2626'; g.fill();
+  g.beginPath(); g.arc(mx, my - 22, 22, 0, Math.PI * 2); g.fillStyle = '#dc2626'; g.fill();
+  g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke();
+  g.beginPath(); g.arc(mx, my - 22, 8, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+  // الحقوق وإحداثيات المكان أسفل الصورة
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, H - 30, W, 30);
+  g.fillStyle = '#111'; g.font = '16px Arial'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(`${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}   |   ${src.credit}`, 10, H - 15);
+  st.textContent = 'تم التقاط الصورة. حدّد الحواف إن لزم ثم اضغط تأكيد.';
+  openCrop(cv);
+}

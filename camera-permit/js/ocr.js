@@ -295,6 +295,11 @@ async function ocrRun(id){
     ocrStatus(dates.length
       ? 'تمت القراءة. راجع كل قيمة قبل التعبئة، فالقراءة من الصور قد تخطئ.'
       : 'تمت القراءة ولم يُعثر على تاريخ. أدخل القيم يدويًا أو صحح النص.');
+    // التعبئة تلقائية بعد القراءة، وتبقى كل قيمة قابلة للتعديل ومسجلة في سجل التغييرات
+    if(doc.kind !== 'cam_label'){
+      const filled = ocrApply();
+      if(filled) ocrStatus(`تمت تعبئة ${filled} حقل تلقائيًا من القراءة. راجع كل قيمة وعدّلها إن لزم الأمر، وكل تعديل يمكن التراجع عنه.`);
+    }
   }catch(err){
     ocrStatus('تعذرت القراءة: ' + (err.message || err));
   }finally{
@@ -306,7 +311,7 @@ document.getElementById('archive').addEventListener('click', e => {
   const id = e.target.dataset.ocr;
   if(id) ocrRun(id);
 });
-document.getElementById('ocr-apply').addEventListener('click', () => {
+function ocrApply(){
   let n = 0;
   if(OCR.cur && OCR.cur.kind === 'cam_label'){
     const list = document.getElementById('ocr-serials').value.split('\n').map(x => x.trim()).filter(Boolean);
@@ -337,7 +342,9 @@ document.getElementById('ocr-apply').addEventListener('click', () => {
   if(!n) return flash('لا توجد قيم لتعبئتها');
   save(); bindAll(); renderChecks();
   flash(`تمت تعبئة ${n} حقل(ول) في بيانات الزبون`);
-});
+  return n;
+}
+document.getElementById('ocr-apply').addEventListener('click', () => ocrApply());
 document.getElementById('ocr-close').addEventListener('click', () => {
   document.getElementById('ocr-panel').classList.add('hidden');
 });

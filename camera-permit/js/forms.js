@@ -36,7 +36,7 @@ const FORM_CFG = {
       { x0: 190, y0: 666, x1: 1420, y1: 706, fs: 20, t: DB.client.address },
       { x0: 190, y0: 726, x1: 1420, y1: 766, fs: 20, t: DB.client.profession },
       { x0: 190, y0: 786, x1: 1310, y1: 826, fs: 20, t: DB.client.activity },
-      { x0: 190, y0: 844, x1: 1300, y1: 884, fs: 20, t: DB.client.approval_ref }
+      { x0: 190, y0: 844, x1: 1300, y1: 884, fs: 20, t: DB.org.accred || '' }
     ],
     table: { top: 1107, bottom: 1722, rowH: 40, font: 19, cols: [
       { x0: 1297, x1: 1547, f: e => e.des },
@@ -129,12 +129,15 @@ function signItems(place, date){
 }
 
 /* ---------- بناء الصفحات ---------- */
+/* حجم الكتابة المبدئي أكبر من الأصل، ثم يُصغَّر تلقائيًا فقط إذا لم يتسع المربع */
+const TXT_SCALE = 1.3;
 function ovPage(cfg, items, pageNo, pages){
   const cells = items.map(it => {
+    const fs = (it.fs * TXT_SCALE / cfg.W * 100).toFixed(3);
     const css = `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
       `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;` +
-      `font-size:${(it.fs / cfg.W * 100).toFixed(3)}cqw;` + (it.cell ? '' : '');
-    return `<div class="tx${it.cell ? ' cell' : ''}" style="${css}">${esc(it.t)}</div>`;
+      `font-size:${fs}cqw;` + (it.cell ? '' : '');
+    return `<div class="tx${it.cell ? ' cell' : ''}" data-fs="${fs}" style="${css}">${esc(it.t)}</div>`;
   }).join('');
   return `<div class="ov" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
@@ -181,6 +184,18 @@ function showPreview(keys){
   pr.style.background = '#fff';
   lastPreview = keys;
   pr.scrollIntoView({ behavior: 'smooth' });
+  requestAnimationFrame(fitOverlays);
+}
+/* يصغّر الكتابة فقط في المربعات التي لا تتسع */
+function fitOverlays(){
+  document.querySelectorAll('#print .tx').forEach(el => {
+    let fs = parseFloat(el.dataset.fs);
+    el.style.fontSize = fs + 'cqw';
+    let guard = 0;
+    while((el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && fs > 0.5 && guard++ < 120){
+      fs *= 0.97; el.style.fontSize = fs + 'cqw';
+    }
+  });
 }
 function printPreview(){
   if(!lastPreview){ flash('اختر استمارة أولا'); return; }

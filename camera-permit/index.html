@@ -488,6 +488,13 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   <section class="pg" id="p-location">
     <fieldset>
       <legend>لقطة موقع التركيب</legend>
+      <div class="bar">
+        <label>إحداثيات المكان (من Google Earth) <input id="map-coords" dir="ltr" placeholder="36.912345, 8.401234" style="min-width:250px"></label>
+        <label>التكبير <select id="map-zoom"><option value="17">قريب</option><option value="18" selected>متوسط</option><option value="19">تفصيل</option></select></label>
+        <label>نوع الصورة <select id="map-style"><option value="street">خريطة الشوارع وأسمائها</option><option value="sat">صورة جوية</option></select></label>
+        <button id="map-capture">التقاط صورة المكان تلقائيًا</button>
+      </div>
+      <p class="note" id="map-status">انسخ الإحداثيات من Google Earth ثم اضغط الزر، فيلتقط البرنامج صورة للمكان مع علامة تحديد وأسماء الشوارع المحيطة.</p>
       <p class="note">على الحاسوب (Chrome أو Edge): افتح Google Earth في تبويب، وحدد المكان، ثم اضغط "أخذ لقطة للموقع" واختر ذلك التبويب. على الهاتف أو أي جهاز آخر: التقط لقطة من تطبيق الخرائط ثم اضغط "رفع لقطة". بعدها اضبط الحواف والإضاءة وأضف العلامة والكتابة، وأكّد.</p>
       <div class="bar">
         <button id="loc-shot">أخذ لقطة للموقع</button>
@@ -739,8 +746,7 @@ const CLIENT_GROUPS = {
     {p:'client.address', l:'العنوان الشخصي', t:'textarea', full:true},
     {p:'client.phone', l:'رقم الهاتف', t:'tel'},
     {p:'client.profession', l:'المهنة'},
-    {p:'client.activity', l:'النشاط التجاري', t:'activity'},
-    {p:'client.approval_ref', l:'مرجع الاعتماد'}
+    {p:'client.activity', l:'النشاط التجاري', t:'activity'}
   ],
   'cl-site': [
     {p:'client.site_name', l:'اسم المحل / المنزل / المبنى', full:true},
