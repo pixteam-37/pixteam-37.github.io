@@ -204,7 +204,7 @@ function addFromCatalog(){
   if(c === undefined) return flash('اختر صنفًا من القائمة');
   const qty = Math.max(1, +document.getElementById('pf-catalog-qty').value || 1);
   // نسخ السعر الحالي إلى الفاتورة: تغيير السعر لاحقًا لا يغيّر الفواتير المنجزة للزبائن السابقين
-  auditMutate('proforma.items', ()=>DB.proforma.items.push({ des: c.fr || c.ar, qty, pu: Number(c.price) || 0, cat: c.id }));
+  auditMutate('proforma.items', ()=>DB.proforma.items.push({ des: c.fr || c.ar || c.name || '(صنف بلا اسم)', qty, pu: Number(c.price) || 0, cat: c.id }));
   save(); renderProforma(); bindAll();
   flash('أُضيف الصنف إلى الفاتورة');
 }
@@ -338,7 +338,9 @@ document.addEventListener('change', e => {
   let changed = false;
   (DB.proforma.items || []).forEach(it => {
     if(it.cat === item.id){
-      it.des = item.fr || item.ar;
+      // لا نمسح وصف البند إن كان الصنف في القائمة بلا اسم (مثلًا سطر فارغ أُضيف بالخطأ)
+      const nm = item.fr || item.ar;
+      if(nm) it.des = nm;
       it.pu = Number(item.price) || 0;
       changed = true;
     }

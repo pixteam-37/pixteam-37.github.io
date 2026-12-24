@@ -917,6 +917,13 @@ function renderStatic(){
 }
 
 function renderProforma(){
+  // بند بلا وصف يُملأ من الصنف المرتبط به إن وُجد، فلا يبقى سطر فارغ
+  (DB.proforma.items || []).forEach(it => {
+    if(!String(it.des || '').trim() && it.cat){
+      const c = (DB.catalog || []).find(x => x.id === it.cat);
+      if(c && (c.fr || c.ar)) it.des = c.fr || c.ar;
+    }
+  });
   document.getElementById('pf-fields').innerHTML = PF_FIELDS.map(f=>fieldHTML(f)).join('');
   const items = DB.proforma.items;
   const rows = items.map((it,i)=>`<tr>

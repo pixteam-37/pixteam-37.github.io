@@ -86,6 +86,8 @@ function pageIssues(k){
   if(k === 'plans') out.push(...planIssues());
   if(k === 'proforma'){
     if(!(DB.proforma && DB.proforma.items || []).length) out.push('الفاتورة بلا بنود');
+    const blank = ((DB.proforma && DB.proforma.items) || []).filter(it => !String(it.des || '').trim()).length;
+    if(blank) out.push(`${blank} بند في الفاتورة بلا وصف (أضف الصنف من القائمة أو اكتب الوصف)`);
     if(!c.address_fr) out.push('عنوان المشتري بالفرنسية غير مكتوب');
   }
   if(k === 'location' && !c.map) out.push('لم تُؤخذ لقطة للموقع بعد');
