@@ -294,7 +294,7 @@ function parseLabel(raw){
     cands.set(v, Math.max(cands.get(v) || 0, score));
   };
   // 1) بعد S/N: أقوى دليل
-  for(const m of up.matchAll(/\bS\s*[\/\\|.]?\s*[NM]\s*[:.;,\-]?\s*([A-Z0-9][A-Z0-9\-\/]{5,23})/g)) add(m[1], 100);
+  for(const m of up.matchAll(/\bS\s*[\/\\|.]?\s*[NMI1]\s*[:.;,\-]?\s*([A-Z0-9][A-Z0-9\-\/]{5,23})/g)) add(m[1], 100); // I أو 1 أحيانًا تُقرأ بدل N
   // 2) كلمة S/N وحدها في السطر والرقم في السطر التالي
   lines.forEach((ln, i) => {
     if(/\bS\s*[\/\\|.]?\s*[NM]\s*[:.;,\-]?\s*$/i.test(ln) && lines[i + 1]) add(lines[i + 1].toUpperCase().split(/\s+/)[0], 95);
