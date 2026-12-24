@@ -202,14 +202,15 @@ async function refreshAll(){
 /* ---------- صفحة السجل ---------- */
 function renderLog(){
   const scope = document.getElementById('log-scope').value;
-  const list = (DB.log || []).filter(e => scope === 'all' || e.clientId === DB.active).slice().reverse().slice(0, 500);
+  // الأحدث في الأعلى، وحذف الزبائن يظهر دائمًا حتى يمكن التراجع عنه
+  const list = (DB.log || []).filter(e => scope === 'all' || e.clientId === DB.active || e.type === 'client').slice().reverse().slice(0, 500);
   const st = { pending: 'معلّق', confirmed: 'مؤكد', undone: 'ملغى' };
   const day = s => new Date(s).toLocaleString('ar-DZ', { dateStyle: 'short', timeStyle: 'short' });
   document.getElementById('log-table').innerHTML =
     `<thead><tr><th>الوقت</th><th>الزبون</th><th>التغيير</th><th>الحالة</th><th></th></tr></thead><tbody>` +
     list.map(e => {
       const r = DB.records[e.clientId] || (DB.trash || {})[e.clientId];
-      const can = e.status !== 'undone' && e.clientId === DB.active;
+      const can = e.status !== 'undone' && (e.type === 'client' || e.clientId === DB.active);
       return `<tr class="${e.status}"><td>${day(e.t)}</td><td>${esc(r ? clientLabel(r) : '—')}</td>
         <td>${esc(auditDescribe(e))}</td><td>${st[e.status]}</td>
         <td>${can ? `<button class="sec sm" data-undo="${e.id}">تراجع</button>` : ''}</td></tr>`;
