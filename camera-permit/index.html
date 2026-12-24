@@ -16,6 +16,7 @@ body{margin:0;font-family:var(--app-font,"Segoe UI",Tahoma,Arial,sans-serif);bac
 header{background:linear-gradient(90deg,#1a1a1a,#303030);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.25)}
 header h1{margin:0 0 8px;font-size:18px}
 nav{display:flex;gap:6px;flex-wrap:wrap}
+#menu-toggle{display:none;align-items:center;gap:6px;background:var(--gold);color:#1a1a1a;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 nav button{background:rgba(216,144,24,.18);color:#fff;border:1px solid rgba(216,144,24,.35);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;transition:background .15s}
 nav button:hover{background:rgba(216,144,24,.45)}
 nav button.on{background:var(--gold);color:#1a1a1a;font-weight:700;border-color:var(--gold)}
@@ -263,6 +264,9 @@ table.eq th{background:linear-gradient(#f3eee2,#ebe4d2);font-weight:700}
 }
 #status:empty{display:none}
 @media (max-width:640px){
+  #nav{display:none}
+  #nav.open{display:flex}
+  #menu-toggle{display:inline-flex!important;margin-bottom:8px}
   header{padding:10px 12px}
   nav button{padding:6px 11px;font-size:13px}
   fieldset{padding:14px 14px;border-radius:14px}
@@ -1271,7 +1275,10 @@ function show(id){
 }
 const PAGE_ICONS = {trash:'🗑️',org:'⚙️',registry:'👥',client:'👤',docs:'📄',equip:'🎥',plan:'🗺️',location:'📍',forms:'🖨️',proforma:'🧾',catalog:'💲',log:'🕘',backup:'💾'};
 document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}"><span class="ico">${PAGE_ICONS[k]||''}</span>${l}</button>`).join('');
-document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page){ playTick(); show(e.target.dataset.page); } });
+document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page){ playTick(); show(e.target.dataset.page); document.getElementById('nav').classList.remove('open'); } });
+// على الهاتف تُخفى القائمة وتظهر بزر واحد (☰ القائمة) حتى لا تحجب الصفحة
+document.getElementById('nav').insertAdjacentHTML('beforebegin', '<button id="menu-toggle" type="button">☰ القائمة</button>');
+document.getElementById('menu-toggle').addEventListener('click', () => document.getElementById('nav').classList.toggle('open'));
 document.getElementById('nav').insertAdjacentHTML('beforeend', '<button id="close-file" class="warn"><span class="ico">📁</span>إغلاق الملف</button>');
 document.getElementById('close-file').addEventListener('click', () => closeFile(false));
 
