@@ -751,7 +751,7 @@ function buildPlans(){
       <div class="plt">مخطط يوضح مكان موقع الكاميرات</div>
       <div class="plsub">${f.name ? esc(f.name) + ' ' : ''}${esc(place)}</div>
       <img src="${plFloorPNG(f)}" alt="">
-      <div class="sinfo plinfo"><div class="sinfo-t">${esc(siteLabel())}</div>${rows}</div>
+      <div class="sinfo plinfo">${rows}</div>
     </div>`).join('');
 }
 FORMS.plans = buildPlans;
