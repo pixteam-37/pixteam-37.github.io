@@ -230,7 +230,7 @@ function plDrawFloor(ctx, floor, opts){
     let label = it.label || '';
     if(PL_CAM_TYPES.includes(it.t)){
       label = 'C' + plCamNumber(floor, it) + (it.label ? ' ' + it.label : '');
-      if(it.serial) label += '\n' + it.serial;
+      if(it.serial && floor.serials !== false) label += '\n' + it.serial;
     }
     if(label) label.split('\n').forEach((ln, k) => ctx.fillText(ln, it.x, it.y + 16 + k * 16));
   }
@@ -385,6 +385,8 @@ function plRenderFloorSelect(){
   if(lg) lg.checked = plFloor().legend !== false;
   const lb = document.getElementById('pl-labels');
   if(lb) lb.checked = plFloor().labels !== false;
+  const ls = document.getElementById('pl-serials');
+  if(ls) ls.checked = plFloor().serials !== false;
 }
 function plRenderSummary(){
   const f = plFloor(), c = plCounts(f);
@@ -669,6 +671,8 @@ function initPlan(){
   lg.addEventListener('change', e => { plFloor().legend = e.target.checked; plSave(); plRedraw(); });
   const lb = document.getElementById('pl-labels');
   if(lb){ lb.checked = plFloor().labels !== false; lb.addEventListener('change', e => { plFloor().labels = e.target.checked; plSave(); plRedraw(); }); }
+  const ls = document.getElementById('pl-serials');
+  if(ls){ ls.checked = plFloor().serials !== false; ls.addEventListener('change', e => { plFloor().serials = e.target.checked; plSave(); plRedraw(); }); }
   syncLegend();
   document.getElementById('pl-floor').addEventListener('change', e => { PL.floor = +e.target.value; PL.sel = null; plRenderFloorSelect(); plRedraw(); plRenderProps(); });
   document.getElementById('pl-fname').addEventListener('change', e => { plFloor().name = e.target.value; plRenderFloorSelect(); plSave(); plRedraw(); });
