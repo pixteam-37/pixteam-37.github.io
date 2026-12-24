@@ -114,13 +114,55 @@ function issuesHTML(k){
   return `<div class="issues"><b>ملاحظات قبل الطباعة:</b><ul>${list.map(m => `<li>${esc(m)}</li>`).join('')}</ul>${go}</div>`;
 }
 /* ملاحظات صفحة المعدات أسفل الجدول */
+/* مسافة التحرير بين نصين: لمعرفة إن كان الرقم المحفوظ في الملصق يختلف بحرف أو حرفين عن رقم في الجدول */
+function editDist(a, b){
+  const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for(let i = 1; i <= m; i++){
+    const cur = [i];
+    for(let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+/* أقرب رقم في الجدول لملصق بلا تجهيز (إن كان الفرق حرفًا أو حرفين فقط، وهو غالبًا خطأ قراءة) */
+function nearSerial(orphan){
+  const used = new Set(serialRows().map(x => x.s));
+  let best = null, bd = 99;
+  for(const x of used){
+    const d = editDist(orphan, x);
+    if(d < bd){ bd = d; best = x; }
+  }
+  return bd <= 2 && best && !labelsNorm()[best] ? best : null;
+}
 function renderEqIssues(){
   const box = document.getElementById('eq-check');
   if(!box) return;
   const list = eqIssues();
+  const s = eqStats();
+  let fix = '';
+  // لكل ملصق بلا تجهيز: اقتراح الرقم القريب من الجدول، أو حذف الملصق المحفوظ
+  if(s.orphan.length){
+    fix = '<div class="fixlist"><b>إصلاح الملصقات بلا تجهيز:</b>' + s.orphan.map(o => {
+      const near = nearSerial(o);
+      const sug = near ? `<span>هل يقصد الرقم <b dir="ltr">${esc(near)}</b> الموجود في الجدول؟</span> <button class="sm" data-fixorph="${esc(o)}|${esc(near)}">نعم، اعتمد الرقم في الجدول</button>` : '<span>لا يوجد رقم قريب في الجدول.</span>';
+      return `<div class="fixrow"><span dir="ltr"><b>${esc(o)}</b></span> ${sug} <button class="sec sm" data-delorph="${esc(o)}">حذف هذا الملصق</button></div>`;
+    }).join('') + '</div>';
+  }
   box.innerHTML = list.length
-    ? `<div class="issues"><b>ملاحظات:</b><ul>${list.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`
+    ? `<div class="issues"><b>ملاحظات:</b><ul>${list.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>${fix}`
     : '<div class="note">كل تجهيز مرتبط بملصقه، والأعداد متطابقة.</div>';
+  box.querySelectorAll('[data-fixorph]').forEach(b => b.addEventListener('click', () => {
+    const [o, n] = b.dataset.fixorph.split('|');
+    renameSerial(o, n); save(); renderEquip(); renderChecks();
+    flash(`اعتُمد الرقم ${n} للملصق`);
+  }));
+  box.querySelectorAll('[data-delorph]').forEach(b => b.addEventListener('click', () => {
+    const o = b.dataset.delorph;
+    if(!confirm(`حذف الملصق ${o}؟ (لن يتغير أي تجهيز في الجدول)`)) return;
+    const L = labelsObj(); Object.keys(L).forEach(k => { if(nser(L[k].serial || k) === o) delete L[k]; });
+    save(); renderEqIssues(); renderChecks();
+    flash('حُذف الملصق');
+  }));
 }
 
 /* تغيير الرقم التسلسلي للملصق نفسه (مثلًا عند تصحيح قراءة خاطئة): يُنقل الرقم في التجهيز والسجل معًا */
