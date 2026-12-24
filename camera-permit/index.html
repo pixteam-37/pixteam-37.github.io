@@ -68,7 +68,14 @@ label.chk input{width:auto}
 #loc-hint{height:1.6em;line-height:1.6em;overflow:hidden;white-space:nowrap;margin:4px 0}
 .cropbox input[type=range]{width:120px;vertical-align:middle}
 .locp{page-break-inside:avoid;text-align:right}
-#print .plp.land img,#print .locp.land .locw img{height:176mm!important;width:100%!important;max-width:100%!important;max-height:none!important;object-fit:contain}
+#print .plp.land img{height:178mm!important;width:100%!important;max-width:100%!important;max-height:none!important;object-fit:contain}
+#print .locp.land .locw{height:178mm;overflow:hidden}
+#print .locp.land .locw img{height:178mm!important;width:100%!important;max-width:none!important;max-height:none!important;object-fit:cover}
+/* المعاينة على الشاشة بشكل ورقة A4 عرضية كما ستُطبع */
+.plp.land,.locp.land{aspect-ratio:277/196;width:min(100%,860px);box-sizing:border-box;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#000}
+.plp.land img,.locp.land .locw img{flex:1;min-height:0;height:auto!important;max-height:none!important;width:100%;object-fit:contain}
+.locp.land .locw{flex:1;min-height:0;height:auto}
+.locp.land .locw img{object-fit:cover}
 .appr{position:relative;page-break-after:always;margin:0 auto 6mm;max-width:210mm}
 .apprline{position:absolute;color:#000;font-weight:800;line-height:1.2;white-space:nowrap;direction:rtl;font-family:var(--doc-font);cursor:pointer}
 .apprline.sel{outline:2px dashed #2563eb;outline-offset:2px}

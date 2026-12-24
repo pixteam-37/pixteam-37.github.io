@@ -284,6 +284,10 @@ function showPreview(keys){
   // الفاتورة الشكلية (ملف الاقتناء) بدون رقم، أما الفاتورة النهائية (ملف الاستغلال) فتأخذ رقمها عند إنشائها
   if(DATE_SET === 'use' && typeof ensureInvoiceNo === 'function') ensureInvoiceNo();
   pr.innerHTML = keys.map(k => issuesHTML(k) + FORMS[k]()).join('');
+  // إن لم تكن خلفية أحد الطوابق محمّلة بعد، أعد المعاينة بعد تحميلها
+  if(keys.includes('plans') && typeof plPreloadAll === 'function' && (DB.plans || []).some(f => f.bg && !plBgReady(f.bg))){
+    plPreloadAll().then(() => showPreview(keys));
+  }
   pr.onclick = e => {
     if(e.target.dataset && e.target.dataset.go){ show(e.target.dataset.go); return; }
     const el = e.target.closest && (e.target.closest('.tx') || e.target.closest('.apprline')); if(el) lineSelect(el);

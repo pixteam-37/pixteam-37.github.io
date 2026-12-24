@@ -21,6 +21,7 @@ function waitImages(root){
 async function buildPdfBlob(keys){
   if(!keys || !keys.length){ flash('اختر ملفًا أو استمارة أولًا'); return null; }
   await renderLocation();
+  if(keys.includes('plans')) await plPreloadAll();
   showPreview(keys);
   await loadLib('h2c', 'vendor/pdf/html2canvas.min.js');
   await loadLib('jspdf', 'vendor/pdf/jspdf.umd.min.js');

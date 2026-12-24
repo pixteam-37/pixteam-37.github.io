@@ -6,7 +6,7 @@
    - الجدران: تُحرَّك نهايتاها بالسحب.
    - تراجع، نسخ، تحريك دقيق بالأسهم، تثبيت على الشبكة، ويعمل باللمس على الهاتف.
    ============================================================ */
-const PL_W = 1000, PL_H = 700;
+const PL_W = 1000, PL_H = 707; // نسبة الورقة A4 عرضية (277 × 196 مم)
 const PL_TOOLS = [
   ['sel', 'تحديد ونقل'],
   ['cam_in', 'كاميرا داخلية'],
@@ -711,6 +711,16 @@ function plLoadScaled(file, max){
     };
     r.onerror = rej; r.readAsDataURL(file);
   });
+}
+/* تحميل صور خلفية الطوابق قبل الطباعة/المعاينة حتى لا يخرج المخطط فارغًا */
+function plBgReady(url){ const i = PL.imgs[url]; return !!(i && i.complete && i.naturalWidth); }
+function plPreloadAll(){
+  const jobs = (DB.plans || []).filter(f => f.bg && !plBgReady(f.bg)).map(f => new Promise(res => {
+    let img = PL.imgs[f.bg];
+    if(!img){ img = new Image(); img.src = f.bg; PL.imgs[f.bg] = img; }
+    img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true });
+  }));
+  return Promise.all(jobs);
 }
 function plFloorPNG(floor){
   const c = document.createElement('canvas');
