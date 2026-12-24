@@ -173,14 +173,15 @@ function seedCatalog(){
 }
 function renderCatalog(){
   normalizeCatalog();
-  const rows = DB.catalog.map((c, i) => `<tr>
+  const rows = DB.catalog.map((c, i) => `<tr data-dragidx="${i}">
+    <td style="white-space:nowrap"><button class="sec sm" data-mvcat="${i}:-1" ${i === 0 ? 'disabled' : ''}>▲</button> <button class="sec sm" data-mvcat="${i}:1" ${i === DB.catalog.length - 1 ? 'disabled' : ''}>▼</button> <span data-handle="${i}" draggable="true" title="اسحب لتغيير الترتيب" style="cursor:grab;font-size:18px">☰</span></td>
     <td><input type="number" min="1" data-bind="catalog.${i}.rank" style="width:70px"></td>
     <td><input data-bind="catalog.${i}.ar" placeholder="الاسم"></td>
     <td><input data-bind="catalog.${i}.fr" placeholder="الاسم في الفاتورة (بالفرنسية)" style="min-width:260px"></td>
     <td><input type="number" min="0" step="0.01" data-bind="catalog.${i}.price" style="width:140px"></td>
     <td><button class="warn sm" data-catdel="${i}">حذف</button></td></tr>`).join('');
   document.getElementById('cat-table').innerHTML =
-    `<thead><tr><th>الترتيب</th><th>الاسم</th><th>الاسم في الفاتورة</th><th>السعر (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+    `<thead><tr><th>نقل</th><th>الترتيب</th><th>الاسم</th><th>الاسم في الفاتورة</th><th>السعر (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
   document.querySelectorAll('[data-catdel]').forEach(b => b.addEventListener('click', () => {
     if(!confirm('حذف هذا الصنف من القائمة؟ الفواتير السابقة لن تتغير.')) return;
     auditMutate('catalog', ()=>DB.catalog.splice(+b.dataset.catdel, 1)); save(); renderCatalog(); renderCatalogSelect();

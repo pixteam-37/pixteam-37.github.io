@@ -126,6 +126,26 @@ function ensureCatFam(){
     });
     DB.catFamVer = 7;
   }
+  // v8: إصلاح العائلة المكررة "شاشة مراقبة" (كانت XVR)، وتثبيت الدقات والسلاسل، وترتيب أولي واحد
+  if((DB.catFamVer || 0) < 8){
+    const mons = DB.catFam.filter(g => g.ar === 'شاشة مراقبة');
+    if(mons.length >= 2) Object.assign(mons[0], JSON.parse(JSON.stringify(CAT_FAM_SEED[0])), { key: 'xvr' });
+    if(!DB.catFam.some(g => g.ar === 'جهاز تسجيل XVR')) DB.catFam.unshift(JSON.parse(JSON.stringify(CAT_FAM_SEED[0])));
+    const RES = { 'جهاز تسجيل XVR': [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']], 'جهاز تسجيل NVR': [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']],
+      'كاميرا مراقبة HDTV': [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']], 'كاميرا IP': [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K'],['12MP','12MP']],
+      'كاميرا سبيد دوم': [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']], 'كاميرا عين السمكة 360°': [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']] };
+    const SER = { 'جهاز تسجيل XVR': [['Cooper','Cooper'],['i3','i3']], 'كاميرا مراقبة HDTV': [['Cooper','Cooper'],['Lite','Lite'],['Pro','Pro'],['Ultra','Ultra']],
+      'كاميرا IP': [['Cooper','Cooper'],['Lite','Lite'],['Pro','Pro'],['Ultra','Ultra']] };
+    DB.catFam.forEach(g => {
+      g.steps.forEach(x => {
+        if(x.ar === 'الدقة' && RES[g.ar]) x.opts = JSON.parse(JSON.stringify(RES[g.ar]));
+        if(x.ar === 'السلسلة' && SER[g.ar]) x.opts = JSON.parse(JSON.stringify(SER[g.ar]));
+      });
+    });
+    const rank = g => { const i = CAT_ORDER.indexOf(g.ar); return i < 0 ? 999 : i; };
+    DB.catFam.sort((a, b) => rank(a) - rank(b));
+    DB.catFamVer = 8;
+  }
   // v5: إضافة خطوة السلسلة (Cooper / Lite / Sire Pro) لكاميرات HDTV و IP إن لم تكن موجودة
   if((DB.catFamVer || 0) < 5){
     DB.catFam.forEach(g => {
@@ -136,9 +156,6 @@ function ensureCatFam(){
     DB.catFamVer = 5;
   }
   DB.catFam.forEach((f, i) => { f.key = f.key || ('f' + i + uid()); });
-  // الترتيب يُطبق دائمًا (ثابت ومستقر)
-  const rank = g => { const i = CAT_ORDER.indexOf(g.ar); return i < 0 ? 999 : i; };
-  DB.catFam.sort((a, b) => rank(a) - rank(b));
 }
 function defaultPicks(f){ return f.steps.map(s => s.optional ? -1 : 0); }
 /* يبني الاسم بالعربية والفرنسية من العائلة والخيارات المختارة */
@@ -165,6 +182,7 @@ function renderCatBuilder(){
       ${s.opts.map(([a, b], oi) => `<option value="${oi}" ${CB.picks[si] === oi ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>`).join('');
   const editor = fams.map((g, fi) => `
     <details class="cb-fam" data-fam="${fi}"><summary>${esc(g.ar)}</summary>
+      <div class="cb-row"><button class="sec sm" data-mvf="${fi}:-1" ${fi === 0 ? 'disabled' : ''}>▲ قبل</button><button class="sec sm" data-mvf="${fi}:1" ${fi === fams.length - 1 ? 'disabled' : ''}>▼ بعد</button></div>
       <div class="cb-row"><label>الاسم بالعربية <input data-k="ar" value="${esc(g.ar)}"></label>
       <label>الاسم بالفرنسية <input data-k="fr" value="${esc(g.fr || '')}"></label>
       <button class="warn sm" data-delfam="${fi}">حذف العائلة</button></div>
@@ -180,7 +198,8 @@ function renderCatBuilder(){
   box.innerHTML = `
     <fieldset class="cb">
       <legend>إنشاء صنف من الخيارات</legend>
-      <div class="cb-row"><label>العائلة <select data-bf>${fams.map((g, i) => `<option value="${i}" ${i === CB.fam ? 'selected' : ''}>${esc(g.ar)}</option>`).join('')}</select></label></div>
+      <div class="cb-row"><label>العائلة <select data-bf>${fams.map((g, i) => `<option value="${i}" ${i === CB.fam ? 'selected' : ''}>${esc(g.ar)}</option>`).join('')}</select></label>
+        <button class="sec sm" id="cb-addfam2">+ إضافة عائلة جديدة</button></div>
       <div class="cb-row">${stepSel}</div>
       <div class="cb-prev"><b>الاسم بالعربية:</b> ${esc(names.ar)}<br><b>الاسم في الفاتورة:</b> ${esc(names.fr)}</div>
       <div class="cb-row"><label>السعر (DA) <input type="number" min="0" step="0.01" id="cb-price" style="width:140px" value="0"></label>
@@ -217,7 +236,33 @@ document.addEventListener('change', e => {
   const blk = e.target.closest('[data-fam]');
   if(blk){ readCatFam(blk); save(); renderCatBuilder(); }
 });
+/* ترتيب الأصناف: الأسهم (للهاتف) والسحب بالمقبض (للحاسوب). الترتيب هو ترتيب الجدول نفسه */
+function moveCatalog(from, to){
+  if(to < 0 || to >= DB.catalog.length || from === to) return;
+  auditMutate('catalog', () => {
+    const [x] = DB.catalog.splice(from, 1); DB.catalog.splice(to, 0, x);
+    DB.catalog.forEach((c, i) => c.rank = i + 1);
+  });
+  save(); renderCatalog(); renderCatalogSelect();
+}
+let CAT_DRAG = null;
+document.addEventListener('dragstart', e => {
+  if(e.target.dataset && e.target.dataset.handle !== undefined){ CAT_DRAG = +e.target.dataset.handle; e.dataTransfer.setData('text/plain', 'x'); }
+});
+document.addEventListener('dragover', e => {
+  if(CAT_DRAG !== null && e.target.closest && e.target.closest('tr[data-dragidx]')) e.preventDefault();
+});
+document.addEventListener('drop', e => {
+  const tr = e.target.closest && e.target.closest('tr[data-dragidx]');
+  if(CAT_DRAG === null || !tr) return;
+  e.preventDefault(); const from = CAT_DRAG; CAT_DRAG = null;
+  moveCatalog(from, +tr.dataset.dragidx);
+});
+document.addEventListener('dragend', () => { CAT_DRAG = null; });
+
 document.addEventListener('click', e => {
+  const mv = e.target.closest && e.target.closest('[data-mvcat]');
+  if(mv){ const [i, d] = mv.dataset.mvcat.split(':').map(Number); return moveCatalog(i, i + d); }
   const box = e.target.closest && e.target.closest('#cat-builder');
   if(!box) return;
   const t = e.target;
@@ -231,9 +276,15 @@ document.addEventListener('click', e => {
     save(); renderCatalog(); flash('أُضيف الصنف إلى قائمة الأسعار');
     return;
   }
-  if(t.id === 'cb-addfam'){
+  if(t.id === 'cb-addfam' || t.id === 'cb-addfam2'){
     DB.catFam.push({ key: 'f' + uid(), ar: 'عائلة جديدة', fr: '', steps: [{ ar: 'الخيار', fr: '', optional: false, opts: [['خيار 1', 'option 1']] }] });
     CB.fam = DB.catFam.length - 1; CB.picks = null; save(); return renderCatBuilder();
+  }
+  if(t.dataset.mvf !== undefined){
+    const [fi, d] = t.dataset.mvf.split(':').map(Number), j = fi + d;
+    if(j < 0 || j >= DB.catFam.length) return;
+    [DB.catFam[fi], DB.catFam[j]] = [DB.catFam[j], DB.catFam[fi]];
+    CB.fam = j; CB.picks = null; save(); return renderCatBuilder();
   }
   if(t.dataset.delfam !== undefined){
     if(!confirm('حذف هذه العائلة وخياراتها؟ الأصناف المضافة منها تبقى في قائمة الأسعار.')) return;
