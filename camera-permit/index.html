@@ -277,6 +277,14 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   fieldset{box-shadow:none;background:#fff;backdrop-filter:none}
 }
 </style>
+<style>
+#fs-bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:95vw}
+#fs-bar[hidden]{display:none}
+#fs-bar input[type=range]{width:220px}
+.ov .tx.sel{outline:2px dashed #dc2626;outline-offset:1px;cursor:pointer}
+.ov .tx{cursor:pointer}
+@media print{#fs-bar{display:none!important}.ov .tx.sel{outline:none}}
+</style>
 </head>
 <body>
 <header>
@@ -373,7 +381,8 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
           <label class="f" data-grp="id"><span>رقم بطاقة التعريف</span><input id="ocr-nid"></label>
           <label class="f" data-grp="id"><span>تاريخ الازدياد</span><select id="ocr-birth"></select></label>
           <label class="f" data-grp="id"><span>تاريخ صدور البطاقة</span><select id="ocr-issue"></select></label>
-          <label class="f" data-grp="cam"><span>الموديل</span><input id="ocr-model"></label>
+          <label class="f" data-grp="cam"><span>العلامة</span><select id="ocr-brand"></select></label>
+          <label class="f" data-grp="cam"><span>الموديل (يُحفظ في القائمة)</span><input id="ocr-model" list="dl-models"></label>
           <label class="f" data-grp="cam"><span>أرقام تسلسلية محتملة (سطر لكل رقم)</span><textarea id="ocr-serials" rows="4"></textarea></label>
           <label class="f" data-grp="rc"><span>رقم السجل التجاري</span><input id="ocr-rc"></label>
           <label class="f" data-grp="rc"><span>عنوان القاعدة التجارية</span><input id="ocr-rc-addr"></label>
@@ -711,7 +720,8 @@ const DOC_KINDS = [
   ['lease','عقد الإيجار'],
   ['ownership','عقد الملكية (بدل الإيجار)'],
   ['birth','شهادة الميلاد'],
-  ['cam_label','ملصقات الكاميرات (الأرقام التسلسلية)'],
+  ['cam_label','ملصق الكاميرا (الرقم التسلسلي والموديل)'],
+  ['rec_label','ملصق جهاز التسجيل XVR / NVR / DVR'],
   ['site','صورة الموقع / مخطط'],
   ['other','وثيقة أخرى']
 ];
@@ -934,9 +944,14 @@ const EQ_FIELDS = [
 ];
 const BRAND_OPTIONS = '<option value="">— اختر —</option>' + BRANDS.map(b => `<option>${b.name}</option>`).join('');
 document.getElementById('bulk-brand').innerHTML = BRAND_OPTIONS;
-function eqQty(e){ const n = (e.serials||'').split('\n').map(s=>s.trim()).filter(Boolean).length; return n || 1; }
+document.getElementById('ocr-brand').innerHTML = BRAND_OPTIONS;
+document.body.insertAdjacentHTML('beforeend', '<datalist id="dl-models"></datalist>');
+function eqQty(e){ if(e.qty) return e.qty; const n = (e.serials||'').split('\n').map(s=>s.trim()).filter(Boolean).length; return n || 1; }
+/* قائمة الموديلات المحفوظة من الملصقات */
+function refreshModelList(){ document.getElementById('dl-models').innerHTML = (DB.models || []).map(m => `<option value="${esc(m)}">`).join(''); }
 
 function renderEquip(){
+  refreshModelList();
   const t = document.getElementById('eq-table');
   t.innerHTML = `<thead><tr><th>#</th>${EQ_FIELDS.map(([,l])=>`<th>${l}</th>`).join('')}<th>الأرقام التسلسلية (سطر لكل جهاز)</th><th>الكمية</th><th></th></tr></thead><tbody>` +
     DB.equip.map((e,i)=>{
@@ -945,7 +960,7 @@ function renderEquip(){
       return `<tr><td>${i+1}</td>
       <td><select data-bind="equip.${i}.des"><option>كاميرا مراقبة</option><option>XVR</option>${extra}</select></td>
       <td><select data-bind="equip.${i}.brand">${BRAND_OPTIONS}</select></td>
-      <td><input data-bind="equip.${i}.model"></td>
+      <td><input data-bind="equip.${i}.model" list="dl-models"></td>
       <td class="qty">${esc(eqSection(e))}</td>
       <td class="qty">${esc(eqSub(e))}</td>
       <td class="qty">${esc(eqOrigin(e))}</td>

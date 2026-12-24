@@ -122,6 +122,7 @@ function plCamNumber(floor, it){
 }
 function plCamParams(it){
   const d = PL_CAM_DEFAULTS[it.t] || PL_CAM_DEFAULTS.cam_in;
+  if(it.lens === 'fisheye') return { r: it.r || d.r, fov: 360 };
   return { r: it.r || d.r, fov: it.fov || d.fov };
 }
 
@@ -214,7 +215,7 @@ function plDrawFloor(ctx, floor, opts){
       ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5; ctx.stroke();
     }
   }
-  if(opts.selected && PL_ANGLE_TYPES.includes(opts.selected.t) && opts.handles !== false){
+  if(opts.selected && PL_ANGLE_TYPES.includes(opts.selected.t) && !(opts.selected.lens === 'fisheye') && opts.handles !== false){
     const it = opts.selected, a = (it.a || 0) * Math.PI / 180;
     const hx = it.x + Math.cos(a) * 46, hy = it.y + Math.sin(a) * 46;
     ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2;
@@ -408,7 +409,8 @@ function plRenderProps(){
   let html = `<div class="plrow"><b>${esc(names[it.t] || it.t)}</b>`;
   if(PL_CAM_TYPES.includes(it.t)) html += ` <span class="note">C${plCamNumber(plFloor(), it)}</span>`;
   html += `</div>`;
-  if(PL_ANGLE_TYPES.includes(it.t)){
+  const fish = it.t === 'cam_in' || it.t === 'cam_out' ? it.lens === 'fisheye' : false;
+  if(PL_ANGLE_TYPES.includes(it.t) && !fish){
     html += `<div class="plrow"><span>الاتجاه</span>
       <button class="sec sm" data-rot="-15">↺ 15°</button>
       <input type="range" id="pl-angle" min="0" max="359" value="${it.a || 0}">
@@ -419,8 +421,11 @@ function plRenderProps(){
   }
   if(PL_CAM_TYPES.includes(it.t)){
     const p = plCamParams(it);
-    html += `<div class="plrow"><label>المدى <input type="range" id="pl-r" min="60" max="320" value="${p.r}"> <span id="pl-r-v">${p.r}</span></label>
-      <label>زاوية الرؤية <input type="range" id="pl-fov" min="20" max="180" value="${p.fov}"> <span id="pl-fov-v">${p.fov}°</span></label></div>`;
+    const fishNow = it.lens === 'fisheye';
+    html += `<div class="plrow"><label>نوع العدسة <select id="pl-lens"><option value="normal" ${fishNow ? '' : 'selected'}>عادية (موجهة بزاوية)</option><option value="fisheye" ${fishNow ? 'selected' : ''}>عين سمكية 360° (تغطي دائرة كاملة)</option></select></label></div>`;
+    html += `<div class="plrow"><label>المدى <input type="range" id="pl-r" min="60" max="320" value="${p.r}"> <span id="pl-r-v">${p.r}</span></label>` +
+      (fishNow ? '' : `
+      <label>زاوية الرؤية <input type="range" id="pl-fov" min="20" max="180" value="${p.fov}"> <span id="pl-fov-v">${p.fov}°</span></label>`) + `</div>`;
     const used = plUsedSerials(it.id);
     const opts = plAllSerials().map(sn => used.has(sn)
       ? `<option value="${esc(sn)}" disabled>${esc(sn)} (مربوط بـ ${esc(used.get(sn))})</option>`
@@ -449,6 +454,8 @@ function plRenderProps(){
   const fov = document.getElementById('pl-fov');
   if(fov) fov.addEventListener('input', () => { it.fov = +fov.value; document.getElementById('pl-fov-v').textContent = it.fov + '°'; plRedraw(); });
   if(fov) fov.addEventListener('change', plSave);
+  const lens = document.getElementById('pl-lens');
+  if(lens) lens.addEventListener('change', () => { plPush(); it.lens = lens.value; plSave(); plRedraw(); plRenderProps(); });
   const sn = document.getElementById('pl-serial');
   if(sn) sn.addEventListener('change', () => { plPush(); it.serial = sn.value; plSave(); plRedraw(); plRenderProps(); });
   const lab = document.getElementById('pl-label');

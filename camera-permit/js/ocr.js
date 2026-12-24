@@ -262,7 +262,7 @@ function renderChecklist(have){
 
 /* إظهار الحقول المناسبة لنوع الوثيقة فقط */
 function ocrGroupOf(kind){
-  if(kind === 'cam_label') return 'cam';
+  if(kind === 'cam_label' || kind === 'rec_label') return 'cam';
   if(kind === 'lease' || kind === 'ownership') return 'lease';
   if(kind === 'rc_front' || kind === 'rc_back') return 'rc';
   return 'id';
@@ -290,7 +290,7 @@ async function ocrRun(id){
   document.getElementById('ocr-info').textContent = '';
   panel.scrollIntoView({ behavior: 'smooth' });
   try{
-    const isLabel = doc.kind === 'cam_label';
+    const isLabel = doc.kind === 'cam_label' || doc.kind === 'rec_label';
     const w = isLabel ? await ocrGetLatin() : await ocrGetWorker();
     ocrStatus('جاري القراءة...');
     const src = await ocrPrep(doc.dataUrl, isLabel ? 2400 : 2000);
@@ -330,13 +330,14 @@ async function ocrRun(id){
     if(mrz && mrz.expiry) info.push(`تاريخ الانتهاء: ${mrz.expiry.split('-').reverse().join('/')}`);
     if(nin) info.push(`رقم التعريف الوطني (18 رقم): ${nin}`);
     document.getElementById('ocr-info').textContent = info.join(' | ');
-    if(doc.kind === 'cam_label'){
+    if(isLabel){
       // الرقم التسلسلي يأتي بعد "S/N"، وطوله ونوعه (أرقام فقط أو أرقام وحروف) يختلفان حسب الموديل
       const sn = [...text.matchAll(/S\s*\/?\s*N\s*[:.]?\s*([A-Z0-9][A-Z0-9-]{5,24})/gi)].map(m => m[1].toUpperCase());
       const generic = (text.toUpperCase().match(/\b[A-Z0-9]{8,24}\b/g) || []).filter(x => /[A-Z]/.test(x) && /\d/.test(x));
       const cands = [...new Set([...sn, ...generic])];
       const model = (text.toUpperCase().match(/\b(?:DH|DAHUA\s*DH)[ -]?[A-Z0-9][A-Z0-9-]{4,}\b|\bXVR[A-Z0-9-]{4,}\b/) || [''])[0].replace(/^DAHUA\s*/, '');
       document.getElementById('ocr-model').value = model;
+      document.getElementById('ocr-brand').value = detectBrand(text);
       document.getElementById('ocr-serials').value = cands.join('\n');
       ocrStatus(cands.length ? 'وجدت ' + cands.length + ' رقمًا محتملًا. راجعها وصححها، ثم اضغط "تعبئة" لإضافتها إلى قائمة المعدات.' : 'لم يُعثر على أرقام تسلسلية واضحة. اكتبها يدويًا أو صوّر الملصق من قريب.');
     }
@@ -345,7 +346,7 @@ async function ocrRun(id){
       ? 'تمت القراءة. راجع كل قيمة قبل التعبئة، فالقراءة من الصور قد تخطئ.'
       : 'تمت القراءة ولم يُعثر على تاريخ. أدخل القيم يدويًا أو صحح النص.');
     // التعبئة تلقائية بعد القراءة، وتبقى كل قيمة قابلة للتعديل ومسجلة في سجل التغييرات
-    if(doc.kind !== 'cam_label'){
+    if(!isLabel){
       const filled = ocrApply();
       if(filled) ocrStatus(`تمت تعبئة ${filled} حقل تلقائيًا من القراءة. راجع كل قيمة وعدّلها إن لزم الأمر، وكل تعديل يمكن التراجع عنه.`);
     }
@@ -362,12 +363,15 @@ document.getElementById('archive').addEventListener('click', e => {
 });
 function ocrApply(){
   let n = 0;
-  if(OCR.cur && OCR.cur.kind === 'cam_label'){
+  if(OCR.cur && (OCR.cur.kind === 'cam_label' || OCR.cur.kind === 'rec_label')){
     const list = document.getElementById('ocr-serials').value.split('\n').map(x => x.trim()).filter(Boolean);
     if(!list.length) return flash('لا توجد أرقام لإضافتها');
     const model = document.getElementById('ocr-model').value.trim();
-    const isRec = /XVR|NVR|DVR/i.test(model);
-    addEquip({ des: isRec ? 'XVR' : 'كاميرا مراقبة', brand: /DH|DAHUA/i.test(model) ? 'Dahua' : '', model: model.replace(/^DAHUA\s*/i, ''), serials: list.join('\n') });
+    const isRec = OCR.cur.kind === 'rec_label' || /XVR|NVR|DVR/i.test(model);
+    const brand = document.getElementById('ocr-brand').value;
+    if(model && !(DB.models || []).includes(model)) DB.models = [...(DB.models || []), model];
+    addEquip({ des: isRec ? 'XVR' : 'كاميرا مراقبة', brand, model, serials: list.join('\n') });
+    refreshModelList();
     save(); bindAll(); renderChecks();
     return flash(`أُضيفت ${list.length} رقم تسلسلي إلى قائمة المعدات. اربط كل رقم بكاميرته في المخطط.`);
   }

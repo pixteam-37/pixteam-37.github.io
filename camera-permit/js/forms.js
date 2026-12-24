@@ -8,7 +8,7 @@
 const FORM_CFG = {
   /* ---------- طلب رخصة استغلال تجهيزات حساسة ---------- */
   use: {
-    title: 'طلب رخصة استغلال', src: 'forms/use.jpg', W: 1623, H: 2296,
+    title: 'طلب رخصة استغلال', src: 'forms/use.jpg', W: 1623, H: 2296, k: 0.85,
     first: () => [
       { x0: 300, y0: 600, x1: 1310, y1: 662, fs: 20, t: idLine() },
       { x0: 330, y0: 670, x1: 1380, y1: 712, fs: 22, t: DB.client.address },
@@ -16,7 +16,7 @@ const FORM_CFG = {
     ],
     table: { top: 1014, bottom: 1860, rowH: 60, font: 20, cols: [
       { x0: 1311, x1: 1568, f: e => e.des },
-      { x0: 1029, x1: 1311, f: e => eqModel(e) },
+      { x0: 1029, x1: 1311, f: e => e.brand || '' },
       { x0: 904, x1: 1029, f: e => eqQty(e) },
       { x0: 642, x1: 904, f: e => serialsText(e) },
       { x0: 542, x1: 642, f: e => eqOrigin(e) },
@@ -28,7 +28,7 @@ const FORM_CFG = {
 
   /* ---------- طلب رخصة اقتناء تجهيزات حساسة من السوق الوطنية ---------- */
   buy: {
-    title: 'طلب رخصة اقتناء', src: 'forms/buy.jpg', W: 1623, H: 2296,
+    title: 'طلب رخصة اقتناء', src: 'forms/buy.jpg', W: 1623, H: 2296, k: 0.85,
     first: () => [
       { x0: 190, y0: 496, x1: 1330, y1: 540, fs: 18, t: clientName() },
       { x0: 190, y0: 553, x1: 1390, y1: 592, fs: 20, t: birthPlace() },
@@ -40,7 +40,7 @@ const FORM_CFG = {
     ],
     table: { top: 1107, bottom: 1722, rowH: 40, font: 19, cols: [
       { x0: 1297, x1: 1547, f: e => e.des },
-      { x0: 999, x1: 1297, f: e => eqModel(e) },
+      { x0: 999, x1: 1297, f: e => e.brand || '' },
       { x0: 759, x1: 999, keep: true, f: e => eqSection(e) },
       { x0: 513, x1: 759, keep: true, f: e => eqSub(e) },
       { x0: 228, x1: 513, f: e => eqQty(e) }
@@ -50,7 +50,7 @@ const FORM_CFG = {
 
   /* ---------- استمارة معلومات خاصة بطالب رخصة اقتناء ---------- */
   info: {
-    title: 'استمارة المعلومات', src: 'forms/info.jpg', W: 1623, H: 2296,
+    title: 'استمارة المعلومات', src: 'forms/info.jpg', W: 1623, H: 2296, k: 0.85,
     first: () => {
       const c = DB.client, o = DB.org;
       return [
@@ -139,14 +139,14 @@ function signItems(place, date){
 /* حجم الكتابة المبدئي أكبر من الأصل، ثم يُصغَّر تلقائيًا فقط إذا لم يتسع المربع */
 const TXT_SCALE = 1.3;
 function ovPage(cfg, items, pageNo, pages){
-  const cells = items.map(it => {
+  const cells = items.map((it, idx) => {
     const fs = (it.fs * TXT_SCALE / cfg.W * 100).toFixed(3);
     const css = `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
       `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;` +
       `font-size:${fs}cqw;` + (it.cell ? '' : '');
-    return `<div class="tx${it.cell ? ' cell' : ''}" data-fs="${fs}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
+    return `<div class="tx${it.cell ? ' cell' : ''}" data-ln="${cfg.key}:${pageNo}:${idx}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
   }).join('');
-  return `<div class="ov" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
+  return `<div class="ov" data-k="${cfg.k || ''}" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
 
 /* ترتيب صفوف البطاقة التقنية حسب الموديل (ثم حسب ترتيب الإدخال داخل الموديل) */
@@ -155,7 +155,8 @@ function sortedEquip(){
 }
 function buildPages(key){
   const cfg = FORM_CFG[key];
-  const rows = (key === 'card' || key === 'use') ? sortedEquip() : DB.equip;
+  cfg.key = key;
+  const rows = key === 'card' ? sortedEquip() : (key === 'buy' || key === 'use') ? eqGroups() : DB.equip;
   const T = cfg.table;
   if(!T) return ovPage(cfg, [...cfg.first(), ...cfg.last()], 1, 1);
   // موضع كل صف: إما قائمة صفوف محددة، أو صفوف متساوية الارتفاع
@@ -184,6 +185,7 @@ function showPreview(keys){
   const pr = document.getElementById('print');
   DATE_SET = keys.includes('use') ? 'use' : 'acq';
   pr.innerHTML = keys.map(k => FORMS[k]()).join('');
+  pr.onclick = e => { const el = e.target.closest && e.target.closest('.tx'); if(el) lineSelect(el); };
   pr.style.display = 'block';
   pr.style.maxWidth = '210mm';
   pr.style.margin = '20px auto';
@@ -194,16 +196,18 @@ function showPreview(keys){
   pr.scrollIntoView({ behavior: 'smooth' });
   requestAnimationFrame(fitOverlays);
 }
-/* الكتابة بحجم يقارب ضعف النص السابق داخل كل مربع، وتبقى في سطر واحد، وتُصغَّر فقط إن لم تتسع.
-   قياس العرض يتم بالمدى (Range) لأن النص العربي يفيض إلى اليسار ولا يحسبه scrollWidth */
+/* حجم الكتابة: قريب من ضعف النص السابق داخل المربع، مع تعديل يدوي لكل سطر من المعاينة (DB.lineFs)،
+   ويبقى النص في سطر واحد ويُصغَّر فقط إن لم يتسع عرضًا. القياس بالمدى (Range) لأن العربية تفيض إلى اليسار */
 function fitOverlays(){
   document.querySelectorAll('#print .ov').forEach(ov => {
     const cw = ov.clientWidth;
     const set = px => (px / cw * 100).toFixed(3) + 'cqw';
+    const fk = ov.dataset.k ? +ov.dataset.k : 1;
     ov.querySelectorAll('.tx').forEach(el => {
       el.style.whiteSpace = 'nowrap';
-      const k = el.classList.contains('cell') ? 0.9 : 1.3; // الخلايا أقصر فيُكبَّر النص بحذر
-      let px = Math.max(6, el.clientHeight * k);
+      const base = el.classList.contains('cell') ? 0.9 : 1.3;
+      const manual = (DB.lineFs && DB.lineFs[el.dataset.ln]) || 1;
+      let px = Math.max(6, el.clientHeight * base * fk * manual);
       el.style.fontSize = set(px);
       const avail = el.clientWidth - 4;
       const textW = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
@@ -214,6 +218,48 @@ function fitOverlays(){
     });
   });
 }
+/* التحكم اليدوي: النقر على سطر في المعاينة يُظهر شريطًا لتكبير/تصغير خطه */
+function lineSelect(el){
+  document.querySelectorAll('#print .tx.sel').forEach(x => x.classList.remove('sel'));
+  el.classList.add('sel');
+  let bar = document.getElementById('fs-bar');
+  if(!bar){
+    bar = document.createElement('div');
+    bar.id = 'fs-bar';
+    bar.innerHTML = '<span>حجم خط السطر المحدد</span><input type="range" min="0.4" max="2" step="0.05" id="fs-range"><span id="fs-val"></span><button class="sec sm" id="fs-reset">إعادة للافتراضي</button><button class="sec sm" id="fs-close">إغلاق</button>';
+    document.body.appendChild(bar);
+    const setVal = v => { bar.querySelector('#fs-val').textContent = Math.round(v * 100) + '%'; };
+    bar.querySelector('#fs-range').addEventListener('input', e => {
+      DB.lineFs = DB.lineFs || {}; DB.lineFs[bar.dataset.ln] = +e.target.value; setVal(+e.target.value);
+      fitOverlays(); save();
+    });
+    bar.querySelector('#fs-reset').addEventListener('click', () => {
+      if(DB.lineFs) delete DB.lineFs[bar.dataset.ln];
+      bar.querySelector('#fs-range').value = 1; setVal(1); fitOverlays(); save();
+    });
+    bar.querySelector('#fs-close').addEventListener('click', () => { bar.hidden = true; document.querySelectorAll('#print .tx.sel').forEach(x => x.classList.remove('sel')); });
+    bar._setVal = setVal;
+  }
+  bar.dataset.ln = el.dataset.ln;
+  const cur = (DB.lineFs && DB.lineFs[el.dataset.ln]) || 1;
+  bar.querySelector('#fs-range').value = cur;
+  bar._setVal(cur);
+  bar.hidden = false;
+}
+/* سطر في الجدول: مجموعة تجهيزات متشابهة (نفس التعيين والعلامة) تُجمع في سطر واحد بكمية مجموعة */
+function eqGroups(){
+  const g = new Map();
+  for(const e of sortedEquip()){
+    const k = (e.des || '') + '|' + (e.brand || '');
+    if(!g.has(k)) g.set(k, { des: e.des || 'كاميرا مراقبة', brand: e.brand || '', qty: 0, models: [], serials: [], origin: e.origin, usage: e.usage, place: e.place });
+    const x = g.get(k);
+    x.qty += eqQty(e);
+    if(e.model && !x.models.includes(e.model)) x.models.push(e.model);
+    x.serials.push(...(e.serials || '').split('\n').map(s => s.trim()).filter(Boolean));
+  }
+  return [...g.values()].map(x => ({ ...x, model: x.models.join('، '), serials: x.serials.join('\n') }));
+}
+
 function printPreview(){
   if(!lastPreview){ flash('اختر استمارة أولا'); return; }
   showPreview(lastPreview);
