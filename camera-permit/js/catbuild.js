@@ -25,12 +25,12 @@ const CAT_FAM_SEED = [
   { ar: 'كاميرا مراقبة HDTV', fr: 'Caméra de surveillance HDTV', steps: [
     { ar: 'المكان', fr: '', optional: false, opts: [['داخلية','intérieure'],['خارجية','extérieure']] },
     { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4MP','4MP'],['5MP','5MP']] },
-    { ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['Lite','Lite'],['Sire Pro','Sire Pro']] }
+    { ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['Lite','Lite'],['Pro','Pro'],['Ultra','Ultra']] }
   ]},
   { ar: 'كاميرا IP', fr: 'Caméra IP', steps: [
     { ar: 'المكان', fr: '', optional: false, opts: [['داخلية','intérieure'],['خارجية','extérieure']] },
     { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']] },
-    { ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['Lite','Lite'],['Sire Pro','Sire Pro']] }
+    { ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['Lite','Lite'],['Pro','Pro'],['Ultra','Ultra']] }
   ]},
   { ar: 'كاميرا سبيد دوم', fr: 'Caméra Speed Dome', steps: [
     { ar: 'الدقة', fr: '', optional: true, opts: [['2MP','2MP'],['5MP','5MP']] }
@@ -86,7 +86,7 @@ function ensureCatFam(){
   if((DB.catFamVer || 0) < 4){
     CAT_FAM_SEED.forEach(seed => {
       const cp = JSON.parse(JSON.stringify(seed));
-      const hit = DB.catFam.find(g => g.key === seed.key) || DB.catFam.find(g => g.ar === seed.ar || (seed.legacy || []).includes(g.ar));
+      const hit = (seed.key && DB.catFam.find(g => g.key === seed.key)) || DB.catFam.find(g => g.ar === seed.ar || (seed.legacy || []).includes(g.ar));
       if(hit){ Object.assign(hit, cp, { key: seed.key }); }
       else DB.catFam.push(Object.assign(cp, { key: seed.key || ('s' + uid()) }));
     });
@@ -101,12 +101,37 @@ function ensureCatFam(){
     });
     DB.catFamVer = 6;
   }
+  // v7: تصحيح الدقات والسلاسل حسب كتالوج Dahua (تمت مراجعته في المواقع الرسمية)
+  if((DB.catFamVer || 0) < 7){
+    const RES_XVR = [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']];
+    const RES_NVR = [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']];
+    const RES_CAM = [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K']];
+    const RES_IP = [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['4K','4K'],['12MP','12MP']];
+    const SER_CAM = [['Cooper','Cooper'],['Lite','Lite'],['Pro','Pro'],['Ultra','Ultra']];
+    const SER_XVR = [['Cooper','Cooper'],['i3','i3']];
+    // إصلاح ما أفسده دمج سابق: عائلة XVR استُبدلت بخطوات شاشة المراقبة
+    DB.catFam.forEach(g => {
+      if(g.ar === 'شاشة مراقبة' && !g.steps.some(x => x.ar === 'القياس')){
+        const xvr = JSON.parse(JSON.stringify(CAT_FAM_SEED[0])); Object.assign(g, xvr, { key: g.key });
+      }
+    });
+    if(!DB.catFam.some(g => g.ar === 'جهاز تسجيل XVR')) DB.catFam.unshift(JSON.parse(JSON.stringify(CAT_FAM_SEED[0])));
+    const setStep = (g, name, opts) => g.steps.filter(x => x.ar === name).forEach(x => { x.opts = JSON.parse(JSON.stringify(opts)); });
+    DB.catFam.forEach(g => {
+      if(g.ar === 'جهاز تسجيل XVR'){ setStep(g, 'الدقة', RES_XVR); setStep(g, 'السلسلة', SER_XVR); }
+      if(g.ar === 'جهاز تسجيل NVR'){ setStep(g, 'الدقة', RES_NVR); }
+      if(g.ar === 'كاميرا مراقبة HDTV'){ setStep(g, 'الدقة', RES_CAM); setStep(g, 'السلسلة', SER_CAM); }
+      if(g.ar === 'كاميرا IP'){ setStep(g, 'الدقة', RES_IP); setStep(g, 'السلسلة', SER_CAM); }
+      if(g.ar === 'كاميرا سبيد دوم' || g.ar === 'كاميرا عين السمكة 360°'){ setStep(g, 'الدقة', RES_CAM); }
+    });
+    DB.catFamVer = 7;
+  }
   // v5: إضافة خطوة السلسلة (Cooper / Lite / Sire Pro) لكاميرات HDTV و IP إن لم تكن موجودة
   if((DB.catFamVer || 0) < 5){
     DB.catFam.forEach(g => {
       if(g.ar !== 'كاميرا مراقبة HDTV' && g.ar !== 'كاميرا IP') return;
       if(g.steps.some(s => s.ar === 'السلسلة')) return;
-      g.steps.push(JSON.parse(JSON.stringify({ ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['Lite','Lite'],['Sire Pro','Sire Pro']] })));
+      g.steps.push(JSON.parse(JSON.stringify({ ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['Lite','Lite'],['Pro','Pro'],['Ultra','Ultra']] })));
     });
     DB.catFamVer = 5;
   }
