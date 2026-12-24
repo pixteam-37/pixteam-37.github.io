@@ -248,6 +248,8 @@ function fitOverlays(){
       el.style.whiteSpace = 'nowrap';
       const base = el.classList.contains('cell') ? 0.9 : 1.3;
       const manual = (DB.lineFs && DB.lineFs[el.dataset.ln]) || 1;
+      const off = (DB.lineOff && DB.lineOff[el.dataset.ln]) || null;
+      el.style.transform = off ? `translate(${(off.dx || 0) / cw * 100}cqw, ${(off.dy || 0) / cw * 100}cqw)` : '';
       let px = Math.max(6, el.clientHeight * base * fk * manual);
       el.style.fontSize = set(px);
       const avail = el.clientWidth - 4;
@@ -267,7 +269,7 @@ function lineSelect(el){
   if(!bar){
     bar = document.createElement('div');
     bar.id = 'fs-bar';
-    bar.innerHTML = '<span>حجم خط السطر المحدد</span><input type="range" min="0.4" max="2" step="0.05" id="fs-range"><span id="fs-val"></span><button class="sec sm" id="fs-reset">إعادة للافتراضي</button><button class="sec sm" id="fs-close">إغلاق</button>';
+    bar.innerHTML = '<span>حجم خط السطر المحدد</span><input type="range" min="0.4" max="2" step="0.05" id="fs-range"><span id="fs-val"></span><button class="sec sm" id="fs-reset">إعادة الحجم</button><span class="nudge"><button class="sec sm" data-nudge="0,-1" title="لأعلى">▲</button><button class="sec sm" data-nudge="0,1" title="لأسفل">▼</button><button class="sec sm" data-nudge="1,0" title="لليمين">▶</button><button class="sec sm" data-nudge="-1,0" title="لليسار">◀</button></span><button class="sec sm" id="fs-pos-reset">إعادة المكان</button><button class="sec sm" id="fs-close">إغلاق</button>';
     document.body.appendChild(bar);
     const setVal = v => { bar.querySelector('#fs-val').textContent = Math.round(v * 100) + '%'; };
     bar.querySelector('#fs-range').addEventListener('input', e => {
@@ -277,6 +279,17 @@ function lineSelect(el){
     bar.querySelector('#fs-reset').addEventListener('click', () => {
       if(DB.lineFs) delete DB.lineFs[bar.dataset.ln];
       bar.querySelector('#fs-range').value = 1; setVal(1); fitOverlays(); save();
+    });
+    bar.querySelectorAll('[data-nudge]').forEach(b => b.addEventListener('click', () => {
+      const [dx, dy] = b.dataset.nudge.split(',').map(Number);
+      DB.lineOff = DB.lineOff || {};
+      const o = DB.lineOff[bar.dataset.ln] || { dx: 0, dy: 0 };
+      o.dx += dx * 4; o.dy += dy * 4; DB.lineOff[bar.dataset.ln] = o;
+      fitOverlays(); save();
+    }));
+    bar.querySelector('#fs-pos-reset').addEventListener('click', () => {
+      if(DB.lineOff) delete DB.lineOff[bar.dataset.ln];
+      fitOverlays(); save();
     });
     bar.querySelector('#fs-close').addEventListener('click', () => { bar.hidden = true; document.querySelectorAll('#print .tx.sel').forEach(x => x.classList.remove('sel')); });
     bar._setVal = setVal;
