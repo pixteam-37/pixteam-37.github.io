@@ -74,7 +74,7 @@ const CAT_FAM_SEED = [
   ]}
 ];
 
-const CB = { fam: 0, picks: null };
+const CB = { fam: 0, picks: null, customVal: {} };
 /* ترتيب العائلات في القائمة: أجهزة التسجيل، ثم الكاميرات، ثم التغذية، ثم الإضافات الأخرى.
    العائلات التي أضفتها أنت تأتي في الآخر بترتيب إضافتها */
 const CAT_ORDER = ['جهاز تسجيل XVR','جهاز تسجيل NVR','جهاز تسجيل DVR','كاميرا مراقبة HDTV','كاميرا IP','كاميرا سبيد دوم',
@@ -175,6 +175,21 @@ function ensureCatFam(){
     });
     DB.catFamVer = 10;
   }
+  // v11: وحدات لكل خطوة، لتُضاف تلقائيًا إلى القيمة التي تكتبها يدويًا
+  if((DB.catFamVer || 0) < 11){
+    const U = {
+      'جهاز تسجيل XVR|عدد القنوات': ['قنوات','voies'], 'جهاز تسجيل NVR|عدد القنوات': ['قنوات','voies'], 'جهاز تسجيل DVR|عدد القنوات': ['قنوات','voies'],
+      'جهاز تسجيل XVR|الدقة': ['MP','MP'], 'جهاز تسجيل NVR|الدقة': ['MP','MP'], 'جهاز تسجيل DVR|الدقة': ['MP','MP'],
+      'كاميرا مراقبة HDTV|الدقة': ['MP','MP'], 'كاميرا IP|الدقة': ['MP','MP'], 'كاميرا سبيد دوم|الدقة': ['MP','MP'], 'كاميرا عين السمكة 360°|الدقة': ['MP','MP'],
+      'شاشة مراقبة|القياس': ['بوصة','pouces'], 'قرص صلب|السعة': ['TB','TB'], 'سويتش|عدد المنافذ': ['منافذ','ports'],
+      'بلوك تغذية|عدد القنوات': ['قنوات','voies'], 'كابل كوكسيال|الطول': ['متر','m'], 'تيب تمديد الكاميرا|الطول': ['سم','cm'], 'خزانة Armoire|الحجم': ['U','U']
+    };
+    DB.catFam.forEach(g => g.steps.forEach(x => {
+      const u = U[g.ar + '|' + x.ar];
+      if(u && x.unitAr === undefined){ x.unitAr = u[0]; x.unitFr = u[1]; }
+    }));
+    DB.catFamVer = 11;
+  }
   // v5: إضافة خطوة السلسلة (Cooper / Lite / Sire Pro) لكاميرات HDTV و IP إن لم تكن موجودة
   if((DB.catFamVer || 0) < 5){
     DB.catFam.forEach(g => {
@@ -188,13 +203,30 @@ function ensureCatFam(){
 }
 function defaultPicks(f){ return f.steps.map(s => s.optional ? -1 : 0); }
 /* يبني الاسم بالعربية والفرنسية من العائلة والخيارات المختارة */
+/* القيمة المكتوبة يدويًا: تُضاف الوحدة تلقائيًا إن لم تكن القيمة تحتوي حروفًا (مثلًا 6 تصبح 6 MP) */
+function optLabel(v, unit){
+  v = String(v || '').trim();
+  if(!v) return '';
+  if(!unit || /[A-Za-z\u0600-\u06FF]/.test(v)) return v;
+  return v + ' ' + unit;
+}
 function catNameFrom(f, picks){
   const ar = [f.ar], fr = [f.fr || f.ar];
   f.steps.forEach((s, i) => {
+    if(picks[i] === -2){
+      const v = (CB.customVal || {})[i];
+      const la = optLabel(v, s.unitAr), lf = optLabel(v, s.unitFr || s.unitAr);
+      if(la){ ar.push(la); fr.push(lf); }
+      return;
+    }
     const op = s.opts[picks[i]];
     if(picks[i] >= 0 && op){ ar.push(op[0]); fr.push(op[1]); }
   });
   return { ar: ar.join(' '), fr: fr.join(' ') };
+}
+function catPreviewHTML(f){
+  const names = catNameFrom(f, CB.picks);
+  return `<b>الاسم بالعربية:</b> ${esc(names.ar)}<br><b>الاسم في الفاتورة:</b> ${esc(names.fr)}`;
 }
 
 function renderCatBuilder(){
@@ -205,10 +237,12 @@ function renderCatBuilder(){
   CB.fam = Math.min(CB.fam || 0, fams.length - 1);
   const f = fams[CB.fam];
   if(!CB.picks || CB.picks.length !== f.steps.length) CB.picks = defaultPicks(f);
-  const names = catNameFrom(f, CB.picks);
-  const stepSel = f.steps.map((s, si) => `<label class="cb-step">${esc(s.ar)}
-      <select data-bs="${si}">${s.optional ? `<option value="-1" ${CB.picks[si] < 0 ? 'selected' : ''}>— بدون —</option>` : ''}
-      ${s.opts.map(([a, b], oi) => `<option value="${oi}" ${CB.picks[si] === oi ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>`).join('');
+  const stepSel = f.steps.map((s, si) => `<div class="cb-step">
+      <label>${esc(s.ar)} <select data-bs="${si}">${s.optional ? `<option value="-1" ${CB.picks[si] === -1 ? 'selected' : ''}>— بدون —</option>` : ''}
+      ${s.opts.map(([a, b], oi) => `<option value="${oi}" ${CB.picks[si] === oi ? 'selected' : ''}>${esc(a)}</option>`).join('')}
+      <option value="-2" ${CB.picks[si] === -2 ? 'selected' : ''}>✎ قيمة أخرى (اكتبها)...</option></select></label>
+      ${CB.picks[si] === -2 ? `<span class="cb-cust"><input data-cust="${si}" value="${esc((CB.customVal || {})[si] || '')}" placeholder="مثلًا 6" style="width:110px"><button class="sec sm" data-addopt="${si}">حفظ هذا الخيار في القائمة</button></span>` : ''}
+    </div>`).join('');
   const editor = fams.map((g, fi) => `
     <details class="cb-fam" data-fam="${fi}"><summary>${esc(g.ar)}</summary>
       <div class="cb-row"><button class="sec sm" data-mvf="${fi}:-1" ${fi === 0 ? 'disabled' : ''}>▲ قبل</button><button class="sec sm" data-mvf="${fi}:1" ${fi === fams.length - 1 ? 'disabled' : ''}>▼ بعد</button></div>
@@ -219,6 +253,8 @@ function renderCatBuilder(){
         <div class="cb-row"><label>الخطوة بالعربية <input data-k="sar" value="${esc(s.ar)}"></label>
         <label>بالفرنسية <input data-k="sfr" value="${esc(s.fr || '')}"></label>
         <label><input type="checkbox" data-k="optional" ${s.optional ? 'checked' : ''}> اختيارية</label>
+        <label>الوحدة بالعربية <input data-k="sua" value="${esc(s.unitAr || '')}" style="width:90px"></label>
+        <label>الوحدة بالفرنسية <input data-k="suf" value="${esc(s.unitFr || '')}" style="width:90px"></label>
         <button class="warn sm" data-delstep="${fi}:${si}">حذف الخطوة</button></div>
         <label>الخيارات (سطر لكل خيار: العربية | الفرنسية)<textarea data-k="opts" rows="${Math.max(3, s.opts.length)}">${esc(s.opts.map(([a, b]) => a + ' | ' + b).join('\n'))}</textarea></label>
       </div>`).join('')}
@@ -230,7 +266,7 @@ function renderCatBuilder(){
       <div class="cb-row"><label>العائلة <select data-bf>${fams.map((g, i) => `<option value="${i}" ${i === CB.fam ? 'selected' : ''}>${esc(g.ar)}</option>`).join('')}</select></label>
         <button class="sec sm" id="cb-addfam2">+ إضافة عائلة جديدة</button></div>
       <div class="cb-row">${stepSel}</div>
-      <div class="cb-prev"><b>الاسم بالعربية:</b> ${esc(names.ar)}<br><b>الاسم في الفاتورة:</b> ${esc(names.fr)}</div>
+      <div class="cb-prev">${catPreviewHTML(f)}</div>
       <div class="cb-row"><label>السعر (DA) <input type="number" min="0" step="0.01" id="cb-price" style="width:140px" value="0"></label>
         <button id="cb-add">إضافة إلى قائمة الأسعار</button></div>
       <p class="note">إن كان الصنف موجودًا بنفس الاسم الفرنسي يُحدَّث سعره فقط.</p>
@@ -251,12 +287,21 @@ function readCatFam(blk){
     ar: sb.querySelector('[data-k=sar]').value.trim() || 'خطوة',
     fr: sb.querySelector('[data-k=sfr]').value.trim(),
     optional: sb.querySelector('[data-k=optional]').checked,
+    unitAr: sb.querySelector('[data-k=sua]').value.trim(),
+    unitFr: sb.querySelector('[data-k=suf]').value.trim(),
     opts: sb.querySelector('[data-k=opts]').value.split('\n').map(l => l.trim()).filter(Boolean)
       .map(l => { const [a, b] = l.split('|').map(x => x.trim()); return [a, b || a]; })
   }));
   CB.picks = null;
 }
 
+document.addEventListener('input', e => {
+  if(e.target.dataset && e.target.dataset.cust !== undefined){
+    CB.customVal[+e.target.dataset.cust] = e.target.value;
+    const box = document.querySelector('#cat-builder .cb-prev');
+    if(box) box.innerHTML = catPreviewHTML(DB.catFam[CB.fam]);
+  }
+});
 document.addEventListener('change', e => {
   const box = e.target.closest && e.target.closest('#cat-builder');
   if(!box) return;
@@ -308,6 +353,18 @@ document.addEventListener('click', e => {
   if(t.id === 'cb-addfam' || t.id === 'cb-addfam2'){
     DB.catFam.push({ key: 'f' + uid(), ar: 'عائلة جديدة', fr: '', steps: [{ ar: 'الخيار', fr: '', optional: false, opts: [['خيار 1', 'option 1']] }] });
     CB.fam = DB.catFam.length - 1; CB.picks = null; save(); return renderCatBuilder();
+  }
+  if(t.dataset.addopt !== undefined){
+    const si = +t.dataset.addopt, st = DB.catFam[CB.fam].steps[si];
+    const v = String((CB.customVal || {})[si] || '').trim();
+    const la = optLabel(v, st.unitAr), lf = optLabel(v, st.unitFr || st.unitAr);
+    if(!la) return flash('اكتب القيمة أولًا');
+    const key = x => String(x).replace(/\s+/g, '').toLowerCase();
+    let idx = st.opts.findIndex(o => key(o[0]) === key(la));
+    if(idx < 0){ st.opts.push([la, lf]); idx = st.opts.length - 1; }
+    CB.picks[si] = idx; delete CB.customVal[si];
+    save(); renderCatBuilder();
+    return flash('حُفظ الخيار في القائمة، ويمكنك تعديله أو حذفه من قسم التعديل');
   }
   if(t.dataset.mvf !== undefined){
     const [fi, d] = t.dataset.mvf.split(':').map(Number), j = fi + d;
