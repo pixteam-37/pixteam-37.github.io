@@ -26,10 +26,31 @@ function tone(freq, start, dur, vol = 0.12, type = 'sine'){
   o.connect(g); g.connect(a.destination);
   o.start(a.currentTime + start); o.stop(a.currentTime + start + dur + 0.05);
 }
-/* صوت الافتتاح: ارتفاع لطيف ثم رنين */
+/* صوت الافتتاح (بروح صوت تشغيل الأجهزة): تصاعد نغمة منخفضة ثم وتر لامع يتلاشى ببطء */
 function playIntro(){
   if(!soundOn()) return;
-  tone(330, 0, 0.5, 0.08, 'triangle'); tone(495, 0.12, 0.5, 0.07, 'triangle'); tone(660, 0.26, 0.9, 0.09, 'sine');
+  const a = audioCtx(); if(!a) return;
+  const t0 = a.currentTime;
+  // تصاعد ترددي (تشغيل جهاز)
+  const sw = a.createOscillator(), sg = a.createGain();
+  sw.type = 'sawtooth'; sw.frequency.setValueAtTime(90, t0); sw.frequency.exponentialRampToValueAtTime(900, t0 + 1.1);
+  sg.gain.setValueAtTime(0.0001, t0); sg.gain.exponentialRampToValueAtTime(0.05, t0 + 0.4); sg.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.3);
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(400, t0); lp.frequency.exponentialRampToValueAtTime(4000, t0 + 1.1);
+  sw.connect(lp); lp.connect(sg); sg.connect(a.destination); sw.start(t0); sw.stop(t0 + 1.4);
+  // وتر لامع متدرج بعد التصاعد
+  [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.setValueAtTime(f, t0 + 0.9);
+    g.gain.setValueAtTime(0.0001, t0 + 0.9);
+    g.gain.exponentialRampToValueAtTime(0.06 / (i + 1), t0 + 1.0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.2);
+    o.connect(g); g.connect(a.destination); o.start(t0 + 0.9); o.stop(t0 + 3.3);
+  });
+}
+/* صوت خفيف عند تحريك المؤشر فوق زر */
+function playHover(){
+  if(!soundOn()) return;
+  tone(1200, 0, 0.035, 0.012, 'sine');
 }
 /* صوت الانتقال بين الأقسام: نقرة خفيفة جدًا */
 function playTick(){
@@ -61,12 +82,24 @@ function splashShow(){
     sessionStorage.setItem('permit-splash-seen', '1');
   });
 }
+/* صوت المؤشر على الأزرار (للأجهزة التي تعمل بالفأرة فقط) */
+function hoverInit(){
+  if(!window.matchMedia || !matchMedia('(hover: hover)').matches) return;
+  let last = null;
+  document.addEventListener('mouseover', e => {
+    const t = e.target.closest && e.target.closest('button, .sec, .sm, #nav button');
+    if(!t || t === last) return;
+    last = t; playHover();
+  });
+  document.addEventListener('mouseout', e => { if(!e.relatedTarget || !(e.relatedTarget.closest && e.relatedTarget.closest('button'))) last = null; });
+}
 function splashInit(){
   if(sessionStorage.getItem('permit-splash-seen')) return;
   splashShow();
 }
 /* زر الكتم في الشريط العلوي */
 function soundBtnInit(){
+  hoverInit();
   const btn = document.getElementById('sound-btn');
   if(!btn) return;
   const paint = () => { btn.textContent = soundOn() ? '🔊 الصوت: مفعّل' : '🔇 الصوت: مكتوم'; };

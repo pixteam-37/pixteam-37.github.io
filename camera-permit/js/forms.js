@@ -19,9 +19,9 @@ const FORM_CFG = {
       { x0: 1029, x1: 1311, mode: 'first', f: e => e.brand || '' },
       { x0: 904, x1: 1029, mode: 'first', f: e => eqQty(e) },
       { x0: 642, x1: 904, mode: 'each', f: e => e.serial || '' },
-      { x0: 542, x1: 642, mode: 'first', f: e => eqOrigin(e) },
-      { x0: 219, x1: 542, mode: 'span', vert: true, f: e => e.usage || '' },
-      { x0: 58, x1: 219, mode: 'span', vert: true, f: e => e.place || '' }
+      { x0: 542, x1: 642, mode: 'each', f: e => eqOrigin(e) },
+      { x0: 219, x1: 542, mode: 'once', vert: true, f: e => e.usage || '' },
+      { x0: 58, x1: 219, mode: 'once', vert: true, f: e => e.place || '' }
     ]},
     last: () => signItems({ x0: 420, y0: 1895, x1: 630, y1: 1937 }, { x0: 70, y0: 1895, x1: 355, y1: 1937 })
   },
@@ -158,7 +158,8 @@ function ovPage(cfg, items, pageNo, pages){
       : `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
         `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;`;
     const css = box + `font-size:${fs}cqw;`;
-    return `<div class="tx${it.cell ? ' cell' : ''}${it.vert ? ' vert' : ''}${it.wrap ? ' wrap' : ''}" data-ln="${cfg.key}:${pageNo}:${idx}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
+    const cap = it.cell && !it.vert ? ` data-cap="${fs}"` : '';
+    return `<div${cap} class="tx${it.cell ? ' cell' : ''}${it.vert ? ' vert' : ''}${it.wrap ? ' wrap' : ''}" data-ln="${cfg.key}:${pageNo}:${idx}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
   }).join('');
   return `<div class="ov" data-k="${cfg.k || ''}" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
@@ -189,7 +190,7 @@ function buildPages(key){
   const perPage = slots.length;
   const chunks = [];
   // جدول الاقتناء والاستغلال: إن كانت الأسطر أقل من قالب الجدول تُوزَّع على ارتفاعه (بحد أقصى ضعف ارتفاع السطر)
-  const distribute = (key === 'buy' || key === 'use') && !T.rowsY;
+  const distribute = false; // الجدول يبقى كما في الاستمارة، بلا تقسيم أو خطوط إضافية
   for(let i = 0; i < Math.max(rows.length, 1); i += perPage) chunks.push(rows.slice(i, i + perPage));
   return chunks.map((chunk, pi) => {
     let items = pi === 0 ? cfg.first() : [];
@@ -212,6 +213,13 @@ function buildPages(key){
           if(!e.first) return;
           const last = rowSlots[Math.min(i + e.n - 1, rowSlots.length - 1)];
           items.push({ x0: col.x0, x1: col.x1, y0, y1: last[1], fs: T.font, cell: true, vert: !!col.vert, t: String(col.f(e) ?? '') });
+          return;
+        }
+        if(mode === 'once'){ // كلمة واحدة لكل الجدول (مثل: مهني، مكان الاستعمال)
+          if(pi === 0 && i === 0){
+            const last = rowSlots[Math.min(chunk.length, perPage) - 1];
+            items.push({ x0: col.x0, x1: col.x1, y0: rowSlots[0][0], y1: last[1], fs: T.font, cell: true, vert: !!col.vert, t: String(col.f(rows[0]) ?? '') });
+          }
           return;
         }
         if(mode === 'first' && !e.first) return; // بيانات المجموعة تُكتب مرة واحدة في أول صف
@@ -309,6 +317,7 @@ function fitOverlays(){
       const off = (DB.lineOff && DB.lineOff[el.dataset.ln]) || null;
       el.style.transform = off ? `translate(${(off.dx || 0) / cw * 100}cqw, ${(off.dy || 0) / cw * 100}cqw)` : '';
       let px = Math.max(6, el.clientHeight * base * fk * manual);
+      if(el.dataset.cap) px = Math.min(px, (+el.dataset.cap) / 100 * cw * manual);
       el.style.fontSize = set(px);
       const avail = el.clientWidth - 4;
       const textW = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
