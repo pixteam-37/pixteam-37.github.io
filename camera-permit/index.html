@@ -817,6 +817,13 @@ const CLIENT_GROUPS = {
 };
 
 let DB = load();
+/* إعادة ضبط مرة واحدة لقائمة الأسعار: تفريغ كامل مع الافتراضي المحفوظ، ثم تبدأ من جديد.
+   العلامة محفوظة على هذا الجهاز، فلا تتكرر الإعادة بعد ذلك ولا تمسح ما تضيفه لاحقًا. */
+if(!localStorage.getItem('permit-cat-reset-v3')){
+  DB.catalog = []; DB.catDefault = null;
+  localStorage.setItem('permit-cat-reset-v3', '1');
+  localStorage.setItem(KEY, JSON.stringify(Object.assign({}, DB, { log: undefined })));
+}
 let ARCH = [];        // ملفات الوثائق (صور) من IndexedDB
 let queue = [];       // ملفات في انتظار التجهيز
 
