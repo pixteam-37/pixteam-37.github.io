@@ -13,6 +13,11 @@ const CAT_FAM_SEED = [
     { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4K','4K'],['5MP','5MP']] },
     { ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['i3','i3']] }
   ]},
+  { key: 'nvr', ar: 'جهاز تسجيل NVR', fr: 'Enregistreur NVR', steps: [
+    { ar: 'عدد القنوات', fr: '', optional: false, opts: [['4 قنوات','4 voies'],['8 قنوات','8 voies'],['16 قناة','16 voies'],['32 قناة','32 voies']] },
+    { ar: 'الدقة', fr: '', optional: false, opts: [['2MP','2MP'],['4K','4K'],['5MP','5MP'],['8MP','8MP']] },
+    { ar: 'السلسلة', fr: '', optional: true, opts: [['Cooper','Cooper'],['i3','i3']] }
+  ]},
   { ar: 'جهاز تسجيل DVR', fr: 'Enregistreur DVR', steps: [
     { ar: 'عدد القنوات', fr: '', optional: false, opts: [['4 قنوات','4 voies'],['8 قنوات','8 voies'],['16 قناة','16 voies']] },
     { ar: 'الدقة', fr: '', optional: false, opts: [['1MP','1MP'],['2MP','2MP']] }
@@ -49,8 +54,14 @@ const CAT_FAM_SEED = [
   { ar: 'بلوك تغذية', fr: "Bloc d'alimentation", steps: [
     { ar: 'عدد القنوات', fr: '', optional: false, opts: [['4 قنوات','4 voies'],['9 قنوات','9 voies'],['18 قناة','18 voies']] }
   ]},
-  { ar: 'بيانسي (Balun)', fr: 'Balun', steps: [
-    { ar: 'النوع', fr: '', optional: false, opts: [['انسارتي','Ansarti'],['أفيس','Avis']] }
+  { key: 'balun', ar: 'بيانسي BNC', fr: 'Balun BNC', legacy: ['بيانسي (Balun)'], steps: [
+    { ar: 'النوع', fr: '', optional: false, opts: [['إنسيرتر','Inserter'],['أفيس','À vis']] }
+  ]},
+  { key: 'dc', ar: 'فيش DC', fr: 'Fiche DC', steps: [
+    { ar: 'النوع', fr: '', optional: false, opts: [['ذكر (Mâle)','Mâle'],['أنثى (Femelle)','Femelle']] }
+  ]},
+  { key: 'cabinet', ar: 'خزانة Armoire', fr: 'Armoire', steps: [
+    { ar: 'الحجم', fr: '', optional: false, opts: [['2U','2U'],['4U','4U'],['6U','6U'],['9U','9U'],['12U','12U'],['18U','18U'],['22U','22U'],['42U','42U']] }
   ]},
   { ar: 'تيب تمديد الكاميرا', fr: "Tube d'extension caméra", steps: [
     { ar: 'الطول', fr: '', optional: false, opts: [['10 سم','10 cm'],['20 سم','20 cm'],['50 سم','50 cm'],['100 سم','100 cm'],['120 سم','120 cm']] },
@@ -64,6 +75,16 @@ const CAT_FAM_SEED = [
 const CB = { fam: 0, picks: null };
 function ensureCatFam(){
   if(!Array.isArray(DB.catFam) || !DB.catFam.length) DB.catFam = JSON.parse(JSON.stringify(CAT_FAM_SEED));
+  // تحديث مرة واحدة: إضافة العائلات الجديدة وتصحيح المعدّل، مع الإبقاء على ما أضفته أنت
+  if((DB.catFamVer || 0) < 4){
+    CAT_FAM_SEED.forEach(seed => {
+      const cp = JSON.parse(JSON.stringify(seed));
+      const hit = DB.catFam.find(g => g.key === seed.key) || DB.catFam.find(g => g.ar === seed.ar || (seed.legacy || []).includes(g.ar));
+      if(hit){ Object.assign(hit, cp, { key: seed.key }); }
+      else DB.catFam.push(Object.assign(cp, { key: seed.key || ('s' + uid()) }));
+    });
+    DB.catFamVer = 4;
+  }
   DB.catFam.forEach((f, i) => { f.key = f.key || ('f' + i + uid()); });
 }
 function defaultPicks(f){ return f.steps.map(s => s.optional ? -1 : 0); }
