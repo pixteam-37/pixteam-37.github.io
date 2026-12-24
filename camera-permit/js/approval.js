@@ -71,7 +71,21 @@ function apprRenderStatus(){
   const el = document.getElementById('appr-status');
   if(el) el.innerHTML = `الوجه الأمامي: ${t.p1 ? '<b>✔ مرفوع</b>' : '<b>لم يُرفع</b>'} — الوجه الخلفي: ${t.p2 ? '<b>✔ مرفوع</b>' : '<b>لم يُرفع</b>'}`;
 }
+/* اختيار خط الوثائق من الإعدادات (يُحفظ على الجهاز) */
+function applyDocFont(){
+  const f = localStorage.getItem('permit-doc-font') || 'Arial';
+  document.documentElement.style.setProperty('--doc-font', `"${f}",Tahoma,Arial,sans-serif`);
+  const sel = document.getElementById('doc-font-sel'); if(sel) sel.value = f;
+}
+function initDocFont(){
+  applyDocFont();
+  document.getElementById('doc-font-sel').addEventListener('change', e => {
+    localStorage.setItem('permit-doc-font', e.target.value); applyDocFont();
+    if(typeof showPreview === 'function' && document.querySelector('#print .ov, #print .pf, #print .plp')) flash('تم تغيير الخط، أعد المعاينة لرؤيته');
+  });
+}
 function initApproval(){
+  initDocFont();
   ['1', '2'].forEach(n => {
     document.getElementById('appr-pick' + n).addEventListener('click', () => document.getElementById('appr-file' + n).click());
     document.getElementById('appr-file' + n).addEventListener('change', async e => {
