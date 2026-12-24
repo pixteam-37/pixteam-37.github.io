@@ -91,9 +91,13 @@ label.chk input{width:auto}
   #print{display:block!important;background:#fff;padding:0!important;margin:0!important;box-shadow:none!important;max-width:none!important}
   .ov{page-break-after:always;break-after:page;margin:0}
   .ov:last-child{page-break-after:auto;break-after:auto}
-  /* كل استمارة تُطبع بحجم ثابت داخل ورقة A4 (196 × 277 مم) حتى لا تنزل أي صفحة إلى ورقة فارغة */
-  #print .ov{width:196mm!important;height:277mm!important;aspect-ratio:auto!important;margin:0 auto!important;overflow:hidden}
+  /* الاستمارات العادية تُطبع على طول الورقة A4 بحجم ثابت (196 × 277 مم) */
+  #print .ov:not(.land){width:196mm!important;height:277mm!important;aspect-ratio:auto!important;margin:0 auto!important;overflow:hidden}
+  /* البطاقة التقنية والمخططات وموقع التركيب تُطبع على عرض الورقة */
+  #print .ov.land,#print .plp.land{width:277mm!important;height:196mm!important;aspect-ratio:auto!important;margin:0 auto!important;overflow:hidden;page:land;break-inside:avoid}
+  #print .plp.land img{max-height:170mm!important}
   @page{size:A4 portrait;margin:6mm}
+  @page land{size:A4 landscape;margin:6mm}
 }
 /* ---- قوالب الاستمارات ---- */
 #print .doc{font-family:var(--doc-font);color:#000;font-size:13px;line-height:2;padding:6px 4px;min-height:260mm}

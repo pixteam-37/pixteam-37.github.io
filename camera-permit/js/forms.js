@@ -96,7 +96,7 @@ const FORM_CFG = {
       { x0: 120, y0: 398, x1: 1940, y1: 460, fs: 30, t: cardRecipient() }
     ],
     // حدود صفوف الجدول الفعلية كما في الصورة (17 صفا)
-    table: { dynamic: true, rowsY: [628,673,718,764,809,854,899,944,989,1034,1080,1125,1170,1215,1260,1306,1351,1396], font: 22, cols: [
+    table: { dynamic: true, rowsY: [628,673,718,764,809,854,899,944,989,1034,1080,1125,1170,1215,1260,1306,1351,1396], font: 30, cols: [
       { x0: 1975, x1: 2110, f: (e, i) => String(i + 1).padStart(2, '0') },
       { x0: 1641, x1: 1975, f: e => e.des },
       { x0: 1250, x1: 1641, f: e => e.brand || '' },
@@ -161,7 +161,8 @@ function ovPage(cfg, items, pageNo, pages){
     const cap = it.cell && !it.vert ? ` data-cap="${fs}"` : '';
     return `<div${cap} class="tx${it.cell ? ' cell' : ''}${it.vert ? ' vert' : ''}${it.wrap ? ' wrap' : ''}" data-ln="${cfg.key}:${pageNo}:${idx}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
   }).join('');
-  return `<div class="ov" data-k="${cfg.k || ''}" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
+  const land = cfg.W > cfg.H ? ' land' : '';  // البطاقة التقنية: تُطبع على عرض الورقة A4
+  return `<div class="ov${land}" data-k="${cfg.k || ''}" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
 
 /* ترتيب صفوف البطاقة التقنية حسب الموديل (ثم حسب ترتيب الإدخال داخل الموديل) */

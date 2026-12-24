@@ -298,7 +298,7 @@ document.getElementById('loc-zin').addEventListener('click', () => locZoom(LOC.z
 function buildLocation(){
   const site = (DB.client && DB.client.site_name) || '/';
   if(!LOC.doc) return `<div class="plp"><div class="plt">موقع التركيب — ${esc(site)}</div><p class="note">لم تُؤخذ لقطة الموقع بعد</p></div>`;
-  return `<div class="plp locp"><div class="plt">موقع التركيب — ${esc(site)}</div>${siteBlockHTML(LOC.doc.dataUrl)}</div>`;
+  return `<div class="plp locp land"><div class="plt">موقع التركيب — ${esc(site)}</div>${siteBlockHTML(LOC.doc.dataUrl)}</div>`;
 }
 FORMS.location = buildLocation;
 

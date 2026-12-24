@@ -26,19 +26,37 @@ async function buildPdfBlob(keys){
   await loadLib('jspdf', 'vendor/pdf/jspdf.umd.min.js');
   const pr = document.getElementById('print');
   await waitImages(pr);
-  const pages = [...pr.querySelectorAll('.ov')];
+  const pages = [...pr.children].filter(el => !el.classList.contains('issues') && el.offsetHeight > 0);
   if(!pages.length){ flash('لا توجد صفحات للتصدير'); return null; }
   const { jsPDF } = window.jspdf;
-  const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
-  const M = 6, PW = 210 - 2 * M, PH = 297 - 2 * M;
+  const M = 6;
+  let pdf = null;
   for(let i = 0; i < pages.length; i++){
+    const el = pages[i];
+    const r = el.getBoundingClientRect();
+    const land = el.classList.contains('land') || r.width > r.height;
+    const pw = land ? 297 : 210, ph = land ? 210 : 297;
+    const AW = pw - 2 * M, AH = ph - 2 * M;
     flash(`جارٍ تجهيز الصفحة ${i + 1} من ${pages.length}...`);
-    const cv = await html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    const cv = await html2canvas(el, {
+      scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false,
+      onclone: (doc, clone) => {
+        // تثبيت أحجام الكتابة كما هي في المعاينة تمامًا، حتى لا تتغير عند التقاط الصورة
+        const o = el.querySelectorAll('*'), c = clone.querySelectorAll('*');
+        for(let k = 0; k < o.length && k < c.length; k++){
+          const cs = getComputedStyle(o[k]);
+          c[k].style.fontSize = cs.fontSize;
+          if(cs.transform && cs.transform !== 'none') c[k].style.transform = cs.transform;
+        }
+        clone.style.width = r.width + 'px'; clone.style.height = r.height + 'px';
+      }
+    });
     const img = cv.toDataURL('image/jpeg', 0.92);
-    let w = PW, h = PW * cv.height / cv.width;
-    if(h > PH){ h = PH; w = PH * cv.width / cv.height; }
-    if(i) pdf.addPage();
-    pdf.addImage(img, 'JPEG', (210 - w) / 2, M, w, h);
+    let w = AW, h = AW * cv.height / cv.width;
+    if(h > AH){ h = AH; w = AH * cv.width / cv.height; }
+    if(!pdf){ pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: land ? 'landscape' : 'portrait', compress: true }); }
+    else { pdf.addPage('a4', land ? 'landscape' : 'portrait'); }
+    pdf.addImage(img, 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h);
   }
   return pdf.output('blob');
 }
