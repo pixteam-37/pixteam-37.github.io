@@ -75,6 +75,11 @@ const CAT_FAM_SEED = [
 ];
 
 const CB = { fam: 0, picks: null };
+/* ترتيب العائلات في القائمة: أجهزة التسجيل، ثم الكاميرات، ثم التغذية، ثم الإضافات الأخرى.
+   العائلات التي أضفتها أنت تأتي في الآخر بترتيب إضافتها */
+const CAT_ORDER = ['جهاز تسجيل XVR','جهاز تسجيل NVR','جهاز تسجيل DVR','كاميرا مراقبة HDTV','كاميرا IP','كاميرا سبيد دوم',
+  'كاميرا عين السمكة 360°','كاميرا زوم PTZ','بلوك تغذية','قرص صلب','سويتش','كابل كوكسيال','بيانسي BNC',
+  'تيب تمديد الكاميرا','فيش DC','خزانة Armoire','شاشة مراقبة'];
 function ensureCatFam(){
   if(!Array.isArray(DB.catFam) || !DB.catFam.length) DB.catFam = JSON.parse(JSON.stringify(CAT_FAM_SEED));
   // تحديث مرة واحدة: إضافة العائلات الجديدة وتصحيح المعدّل، مع الإبقاء على ما أضفته أنت
@@ -87,6 +92,15 @@ function ensureCatFam(){
     });
     DB.catFamVer = 4;
   }
+  // v6: إصلاح اسم جهاز التسجيل XVR الذي تغيّر بالخطأ إلى "شاشة مراقبة"
+  if((DB.catFamVer || 0) < 6){
+    DB.catFam.forEach(g => {
+      if(g.ar === 'شاشة مراقبة' && g.steps[0] && g.steps[0].ar === 'عدد القنوات'){
+        g.ar = 'جهاز تسجيل XVR'; g.fr = 'Enregistreur XVR';
+      }
+    });
+    DB.catFamVer = 6;
+  }
   // v5: إضافة خطوة السلسلة (Cooper / Lite / Sire Pro) لكاميرات HDTV و IP إن لم تكن موجودة
   if((DB.catFamVer || 0) < 5){
     DB.catFam.forEach(g => {
@@ -97,6 +111,9 @@ function ensureCatFam(){
     DB.catFamVer = 5;
   }
   DB.catFam.forEach((f, i) => { f.key = f.key || ('f' + i + uid()); });
+  // الترتيب يُطبق دائمًا (ثابت ومستقر)
+  const rank = g => { const i = CAT_ORDER.indexOf(g.ar); return i < 0 ? 999 : i; };
+  DB.catFam.sort((a, b) => rank(a) - rank(b));
 }
 function defaultPicks(f){ return f.steps.map(s => s.optional ? -1 : 0); }
 /* يبني الاسم بالعربية والفرنسية من العائلة والخيارات المختارة */
