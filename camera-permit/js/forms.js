@@ -14,7 +14,7 @@ const FORM_CFG = {
       { x0: 330, y0: 670, x1: 1380, y1: 712, fs: 22, t: DB.client.address },
       { x0: 330, y0: 728, x1: 1150, y1: 768, fs: 22, t: [DB.client.profession, actName(DB.client.activity)].filter(Boolean).join(' - ') }
     ],
-    table: { top: 1014, bottom: 1860, rowH: 60, font: 24, lines: true, cols: [
+    table: { top: 1014, bottom: 1860, rowH: 60, font: 30, lines: true, cols: [
       { x0: 1311, x1: 1568, mode: 'first', f: e => e.des },
       { x0: 1029, x1: 1311, mode: 'first', f: e => e.brand || '' },
       { x0: 904, x1: 1029, mode: 'first', f: e => eqQty(e) },
@@ -38,7 +38,7 @@ const FORM_CFG = {
       { x0: 190, y0: 786, x1: 1310, y1: 826, fs: 20, t: actName(DB.client.activity) },
       { x0: 190, y0: 844, x1: 1300, y1: 884, fs: 20, t: DB.org.accred || '' }
     ],
-    table: { top: 1107, bottom: 1722, rowH: 40, font: 24, lines: true, cols: [
+    table: { top: 1107, bottom: 1722, rowH: 40, font: 30, lines: true, cols: [
       { x0: 1297, x1: 1547, mode: 'first', f: e => e.des },
       { x0: 999, x1: 1297, mode: 'first', f: e => e.brand || '' },
       { x0: 759, x1: 999, mode: 'first', keep: true, f: e => eqSection(e) },
@@ -68,7 +68,7 @@ const FORM_CFG = {
         { x0: 60, y0: 1113, x1: 570, y1: 1150, fs: 20, t: c.passport_issuer },
         { x0: 820, y0: 1163, x1: 1370, y1: 1200, fs: 20, t: fdate(c.passport_date) },
         { x0: 60, y0: 1163, x1: 470, y1: 1200, fs: 20, t: fdate(c.passport_expiry) },
-        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: c.site_name || '/' },
+        { x0: 60, y0: 1262, x1: 1270, y1: 1300, fs: 22, t: companyPlaceLine() },
         { x0: 60, y0: 1318, x1: 1430, y1: 1358, fs: 22, t: c.site_address },
         { x0: 1120, y0: 1420, x1: 1455, y1: 1460, fs: 19, t: c.phone },
         { x0: 680, y0: 1420, x1: 1000, y1: 1460, fs: 19, t: c.fax },
@@ -126,6 +126,12 @@ function orSlash(x){ const s = (x === undefined || x === null) ? '' : String(x).
 function cardRecipient(){ const c = DB.client; return [c.site_type, 'السيد ' + clientName(), c.site_address, c.site_commune ? 'بلدية ' + c.site_commune : '', c.site_wilaya ? 'ولاية ' + c.site_wilaya : ''].filter(Boolean).join(' - '); }
 /* النشاط في الاستمارات: الاسم فقط بدون الكود (مثلًا "50-12-02 حلويات" تصبح "حلويات") */
 function actName(x){ return String(x || '').replace(/^\s*[\d\s\-–]+[-–:،]?\s*/, '').replace(/\s*\((منظم|محظور)\)\s*$/, '').trim(); }
+/* "بصفتي مسير الشركة": نوع المكان واسم النشاط فقط، مثلًا "محل حلويات" (دون اسم صاحب المحل) */
+function companyPlaceLine(){
+  const c = DB.client;
+  const kind = String(c.site_type || '').replace(/\s*تجاري\s*/, '').trim();
+  return [kind, actName(c.activity)].filter(Boolean).join(' ') || c.site_name || '/';
+}
 /* عنوان "بصفتي مسير الشركة": مكان استغلال نظام المراقبة، وإلا العنوان الشخصي */
 function actAddr(){ return DB.client.site_address || DB.client.address || ''; }
 function idLine(){
@@ -158,10 +164,13 @@ function ovPage(cfg, items, pageNo, pages){
       : `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
         `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;`;
     const css = box + `font-size:${fs}cqw;`;
+    // التاريخ dd/mm/yyyy يُكتب من اليمين: كل جزء في عنصر معزول، والترتيب يُعكس بالعربية
+    const arDate = s => s.replace(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g, (m, d, mo, y) => `<bdi dir="rtl"><bdi>${d}</bdi>/<bdi>${mo}</bdi>/<bdi>${y}</bdi></bdi>`);
     const cap = it.cell && !it.vert ? ` data-cap="${fs}"` : '';
-    return `<div${cap} class="tx${it.cell ? ' cell' : ''}${it.vert ? ' vert' : ''}${it.wrap ? ' wrap' : ''}" data-ln="${cfg.key}:${pageNo}:${idx}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
+    return `<div${cap} class="tx${it.cell ? ' cell' : ''}${it.vert ? ' vert' : ''}${it.wrap ? ' wrap' : ''}" data-ln="${cfg.key}:${pageNo}:${idx}" style="${css}">${arDate(esc(it.keep ? it.t : orSlash(it.t)))}</div>`;
   }).join('');
   const land = cfg.W > cfg.H ? ' land' : '';  // البطاقة التقنية: تُطبع على عرض الورقة A4
+  // التاريخ في الوثائق العربية: اليوم ثم الشهر ثم السنة من اليمين إلى اليسار
   return `<div class="ov${land}" data-k="${cfg.k || ''}" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
 
@@ -200,8 +209,8 @@ function buildPages(key){
     let rowSlots = slots;
     if(spread && chunk.length && chunk.length < perPage){
       const n = chunk.length;
-      // أسطر قليلة: تُوسَّط في وسط الجدول. أسطر كثيرة: تتوزع بين أول الجدول وآخره
-      const idx = i => n <= 3 ? Math.floor((perPage - n) / 2) + i : Math.round(i * (perPage - 1) / (n - 1));
+      // الأسطر تتوزع على كامل الجدول (من أوله إلى آخره)، ويُوسَّط السطر الواحد فقط
+      const idx = i => n === 1 ? Math.floor((perPage - 1) / 2) : Math.round(i * (perPage - 1) / (n - 1));
       rowSlots = chunk.map((_, i) => slots[idx(i)]);
     }
     chunk.forEach((e, i) => {
