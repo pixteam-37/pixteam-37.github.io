@@ -1,8 +1,8 @@
 /* عمل البرنامج بدون إنترنت بعد أول فتح */
-const CACHE = 'permit-cache-v3';
+const CACHE = 'permit-cache-v4';
 const CORE = [
   './', './index.html', './data/geo.js', './data/dairas.js', './data/brands.js', './js/forms.js', './js/ocr.js', './js/plan.js', './js/site.js',
-  './js/approval.js', './js/clients.js', './js/audit.js', './js/cloud.js', './js/checks.js', './js/catbuild.js',
+  './js/approval.js', './js/clients.js', './js/audit.js', './js/cloud.js', './js/checks.js', './js/catbuild.js', './js/splash.js',
   './forms/buy.jpg', './forms/info.jpg', './forms/pledge.jpg', './forms/card_blank.jpg', './forms/use.jpg', './forms/logo.png',
   './assets/pixteam-logo.png', './vendor/ocr/tesseract.min.js', './vendor/ocr/worker.min.js',
   './vendor/ocr/tesseract-core-lstm.wasm.js', './vendor/ocr/tesseract-core-simd-lstm.wasm.js'

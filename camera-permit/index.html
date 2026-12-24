@@ -280,6 +280,18 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 }
 </style>
 <style>
+#splash{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#1e3a8a,#0b1220 70%);transition:opacity .5s, transform .5s;animation:spIn .6s ease both}
+#splash.out{opacity:0;transform:scale(1.03);pointer-events:none}
+@keyframes spIn{from{opacity:0}to{opacity:1}}
+.sp-card{text-align:center;color:#fff;padding:24px;max-width:420px;animation:spUp .9s ease both}
+@keyframes spUp{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.sp-logo{width:min(260px,60vw);filter:drop-shadow(0 10px 30px rgba(0,0,0,.45))}
+.sp-name{font-size:28px;font-weight:800;margin-top:14px;letter-spacing:.5px}
+.sp-phones{margin-top:8px;font-size:18px;opacity:.9}
+.sp-dev{margin-top:18px;font-size:13px;opacity:.6}
+.sp-btn{margin-top:26px;font-size:20px;padding:12px 34px;border:0;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#fbbf24);color:#111;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(245,158,11,.4);animation:spPulse 1.8s ease-in-out infinite}
+@keyframes spPulse{50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){#splash,.sp-card,.sp-btn{animation:none}}
 #fs-bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-width:95vw}
 #fs-bar[hidden]{display:none}
 .cb{margin-bottom:12px}.cb-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}.cb-step{display:flex;flex-direction:column;font-size:14px}.cb-prev{background:rgba(127,127,127,.12);border-radius:10px;padding:8px 12px;margin:8px 0;line-height:1.8}.cb-fam{border:1px solid rgba(127,127,127,.35);border-radius:10px;padding:8px 10px;margin:8px 0}.cb-step-ed{border-top:1px dashed rgba(127,127,127,.4);margin-top:8px;padding-top:6px}.cb-step-ed textarea{width:100%}.cb-edit{margin:10px 0}
@@ -296,7 +308,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 <body>
 <header>
   <h1>نظام ملفات تراخيص كاميرات المراقبة</h1>
-  <div class="hdr-tools"><button class="sec sm" id="theme-btn" type="button">🌙 الوضع الداكن</button></div>
+  <div class="hdr-tools"><button class="sec sm" id="theme-btn" type="button">🌙 الوضع الداكن</button><button class="sec sm" id="sound-btn" type="button">🔊 الصوت</button></div>
   <nav id="nav"></nav>
 <div id="active-bar" class="note" style="padding:6px 10px"></div>
 <div id="cprog" class="note" style="padding:0 10px 6px"></div>
@@ -709,6 +721,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 <script src="js/cloud.js"></script>
 <script src="js/checks.js"></script>
 <script src="js/catbuild.js"></script>
+<script src="js/splash.js"></script>
 <script>
 /* ============================================================
    البيانات الثابتة والقوائم
@@ -1216,7 +1229,7 @@ function show(id){
 }
 const PAGE_ICONS = {org:'⚙️',registry:'👥',client:'👤',docs:'📄',equip:'🎥',plan:'🗺️',location:'📍',forms:'🖨️',proforma:'🧾',catalog:'💲',log:'🕘',backup:'💾'};
 document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}"><span class="ico">${PAGE_ICONS[k]||''}</span>${l}</button>`).join('');
-document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page) show(e.target.dataset.page); });
+document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page){ playTick(); show(e.target.dataset.page); } });
 document.getElementById('nav').insertAdjacentHTML('beforeend', '<button id="close-file" class="warn"><span class="ico">📁</span>إغلاق الملف</button>');
 document.getElementById('close-file').addEventListener('click', () => closeFile(false));
 
@@ -1303,6 +1316,7 @@ initCloud();
 ensurePersistent(); renderBackupStatus();
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 ensureRecords(); save();
+soundBtnInit(); splashInit();
 (async () => {
   await migrateDocs();
   await closeFile(true);
