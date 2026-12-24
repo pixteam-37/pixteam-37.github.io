@@ -8,8 +8,8 @@ const APPR_KEY = 'permit-approval-tpl-v1';
 const APPR_W = 1623, APPR_H = 2296; // أبعاد صفحات الاعتماد
 /* مواضع المربع بالنسبة إلى الصفحة (من قياس الصفحات الأصلية) */
 const APPR_BOX = {
-  1: { right: 10.7, top: 71.4, width: 24.0, size: 4.6, align: 'right' },
-  2: { left: 25.9, top: 50.5, width: 52.0, size: 6.6, align: 'center' }
+  1: { right: 10.7, top: 71.4, width: 24.0, size: 5.2, align: 'right' },
+  2: { left: 25.9, top: 50.5, width: 52.0, size: 7.4, align: 'center' }
 };
 function apprTpl(){
   try{ return JSON.parse(localStorage.getItem(APPR_KEY) || 'null') || {}; }
@@ -41,14 +41,15 @@ function apprPage(num, src){
     ? `right:${b.right}%;top:${b.top}%;text-align:right`
     : `left:${b.left}%;top:${b.top}%;text-align:center`;
   const lines = apprLines().map(l => `<div>${esc(l)}</div>`).join('');
-  return `<div class="ov appr" style="aspect-ratio:${APPR_W}/${APPR_H};background-image:url('${src}')">
+  return `<div class="ov appr" style="aspect-ratio:${APPR_W}/${APPR_H};">
+    <img class="apprimg" src="${src}" alt="">
     <div class="apprbox" style="${pos};width:${b.width}%;font-size:${b.size}cqw">${lines}</div>
   </div>`;
 }
 function buildApproval(){
   const t = apprTpl();
   if(!t.p1 || !t.p2){
-    return `<div class="plp"><div class="plt">صفحتا الاعتماد</div><p class="note">لم يُرفع قالب الاعتماد بعد. ارفع صورتي الصفحتين من صفحة "الاستمارات" ثم أعد المعاينة.</p></div>`;
+    return `<div class="plp"><div class="plt">صفحتا الاعتماد</div><p class="note">لم يُرفع قالب الاعتماد بعد. ارفع صورتي الصفحتين من الإعدادات ثم أعد المعاينة.</p></div>`;
   }
   return apprPage(1, t.p1) + apprPage(2, t.p2);
 }

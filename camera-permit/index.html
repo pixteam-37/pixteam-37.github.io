@@ -280,6 +280,11 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 }
 </style>
 <style>
+/* صفحتا الاعتماد: تُرفعان ملونتين، وتُعرضان وتُطبعان بالأبيض والأسود بوضوح */
+.ov.appr{position:relative;width:100%;container-type:inline-size;overflow:hidden;margin:0 auto 6px;background:#fff}
+.ov.appr .apprimg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:grayscale(1) contrast(1.25)}
+.apprbox{position:absolute;color:#000;font-family:var(--doc-font);font-weight:800;line-height:1.5;direction:rtl;white-space:nowrap}
+.apprbox div:nth-child(odd){font-weight:600;font-size:.82em}
 #splash{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#1e3a8a,#0b1220 70%);transition:opacity .5s, transform .5s;animation:spIn .6s ease both}
 #splash.out{opacity:0;transform:scale(1.03);pointer-events:none}
 @keyframes spIn{from{opacity:0}to{opacity:1}}
@@ -317,6 +322,16 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 <main>
   <!-- الإعدادات -->
   <section class="pg" id="p-org">
+    <fieldset>
+      <legend>قالب صفحتي الاعتماد (الوجه الأمامي والخلفي، ملون، يُطبع بالأبيض والأسود تلقائيًا)</legend>
+      <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
+      <div class="bar">
+        <label class="sec sm">رفع الوجه الأمامي (الصفحة الأولى) <input type="file" id="appr-file1" accept="image/*" hidden></label>
+        <label class="sec sm">رفع الوجه الخلفي (الصفحة الثانية) <input type="file" id="appr-file2" accept="image/*" hidden></label>
+        <button class="warn sm" id="appr-clear">حذف القالب من هذا الجهاز</button>
+      </div>
+      <p class="note" id="appr-status"></p>
+    </fieldset>
     <fieldset>
       <legend>الخط والطباعة</legend>
       <div class="grid">
@@ -578,16 +593,6 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   <!-- الاستمارات -->
   <section class="pg" id="p-forms">
     <div id="precheck"></div>
-    <fieldset>
-      <legend>قالب صفحتي الاعتماد (يُستخدم في ملف الاقتناء وملف الاستغلال)</legend>
-      <p class="note">ارفع صورتي الصفحتين الفارغتين (بدون أي اسم أو ختم أو توقيع). تُحفظ في هذا الجهاز فقط، ولا تُنشر مع البرنامج. بعد ذلك يُكتب اسم الزبون وعدد الكاميرات في المربع تلقائيًا.</p>
-      <div class="bar">
-        <label class="sec sm">رفع الوجه الأمامي (الصفحة الأولى) <input type="file" id="appr-file1" accept="image/*" hidden></label>
-        <label class="sec sm">رفع الوجه الخلفي (الصفحة الثانية) <input type="file" id="appr-file2" accept="image/*" hidden></label>
-        <button class="warn sm" id="appr-clear">حذف القالب من هذا الجهاز</button>
-      </div>
-      <p class="note" id="appr-status"></p>
-    </fieldset>
     <fieldset>
       <legend>تواريخ التحرير</legend>
       <p class="note">التاريخ المختار يُطبَّق تلقائيًا على كل وثائق القسم، ويمكن تغييره في أي وقت. وإن لم يُحدد يكون تاريخ اليوم.</p>

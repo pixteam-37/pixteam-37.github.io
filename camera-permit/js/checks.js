@@ -88,7 +88,7 @@ function pageIssues(k){
     out.push('بيانات ناقصة في الزبون: ' + miss.join('، '));
   if(k === 'buy' || k === 'use') eq.forEach(m => out.push(m));
   if(['buy','use'].includes(k) && !(typeof apprTpl === 'function' && apprTpl().p1 && apprTpl().p2))
-    out.push('لم تُرفع صفحتا الاعتماد بعد: ارفعهما من أعلى صفحة الاستمارات، في الحقل «قالب صفحتي الاعتماد» (الوجه الأمامي والخلفي)');
+    out.push('لم تُرفع صفحتا الاعتماد بعد: ارفعهما من الإعدادات، في قسم «قالب صفحتي الاعتماد»');
   if(k === 'card'){
     if(s.devCam !== s.labCam) out.push(`البطاقة التقنية: عدد الكاميرات (${s.devCam}) لا يطابق عدد ملصقات الكاميرات (${s.labCam})`);
     eq.filter(m => !m.includes('أجهزة التسجيل')).forEach(m => { if(!out.includes(m)) out.push(m); });
