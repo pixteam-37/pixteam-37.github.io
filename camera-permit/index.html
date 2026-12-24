@@ -1357,6 +1357,8 @@ document.getElementById('nav').addEventListener('click', e=>{
   if(e.target.dataset.page || (e.target.closest && e.target.closest('button[data-page]'))){
     const b = e.target.closest('button[data-page]') || e.target;
     playTick(); show(b.dataset.page); document.getElementById('nav').classList.remove('open');
+    // الصعود إلى أعلى الصفحة حتى يظهر الزر الذي ضُغط وما تحته مباشرة
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 });
 // على الهاتف تُخفى القائمة وتظهر بزر واحد (☰ القائمة) حتى لا تحجب الصفحة
