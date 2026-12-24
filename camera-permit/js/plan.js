@@ -672,7 +672,12 @@ function initPlan(){
   const lb = document.getElementById('pl-labels');
   if(lb){ lb.checked = plFloor().labels !== false; lb.addEventListener('change', e => { plFloor().labels = e.target.checked; plSave(); plRedraw(); }); }
   const ls = document.getElementById('pl-serials');
-  if(ls){ ls.checked = plFloor().serials !== false; ls.addEventListener('change', e => { plFloor().serials = e.target.checked; plSave(); plRedraw(); }); }
+  if(ls){ ls.checked = plFloor().serials !== false; ls.addEventListener('change', e => {
+    // الخيار يسري على كل الطوابق معًا، حتى تكون المعاينة والطباعة متطابقتين
+    DB.plans.forEach(f => { f.serials = e.target.checked; });
+    plSave(); plRedraw();
+    if(document.querySelector('#print .plp') && typeof showPreview === 'function') showPreview(window.PREVIEW_KEYS || ['plans']);
+  }); }
   syncLegend();
   document.getElementById('pl-floor').addEventListener('change', e => { PL.floor = +e.target.value; PL.sel = null; plRenderFloorSelect(); plRedraw(); plRenderProps(); });
   document.getElementById('pl-fname').addEventListener('change', e => { plFloor().name = e.target.value; plRenderFloorSelect(); plSave(); plRedraw(); });
