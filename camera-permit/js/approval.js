@@ -23,9 +23,9 @@ function apprCameraCount(){
 }
 function apprLines(){
   const c = DB.client || {};
-  const name = [c.last_name, c.first_name].filter(Boolean).join(' ') || '…………………';
+  const name = [c.last_name, c.first_name].filter(Boolean).join(' ') || '/';
   const n = apprCameraCount();
-  const place = c.site_type || '…………………';
+  const place = c.site_type || '/';
   return [
     'خاصة بملف السيد:',
     name,

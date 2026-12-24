@@ -105,7 +105,7 @@ label.chk input{width:auto}
 #print .fn{font-size:11px;margin-top:14px;border-top:1px solid #000;padding-top:6px;line-height:1.5}
 #print .sig{margin-top:26px}
 .ov{position:relative;width:100%;container-type:inline-size;background-size:100% 100%;background-repeat:no-repeat;overflow:hidden;margin:0 auto 6px;color:#000;font-family:var(--doc-font)}
-.ov .tx{position:absolute;direction:rtl;text-align:right;line-height:1.2;overflow:hidden;white-space:pre-wrap;display:flex;align-items:center;justify-content:flex-start;padding:0 2px}
+.ov .tx{position:absolute;direction:rtl;text-align:right;line-height:1.2;overflow:visible;white-space:pre-wrap;display:flex;align-items:center;justify-content:flex-start;padding:0 2px}
 .ov .tx.cell{justify-content:center;text-align:center;line-height:1.1}
 #print table.kv td{text-align:right;font-size:12.5px;line-height:1.8}
 #print table.kv td.k{width:34%;font-weight:bold;background:#f5f5f5}
@@ -395,7 +395,8 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
       <div class="bar">
         <button id="btn-add">إضافة تجهيز</button>
         <input type="number" id="bulk-n" min="1" max="200" value="4" style="width:90px">
-        <input type="text" id="bulk-model" placeholder="النوع والعلامة والنموذج" style="width:260px">
+        <select id="bulk-brand" style="width:200px"></select>
+        <input type="text" id="bulk-model" placeholder="الموديل" style="width:180px">
         <button class="sec" id="btn-bulk">إضافة كاميرات دفعة واحدة</button>
       </div>
       <div style="overflow-x:auto"><table class="eq" id="eq-table"></table></div>
@@ -676,6 +677,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 </script>
 <script src="data/geo.js"></script>
 <script src="data/dairas.js"></script>
+<script src="data/brands.js"></script>
 <script src="vendor/ocr/tesseract.min.js"></script>
 <script src="js/forms.js"></script>
 <script src="js/ocr.js"></script>
@@ -927,27 +929,38 @@ function bindAll(){
    المعدات
    ============================================================ */
 const EQ_FIELDS = [
-  ['des','التعيين'],['model','النوع والعلامة والنموذج'],['section','القسم'],['subsection','القسم الفرعي'],
+  ['des','التعيين'],['brand','العلامة'],['model','الموديل'],['section','القسم'],['subsection','القسم الفرعي'],
   ['origin','بلد المنشأ'],['usage','الاستعمال'],['place','مكان الاستعمال']
 ];
+const BRAND_OPTIONS = '<option value="">— اختر —</option>' + BRANDS.map(b => `<option>${b.name}</option>`).join('');
+document.getElementById('bulk-brand').innerHTML = BRAND_OPTIONS;
 function eqQty(e){ const n = (e.serials||'').split('\n').map(s=>s.trim()).filter(Boolean).length; return n || 1; }
 
 function renderEquip(){
   const t = document.getElementById('eq-table');
   t.innerHTML = `<thead><tr><th>#</th>${EQ_FIELDS.map(([,l])=>`<th>${l}</th>`).join('')}<th>الأرقام التسلسلية (سطر لكل جهاز)</th><th>الكمية</th><th></th></tr></thead><tbody>` +
-    DB.equip.map((e,i)=>`<tr><td>${i+1}</td>` +
-      EQ_FIELDS.map(([k])=>{
-        if(k==='usage') return `<td><select data-bind="equip.${i}.usage"><option value="">—</option><option>مهني</option><option>شخصي</option></select></td>`;
-        return `<td><input data-bind="equip.${i}.${k}"></td>`;
-      }).join('') +
-      `<td><textarea rows="2" data-bind="equip.${i}.serials"></textarea></td>` +
-      `<td class="qty">${eqQty(e)}</td>` +
-      `<td><button class="warn sm" data-del="${i}">حذف</button></td></tr>`).join('') +
-    `</tbody>`;
+    DB.equip.map((e,i)=>{
+      const des = e.des || 'كاميرا مراقبة';
+      const extra = ['كاميرا مراقبة','XVR'].includes(des) ? '' : `<option>${esc(des)}</option>`;
+      return `<tr><td>${i+1}</td>
+      <td><select data-bind="equip.${i}.des"><option>كاميرا مراقبة</option><option>XVR</option>${extra}</select></td>
+      <td><select data-bind="equip.${i}.brand">${BRAND_OPTIONS}</select></td>
+      <td><input data-bind="equip.${i}.model"></td>
+      <td class="qty">${esc(eqSection(e))}</td>
+      <td class="qty">${esc(eqSub(e))}</td>
+      <td class="qty">${esc(eqOrigin(e))}</td>
+      <td><select data-bind="equip.${i}.usage"><option value="">—</option><option>مهني</option><option>شخصي</option></select></td>
+      <td><input data-bind="equip.${i}.place"></td>
+      <td><textarea rows="2" data-bind="equip.${i}.serials"></textarea></td>
+      <td class="qty">${eqQty(e)}</td>
+      <td><button class="warn sm" data-del="${i}">حذف</button></td></tr>`;
+    }).join('') + `</tbody>`;
   // تعبئة القيم
   t.querySelectorAll('[data-bind]').forEach(el=>{ const val=getPath(el.dataset.bind); if(val!==undefined) el.value=val; });
+  // تحديث الأعمدة المحسوبة (القسم، بلد المنشأ) بعد تغيير التعيين أو العلامة
+  t.onchange = () => setTimeout(renderEquip, 0);
 }
-function addEquip(e){ auditMutate('equip', ()=>DB.equip.push(Object.assign({des:'كاميرا مراقبة',model:'',section:'',subsection:'',origin:'P.R.C',usage:'مهني',place:'',serials:''}, e))); save(); renderEquip(); }
+function addEquip(e){ auditMutate('equip', ()=>DB.equip.push(Object.assign({des:'كاميرا مراقبة',brand:'',model:'',usage:'مهني',place:'',serials:''}, e))); save(); renderEquip(); }
 
 /* ============================================================
    الوثائق: التخزين (IndexedDB) والمحرر
@@ -1102,7 +1115,7 @@ document.getElementById('btn-add').addEventListener('click', ()=>{ addEquip({});
 document.getElementById('btn-bulk').addEventListener('click', ()=>{
   const n = Math.max(1, Math.min(200, +document.getElementById('bulk-n').value||1));
   const model = document.getElementById('bulk-model').value.trim();
-  for(let i=0;i<n;i++) addEquip({des:'كاميرا مراقبة', model});
+  for(let i=0;i<n;i++) addEquip({des:'كاميرا مراقبة', brand: document.getElementById('bulk-brand').value, model});
   flash(`تمت إضافة ${n} كاميرا`);
 });
 

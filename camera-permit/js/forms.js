@@ -16,10 +16,10 @@ const FORM_CFG = {
     ],
     table: { top: 1014, bottom: 1860, rowH: 60, font: 20, cols: [
       { x0: 1311, x1: 1568, f: e => e.des },
-      { x0: 1029, x1: 1311, f: e => e.model },
+      { x0: 1029, x1: 1311, f: e => eqModel(e) },
       { x0: 904, x1: 1029, f: e => eqQty(e) },
       { x0: 642, x1: 904, f: e => serialsText(e) },
-      { x0: 542, x1: 642, f: e => e.origin },
+      { x0: 542, x1: 642, f: e => eqOrigin(e) },
       { x0: 219, x1: 542, f: e => e.usage },
       { x0: 58, x1: 219, f: e => e.place }
     ]},
@@ -40,9 +40,9 @@ const FORM_CFG = {
     ],
     table: { top: 1107, bottom: 1722, rowH: 40, font: 19, cols: [
       { x0: 1297, x1: 1547, f: e => e.des },
-      { x0: 999, x1: 1297, f: e => e.model },
-      { x0: 759, x1: 999, f: e => e.section },
-      { x0: 513, x1: 759, f: e => e.subsection },
+      { x0: 999, x1: 1297, f: e => eqModel(e) },
+      { x0: 759, x1: 999, keep: true, f: e => eqSection(e) },
+      { x0: 513, x1: 759, keep: true, f: e => eqSub(e) },
       { x0: 228, x1: 513, f: e => eqQty(e) }
     ]},
     last: () => signItems({ x0: 290, y0: 1905, x1: 570, y1: 1945 }, { x0: 60, y0: 1905, x1: 330, y1: 1945 })
@@ -56,7 +56,7 @@ const FORM_CFG = {
       return [
         { x0: 65, y0: 507, x1: 1185, y1: 557, fs: 22, t: clientName() },
                 { x0: 810, y0: 622, x1: 1310, y1: 672, fs: 20, t: fdate(c.birth_date) },
-        { x0: 65, y0: 622, x1: 740, y1: 672, fs: 20, t: `بلدية ${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}` },
+        { x0: 65, y0: 622, x1: 740, y1: 672, fs: 20, t: `بلدية ${orSlash(c.birth_commune)} ولاية ${orSlash(c.birth_wilaya)}` },
         { x0: 520, y0: 680, x1: 1385, y1: 728, fs: 20, t: c.father },
         { x0: 65, y0: 680, x1: 465, y1: 728, fs: 20, t: c.mother },
         { x0: 65, y0: 736, x1: 1385, y1: 785, fs: 20, t: c.nationality },
@@ -99,10 +99,10 @@ const FORM_CFG = {
     table: { rowsY: [628,673,718,764,809,854,899,944,989,1034,1080,1125,1170,1215,1260,1306,1351,1396], font: 22, cols: [
       { x0: 1975, x1: 2110, f: (e, i) => String(i + 1).padStart(2, '0') },
       { x0: 1641, x1: 1975, f: e => e.des },
-      { x0: 1250, x1: 1641, f: e => e.model },
+      { x0: 1250, x1: 1641, f: e => eqModel(e) },
       { x0: 1113, x1: 1250, f: e => String(eqQty(e)).padStart(2, '0') },
       { x0: 410, x1: 1113, f: e => serialsText(e) },
-      { x0: 98, x1: 410, f: e => e.origin }
+      { x0: 98, x1: 410, f: e => eqOrigin(e) }
     ]},
     last: () => [
       { x0: 1500, y0: 1405, x1: 1950, y1: 1450, fs: 22, t: `التاريخ: ${fdate(setDate())}` }
@@ -112,9 +112,9 @@ const FORM_CFG = {
 
 /* ---------- أدوات مساعدة ---------- */
 function clientName(){ const c = DB.client; return [c.first_name, c.last_name].filter(Boolean).join(' ') || ''; }
-function birthPlace(){ const c = DB.client; return `${fdate(c.birth_date)} بـ بلدية ${c.birth_commune || ''} ولاية ${c.birth_wilaya || ''}`; }
+function birthPlace(){ const c = DB.client; return `${fdate(c.birth_date)} بـ بلدية ${orSlash(c.birth_commune)} ولاية ${orSlash(c.birth_wilaya)}`; }
 /* مكان صدور البطاقة: بلدية أو دائرة حسب الاختيار */
-function issuePlace(){ const c = DB.client; const di = c.nid_issuer === 'دائرة'; return `${di ? 'دائرة' : 'بلدية'} ${(di ? c.nid_daira : c.nid_commune) || ''} ولاية ${c.nid_wilaya || ''}`; }
+function issuePlace(){ const c = DB.client; const di = c.nid_issuer === 'دائرة'; return `${di ? 'دائرة' : 'بلدية'} ${orSlash(di ? c.nid_daira : c.nid_commune)} ولاية ${orSlash(c.nid_wilaya)}`; }
 /* تاريخ التحرير حسب القسم: الاقتناء أو الاستغلال، وإن لم يُحدد يكون تاريخ اليوم */
 let DATE_SET = 'acq';
 function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -144,7 +144,7 @@ function ovPage(cfg, items, pageNo, pages){
     const css = `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
       `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;` +
       `font-size:${fs}cqw;` + (it.cell ? '' : '');
-    return `<div class="tx${it.cell ? ' cell' : ''}" data-fs="${fs}" style="${css}">${esc(orSlash(it.t))}</div>`;
+    return `<div class="tx${it.cell ? ' cell' : ''}" data-fs="${fs}" style="${css}">${esc(it.keep ? it.t : orSlash(it.t))}</div>`;
   }).join('');
   return `<div class="ov" style="aspect-ratio:${cfg.W}/${cfg.H};background-image:url('${cfg.src}')">${cells}</div>`;
 }
@@ -169,7 +169,7 @@ function buildPages(key){
     let items = pi === 0 ? cfg.first() : [];
     chunk.forEach((e, i) => {
       const [y0, y1] = slots[i];
-      T.cols.forEach(col => items.push({ x0: col.x0, x1: col.x1, y0, y1, fs: T.font, cell: true, t: String(col.f(e, pi * perPage + i) ?? '') }));
+      T.cols.forEach(col => items.push({ x0: col.x0, x1: col.x1, y0, y1, fs: T.font, cell: true, keep: !!col.keep, t: String(col.f(e, pi * perPage + i) ?? '') }));
     });
     if(pi === chunks.length - 1) items = items.concat(cfg.last());
     return ovPage(cfg, items.map(it => ({ ...it, fs: it.fs })), pi + 1, chunks.length);
@@ -194,17 +194,22 @@ function showPreview(keys){
   pr.scrollIntoView({ behavior: 'smooth' });
   requestAnimationFrame(fitOverlays);
 }
-/* يكبّر الكتابة لتملأ المربع بشكل مناسب للنموذج، ثم يصغّرها فقط إن لم تتسع */
+/* الكتابة بحجم يقارب ضعف النص السابق داخل كل مربع، وتبقى في سطر واحد، وتُصغَّر فقط إن لم تتسع.
+   قياس العرض يتم بالمدى (Range) لأن النص العربي يفيض إلى اليسار ولا يحسبه scrollWidth */
 function fitOverlays(){
   document.querySelectorAll('#print .ov').forEach(ov => {
     const cw = ov.clientWidth;
     const set = px => (px / cw * 100).toFixed(3) + 'cqw';
     ov.querySelectorAll('.tx').forEach(el => {
-      let px = Math.max(6, el.clientHeight * 0.7);
+      el.style.whiteSpace = 'nowrap';
+      const k = el.classList.contains('cell') ? 0.9 : 1.3; // الخلايا أقصر فيُكبَّر النص بحذر
+      let px = Math.max(6, el.clientHeight * k);
       el.style.fontSize = set(px);
+      const avail = el.clientWidth - 4;
+      const textW = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
       let guard = 0;
-      while((el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && px > 6 && guard++ < 200){
-        px *= 0.96; el.style.fontSize = set(px);
+      while(textW() > avail && px > 6 && guard++ < 200){
+        px *= 0.97; el.style.fontSize = set(px);
       }
     });
   });

@@ -276,7 +276,7 @@ function initLocation(){
 /* الطباعة: صفحة موقع التركيب بعد المخططات، وتنبيه إن لم تُؤخذ اللقطة بعد.
    الصورة تُقرأ من LOC.doc، وتُحدَّث قبل المعاينة في زر الاستمارات. */
 function buildLocation(){
-  const site = (DB.client && DB.client.site_name) || '…………';
+  const site = (DB.client && DB.client.site_name) || '/';
   if(!LOC.doc) return `<div class="plp"><div class="plt">موقع التركيب — ${esc(site)}</div><p class="note">لم تُؤخذ لقطة الموقع بعد</p></div>`;
   return `<div class="plp locp"><div class="plt">موقع التركيب — ${esc(site)}</div>${siteBlockHTML(LOC.doc.dataUrl)}</div>`;
 }

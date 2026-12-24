@@ -318,7 +318,7 @@ function ocrApply(){
     if(!list.length) return flash('لا توجد أرقام لإضافتها');
     const model = document.getElementById('ocr-model').value.trim();
     const isRec = /XVR|NVR|DVR/i.test(model);
-    addEquip({ des: isRec ? 'جهاز تسجيل' : 'كاميرا مراقبة', model, serials: list.join('\n') });
+    addEquip({ des: isRec ? 'XVR' : 'كاميرا مراقبة', brand: /DH|DAHUA/i.test(model) ? 'Dahua' : '', model: model.replace(/^DAHUA\s*/i, ''), serials: list.join('\n') });
     save(); bindAll(); renderChecks();
     return flash(`أُضيفت ${list.length} رقم تسلسلي إلى قائمة المعدات. اربط كل رقم بكاميرته في المخطط.`);
   }

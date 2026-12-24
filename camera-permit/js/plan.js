@@ -662,7 +662,7 @@ function plFloorPNG(floor){
 
 /* الطباعة: صفحة لكل طابق بنفس ترتيب الملف (بعد البطاقة التقنية) */
 function buildPlans(){
-  const site = (DB.client && DB.client.site_name) || '…………';
+  const site = (DB.client && DB.client.site_name) || '/';
   return DB.plans.map(f => `<div class="plp">
       <div class="plt">مخطط ${esc(f.name)} — ${esc(site)}</div>
       <img src="${plFloorPNG(f)}" alt="">
