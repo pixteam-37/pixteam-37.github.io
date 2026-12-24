@@ -68,8 +68,9 @@ label.chk input{width:auto}
 #loc-hint{height:1.6em;line-height:1.6em;overflow:hidden;white-space:nowrap;margin:4px 0}
 .cropbox input[type=range]{width:120px;vertical-align:middle}
 .locp{page-break-inside:avoid;text-align:right}
+#print .plp.land img,#print .locp.land .locw img{height:176mm!important;width:100%!important;max-width:100%!important;max-height:none!important;object-fit:contain}
 .appr{position:relative;page-break-after:always;margin:0 auto 6mm;max-width:210mm}
-.apprbox{position:absolute;background:#fff;color:#000;font-weight:700;line-height:1.55;padding:.8cqw 1.2cqw;font-family:var(--doc-font);box-sizing:border-box}
+.apprbox{position:absolute;background:transparent;color:#000;font-weight:700;line-height:1.55;padding:0;font-family:var(--doc-font);box-sizing:border-box}
 .locp .locw img{max-height:170mm;width:auto;max-width:100%;margin:0 auto;object-fit:contain}
 .plp{page-break-after:always;text-align:center;padding:4mm}
 .plp .plt{font-weight:bold;font-size:13pt;margin-bottom:3mm}
@@ -117,7 +118,7 @@ label.chk input{width:auto}
 #print table.kv td.k{width:34%;font-weight:bold;background:#f5f5f5}
 
 /* الفاتورة الشكلية */
-.pf{width:100%;color:#000;font-family:var(--doc-font);font-size:11pt;direction:ltr;text-align:left;padding:6mm 8mm 58mm;box-sizing:border-box;height:277mm;overflow:hidden;position:relative}
+.pf{width:100%;color:#000;font-family:var(--doc-font);font-size:11pt;direction:ltr;text-align:left;padding:6mm 8mm;box-sizing:border-box;height:277mm;overflow:hidden;position:relative}
 /* الفاتورة الطويلة تُضغط تدريجيًا لتبقى في صفحة واحدة (تُطبَّق من البرنامج عند الحاجة) */
 #print .pf.pf-c1 .pf-tbl th,#print .pf.pf-c1 .pf-tbl td{padding:1mm 2mm;font-size:9pt}
 .pf.pf-c1 .pf-mid,.pf.pf-c1 .pf-title{margin-top:3mm}
@@ -132,7 +133,7 @@ label.chk input{width:auto}
 .pf.pf-c3 .pf-mid{margin-top:1.5mm}
 .pf.pf-c3 .pf-words{margin-top:2mm;font-size:9pt}
 .pf.pf-c3 .pf-sign{margin-top:3mm}
-.pf-stamp{position:absolute;right:8mm;bottom:8mm;width:78mm;height:44mm;border:1px dashed #777;color:#777;font-size:9pt;text-align:center;padding-top:2mm;box-sizing:border-box;direction:ltr}
+.pf-stamp{width:78mm;height:40mm;margin:2mm 0 0 auto;border:1px dashed #777;box-sizing:border-box}
 .pf-top{display:flex;align-items:center;gap:6mm;border-bottom:1px solid #000;padding-bottom:3mm}
 .pf-logo{width:32mm;height:auto}
 .pf-banner{flex:1;background:#2f6fb0;color:#fff;padding:3mm 4mm;font-weight:bold;font-size:12pt;line-height:1.4}

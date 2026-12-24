@@ -246,16 +246,20 @@ function buildDynamicTable(cfg, rows){
   const chunks = [];
   for(let i = 0; i < Math.max(rows.length, 1); i += perPage) chunks.push(rows.slice(i, i + perPage));
   return chunks.map((chunk, pi) => {
-    const n = Math.max(chunk.length, 1), bottom = top + n * rh;
+    const n = Math.max(chunk.length, 1);
+    // الصفوف القليلة تكبر لتملأ الجدول حتى أسفله (بحد أقصى ضعف الصف الأصلي)
+    const total = T.rowsY[T.rowsY.length - 1] - top;
+    const rhE = Math.min(total / n, rh * 1.8);
+    const bottom = top + n * rhE;
     let items = pi === 0 ? cfg.first() : [];
     // تغطية الجدول الأصلي بالكامل
     items.push({ x0: xs[0] - 8, x1: xs[xs.length - 1] + 8, y0: top - 2, y1: top + perPage * rh + 4, bg: '#fff' });
     // خطوط أفقية: أعلى الجدول وبين كل سطرين وأسفله
-    for(let i = 0; i <= n; i++) items.push({ x0: xs[0], x1: xs[xs.length - 1], y0: top + i * rh - 1, y1: top + i * rh + 1, bg: '#000' });
+    for(let i = 0; i <= n; i++) items.push({ x0: xs[0], x1: xs[xs.length - 1], y0: top + i * rhE - 1, y1: top + i * rhE + 1, bg: '#000' });
     // خطوط عمودية
     xs.forEach(x => items.push({ x0: x - 1, x1: x + 1, y0: top, y1: bottom, bg: '#000' }));
     chunk.forEach((e, i) => {
-      const y0 = top + i * rh, y1 = y0 + rh;
+      const y0 = top + i * rhE, y1 = y0 + rhE;
       T.cols.forEach(col => items.push({ x0: col.x0, x1: col.x1, y0, y1, fs: T.font, cell: true, keep: !!col.keep, t: String(col.f(e, pi * perPage + i) ?? '') }));
     });
     if(pi === chunks.length - 1 && cfg.lastFollows){
@@ -299,14 +303,21 @@ function fitOverlays(){
   document.querySelectorAll('#print .pf').forEach(p => {
     p.classList.remove('pf-c1', 'pf-c2', 'pf-c3');
     // المحتوى يجب أن ينتهي فوق مربع الختم والإمضاء
-    const fits = () => {
+    const contentBottom = () => {
       const st = p.querySelector('.pf-stamp');
-      const limit = st ? st.offsetTop - 6 : p.clientHeight;
       let bottom = 0;
       [...p.children].forEach(c => { if(c !== st) bottom = Math.max(bottom, c.offsetTop + c.offsetHeight); });
-      return bottom <= limit;
+      return bottom;
     };
+    const minStamp = 15 * 3.78; // أقل ارتفاع لمربع الختم (15 مم)
+    const fits = () => contentBottom() <= p.clientHeight - minStamp - 4;
     ['pf-c1', 'pf-c2', 'pf-c3'].forEach(c => { if(!fits()){ p.classList.remove(...['pf-c1','pf-c2','pf-c3'].filter(x => x !== c)); p.classList.add(c); } });
+    // مربع الختم: يأخذ الفراغ المتبقي تحت التوقيع (بين 15 و60 مم)
+    const st = p.querySelector('.pf-stamp');
+    if(st){
+      const free = p.clientHeight - contentBottom() - 12;
+      st.style.height = Math.max(minStamp, Math.min(60 * 3.78, free)) + 'px';
+    }
   });
   document.querySelectorAll('#print .ov').forEach(ov => {
     const cw = ov.clientWidth;
@@ -533,7 +544,7 @@ function buildProforma(){
     </table>
     <div class="pf-words"><u><b>Arrêtée La Présente Facture en TTC a La Somme De :</b></u><br>${esc(amountWordsFR(ttc))}.</div>
     <div class="pf-sign"><u><b>Le gérant</b></u></div>
-    <div class="pf-stamp">Cachet et signature</div>
+    <div class="pf-stamp"></div>
   </div>`;
 }
 
