@@ -22,10 +22,17 @@ function clientLabel(r){
 function ensureRecords(){
   if(!DB.records) DB.records = {};
   if(!DB.catalog) DB.catalog = [];
-  if(!DB.active || !DB.records[DB.active]){
-    const id = uid(), now = new Date().toISOString();
-    DB.records[id] = { client: DB.client, equip: DB.equip, plans: DB.plans, proforma: DB.proforma, created: now, updated: now };
-    DB.active = id;
+  // لا يُنشأ زبون تلقائيًا: يبدأ البرنامج فارغًا حتى يضغط المستخدم "زبون جديد"
+  if(DB.active && !DB.records[DB.active]) DB.active = null;
+  // تنظيف مرة واحدة: إزالة الملفات الفارغة (بلا اسم ولا معدات ولا بنود) التي أنشأها الخلل السابق
+  if(!localStorage.getItem('permit-blank-clean-v1')){
+    for(const id of Object.keys(DB.records)){
+      const r = DB.records[id] || {}, c = r.client || {};
+      const empty = !String(c.last_name || '').trim() && !String(c.first_name || '').trim() && !String(c.site_name || '').trim()
+        && !(r.equip || []).length && !((r.proforma && r.proforma.items) || []).length;
+      if(empty && id !== DB.active) delete DB.records[id];
+    }
+    localStorage.setItem('permit-blank-clean-v1', '1');
   }
 }
 /* كل وثيقة تُربط بزبونها، والوثائق القديمة تُربط بالزبون الحالي */
