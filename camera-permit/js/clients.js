@@ -38,6 +38,16 @@ function renderActiveBar(){
   document.getElementById('active-bar').innerHTML =
     `الزبون الحالي: <b>${esc(r ? clientLabel(r) : '—')}</b> <button class="sec sm" onclick="show('registry')">سجل الزبائن</button>`;
 }
+/* إغلاق الملف الحالي: يُحفظ الزبون في ملفه، وتفرغ كل الأقسام لتبدأ من جديد أو تفتح زبونًا آخر */
+async function closeFile(silent){
+  if(!silent && DB.active && typeof auditGuard === 'function') await auditGuard(DB.active);
+  save();
+  const r = newClientRecord();
+  DB.active = null; DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma; DB.labels = {};
+  PL.floor = 0; PL.sel = null; AUD.plan = null;
+  save(); renderStatic(); bindAll(); renderEquip(); renderLocation();
+  if(!silent){ flash('أُغلق الملف. اختر زبونًا من قائمة الزبائن أو أنشئ زبونًا جديدًا'); show('registry'); }
+}
 async function openClient(id){
   if(!DB.records[id]) return;
   if(DB.active && DB.records[DB.active] && DB.active !== id) await auditGuard(DB.active);

@@ -790,7 +790,7 @@ const CLIENT_GROUPS = {
     {p:'client.site_wilaya', l:'ولاية الموقع', t:'wilaya'},
     {p:'client.site_commune', l:'بلدية الموقع', t:'commune', w:'client.site_wilaya'},
     {p:'client.site_address', l:'عنوان مكان استغلال نظام الكاميرات', t:'textarea', full:true},
-    {p:'client.site_type', l:'نوع مكان التركيب', t:'select', o:['محل تجاري','سكن','حظيرة أو مستودع','بستان أو أرض فلاحية','أخرى']},
+    {p:'client.site_type', l:'نوع مكان التركيب', t:'select', o:['محل تجاري','إدارة عمومية','مؤسسة خاصة','مؤسسة تعليمية','مصنع','مستودع','مرآب أو ورشة','حظيرة','بستان','أرض فلاحية','سكن','أخرى']},
     {p:'client.coords', l:'الإحداثيات (خط العرض، خط الطول)'},
     {p:'client.map_link', l:'رابط الموقع (Google Maps / Earth)'}
   ],
@@ -935,6 +935,7 @@ function renderProforma(){
   renderCatalogSelect();
   document.getElementById('pf-table').innerHTML =
     `<thead><tr><th>N°</th><th>Désignation</th><th>Quantité</th><th>P.U (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+  bindAll();
   document.querySelectorAll('[data-del-item]').forEach(b=>b.addEventListener('click',()=>{
     auditMutate('proforma.items', ()=>DB.proforma.items.splice(+b.dataset.delItem,1)); save(); renderProforma(); bindAll();
   }));
@@ -1182,10 +1183,12 @@ function show(id){
 const PAGE_ICONS = {org:'⚙️',registry:'👥',client:'👤',docs:'📄',equip:'🎥',plan:'🗺️',location:'📍',forms:'🖨️',proforma:'🧾',catalog:'💲',log:'🕘',backup:'💾'};
 document.getElementById('nav').innerHTML = PAGES.map(([k,l])=>`<button data-page="${k}"><span class="ico">${PAGE_ICONS[k]||''}</span>${l}</button>`).join('');
 document.getElementById('nav').addEventListener('click', e=>{ if(e.target.dataset.page) show(e.target.dataset.page); });
+document.getElementById('nav').insertAdjacentHTML('beforeend', '<button id="close-file" class="warn"><span class="ico">📁</span>إغلاق الملف</button>');
+document.getElementById('close-file').addEventListener('click', () => closeFile(false));
 
 document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click', async ()=>{
   const k = b.dataset.form;
-  const SETS = { acq: ALL_FORMS, usage: ['use','card','plans','location','proforma'] };
+  const SETS = { acq: ALL_FORMS, usage: ['use','pledge','card','plans','location','proforma'] };
   await renderLocation(); // صورة الموقع تُقرأ من الأرشيف قبل المعاينة
   showPreview(SETS[k] || [k]);
 }));
@@ -1268,7 +1271,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
 ensureRecords(); save();
 (async () => {
   await migrateDocs();
-  await openClient(DB.active);
+  await closeFile(true);
   renderCatalog();
   renderLocation();
   show('org');
