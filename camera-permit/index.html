@@ -1156,9 +1156,26 @@ document.getElementById('archive').addEventListener('click', async e=>{
 /* ============================================================
    أحداث عامة: الربط، القوائم، التنقل، النسخ الاحتياطي
    ============================================================ */
+/* عند تصحيح رقم تسلسلي في الجدول، يتبعه الملصق المرتبط به تلقائيًا (لا يبقى ملصق بالرقم القديم) */
+function relabelOnEdit(oldText, newText){
+  const o = String(oldText || '').split('\n').map(nser), n = String(newText || '').split('\n').map(nser);
+  if(o.length !== n.length) return;
+  const L = labelsObj();
+  o.forEach((old, i) => {
+    if(!old || !n[i] || old === n[i]) return;
+    const key = Object.keys(L).find(k => nser(k) === old);
+    if(!key) return;
+    const v = L[key]; delete L[key];
+    L[n[i]] = Object.assign({}, v, { serial: n[i] });
+  });
+}
+document.addEventListener('focusin', e=>{
+  if(e.target.dataset && e.target.dataset.bind && e.target.dataset.bind.endsWith('.serials')) e.target.dataset.prev = e.target.value;
+});
 document.addEventListener('input', e=>{
   const p = e.target.dataset && e.target.dataset.bind;
   if(!p) return;
+  if(p.endsWith('.serials')){ const row = DB.equip[+p.split('.')[1]]; relabelOnEdit(row ? row.serials : '', e.target.value); }
   auditSet(p, e.target.value); save(); renderChecks();
   if(p.endsWith('.serials')){
     const td = e.target.closest('tr').querySelector('td.qty');
