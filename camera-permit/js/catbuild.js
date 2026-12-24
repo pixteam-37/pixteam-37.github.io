@@ -146,6 +146,27 @@ function ensureCatFam(){
     DB.catFam.sort((a, b) => rank(a) - rank(b));
     DB.catFamVer = 8;
   }
+  // v9: قوائم الدقات والسعات والأحجام محدّثة حسب مصادر Dahua وSeagate وغيرها؛ وإزالة العائلات المكررة
+  if((DB.catFamVer || 0) < 9){
+    const seen = new Set();
+    DB.catFam = DB.catFam.filter(g => {
+      if(!CAT_ORDER.includes(g.ar)) return true;
+      if(seen.has(g.ar)) return false;
+      seen.add(g.ar); return true;
+    });
+    const OPTS = {
+      'كاميرا IP': { 'الدقة': [['2MP','2MP'],['4MP','4MP'],['5MP','5MP'],['6MP','6MP'],['4K','4K'],['12MP','12MP']] },
+      'شاشة مراقبة': { 'القياس': [['15 بوصة','15 pouces'],['17 بوصة','17 pouces'],['22 بوصة','22 pouces'],['24 بوصة','24 pouces'],['27 بوصة','27 pouces'],['32 بوصة','32 pouces'],['43 بوصة','43 pouces'],['50 بوصة','50 pouces'],['55 بوصة','55 pouces'],['65 بوصة','65 pouces']] },
+      'قرص صلب': { 'السعة': [['500 GB','500 GB'],['1 TB','1 TB'],['2 TB','2 TB'],['3 TB','3 TB'],['4 TB','4 TB'],['6 TB','6 TB'],['8 TB','8 TB'],['10 TB','10 TB'],['12 TB','12 TB'],['14 TB','14 TB'],['16 TB','16 TB'],['18 TB','18 TB'],['20 TB','20 TB']] },
+      'بلوك تغذية': { 'عدد القنوات': [['4 قنوات','4 voies'],['8 قنوات','8 voies'],['9 قنوات','9 voies'],['16 قنوات','16 voies'],['18 قنوات','18 voies']] },
+      'سويتش': { 'عدد المنافذ': [['8 منافذ','8 ports'],['10 منافذ','10 ports'],['12 منافذ','12 ports'],['16 منافذ','16 ports'],['24 منافذ','24 ports'],['48 منافذ','48 ports']] }
+    };
+    DB.catFam.forEach(g => {
+      const o = OPTS[g.ar]; if(!o) return;
+      g.steps.forEach(x => { if(o[x.ar]) x.opts = JSON.parse(JSON.stringify(o[x.ar])); });
+    });
+    DB.catFamVer = 9;
+  }
   // v5: إضافة خطوة السلسلة (Cooper / Lite / Sire Pro) لكاميرات HDTV و IP إن لم تكن موجودة
   if((DB.catFamVer || 0) < 5){
     DB.catFam.forEach(g => {
