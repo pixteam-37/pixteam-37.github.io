@@ -100,13 +100,15 @@ const FORM_CFG = {
       { x0: 1975, x1: 2110, f: (e, i) => String(i + 1).padStart(2, '0') },
       { x0: 1641, x1: 1975, f: e => e.des },
       { x0: 1250, x1: 1641, f: e => e.brand || '' },
-      { x0: 1113, x1: 1250, f: e => String(eqQty(e)).padStart(2, '0') },
-      { x0: 410, x1: 1113, f: e => serialsText(e) },
+      { x0: 1113, x1: 1250, f: e => e.serialLine ? '01' : String(eqQty(e)).padStart(2, '0') },
+      { x0: 410, x1: 1113, f: e => e.serialLine ? e.serial : serialsText(e) },
       { x0: 98, x1: 410, f: e => eqOrigin(e) }
     ]},
     last: () => [
       { x0: 1500, y0: 1405, x1: 1950, y1: 1450, fs: 22, t: `التاريخ: ${fdate(setDate())}` }
-    ]
+    ],
+    // مكان التوقيع والتاريخ يتبع مباشرة آخر سطر في الجدول (انظر buildDynamicTable)
+    lastFollows: true
   }
 };
 
@@ -168,7 +170,7 @@ function sortedEquip(){
 function buildPages(key){
   const cfg = FORM_CFG[key];
   cfg.key = key;
-  const rows = key === 'card' ? sortedEquip()
+  const rows = key === 'card' ? cardLines()
     : key === 'use' ? eqLines()                                   // استغلال: سطر لكل رقم تسلسلي
     : key === 'buy' ? eqGroups().map(g => ({ ...g, first: true, n: 1 })) // اقتناء: سطر لكل مجموعة
     : DB.equip;
@@ -214,7 +216,7 @@ function buildDynamicTable(cfg, rows){
     const n = Math.max(chunk.length, 1), bottom = top + n * rh;
     let items = pi === 0 ? cfg.first() : [];
     // تغطية الجدول الأصلي بالكامل
-    items.push({ x0: xs[0], x1: xs[xs.length - 1], y0: top - 2, y1: top + perPage * rh + 4, bg: '#fff' });
+    items.push({ x0: xs[0] - 8, x1: xs[xs.length - 1] + 8, y0: top - 2, y1: top + perPage * rh + 4, bg: '#fff' });
     // خطوط أفقية: أعلى الجدول وبين كل سطرين وأسفله
     for(let i = 0; i <= n; i++) items.push({ x0: xs[0], x1: xs[xs.length - 1], y0: top + i * rh - 1, y1: top + i * rh + 1, bg: '#000' });
     // خطوط عمودية
@@ -223,7 +225,14 @@ function buildDynamicTable(cfg, rows){
       const y0 = top + i * rh, y1 = y0 + rh;
       T.cols.forEach(col => items.push({ x0: col.x0, x1: col.x1, y0, y1, fs: T.font, cell: true, keep: !!col.keep, t: String(col.f(e, pi * perPage + i) ?? '') }));
     });
-    if(pi === chunks.length - 1) items = items.concat(cfg.last());
+    if(pi === chunks.length - 1 && cfg.lastFollows){
+      // تغطية موضع التوقيع الأصلي، ثم كتابة "المسير" والتاريخ مباشرة تحت الجدول
+      const sigTop = T.rowsY[T.rowsY.length - 1];
+      items.push({ x0: 40, x1: 2140, y0: sigTop + 2, y1: sigTop + 96, bg: '#fff' });
+      const y0 = bottom + 40, y1 = y0 + 46;
+      items.push({ x0: 300, x1: 480, y0, y1, fs: 22, t: 'المسير' });
+      items = items.concat(cfg.last().map(it => ({ ...it, y0, y1 })));
+    } else if(pi === chunks.length - 1) items = items.concat(cfg.last());
     return ovPage(cfg, items, pi + 1, chunks.length);
   }).join('');
 }
@@ -312,6 +321,13 @@ function lineSelect(el){
   bar.querySelector('#fs-range').value = cur;
   bar._setVal(cur);
   bar.hidden = false;
+}
+/* البطاقة التقنية: سطر لكل رقم تسلسلي (كل كاميرا في سطرها مع رقمها)، وإلا سطر للتجهيز */
+function cardLines(){
+  return sortedEquip().flatMap(e => {
+    const s = String(e.serials || '').split('\n').map(x => x.trim()).filter(Boolean);
+    return s.length ? s.map(x => ({ ...e, serial: x, serialLine: true })) : [{ ...e, serialLine: false }];
+  });
 }
 /* أسطر جدول الاقتناء والاستغلال: سطر لكل رقم تسلسلي، والمجموعة تأخذ عددًا من الأسطر يساوي كميتها */
 function eqLines(){
