@@ -96,7 +96,7 @@ const FORM_CFG = {
       { x0: 120, y0: 398, x1: 1940, y1: 460, fs: 30, t: cardRecipient() }
     ],
     // حدود صفوف الجدول الفعلية كما في الصورة (17 صفا)
-    table: { rowsY: [628,673,718,764,809,854,899,944,989,1034,1080,1125,1170,1215,1260,1306,1351,1396], font: 22, cols: [
+    table: { dynamic: true, rowsY: [628,673,718,764,809,854,899,944,989,1034,1080,1125,1170,1215,1260,1306,1351,1396], font: 22, cols: [
       { x0: 1975, x1: 2110, f: (e, i) => String(i + 1).padStart(2, '0') },
       { x0: 1641, x1: 1975, f: e => e.des },
       { x0: 1250, x1: 1641, f: e => eqModel(e) },
@@ -140,6 +140,9 @@ function signItems(place, date){
 const TXT_SCALE = 1.3;
 function ovPage(cfg, items, pageNo, pages){
   const cells = items.map((it, idx) => {
+    if(it.bg){ // مستطيل تغطية أو خط للجدول، بلا نص
+      return `<div class="bx" style="left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;background:${it.bg}"></div>`;
+    }
     const fs = (it.fs * TXT_SCALE / cfg.W * 100).toFixed(3);
     const css = `left:${(it.x0 / cfg.W * 100).toFixed(3)}%;top:${(it.y0 / cfg.H * 100).toFixed(3)}%;` +
       `width:${((it.x1 - it.x0) / cfg.W * 100).toFixed(3)}%;height:${((it.y1 - it.y0) / cfg.H * 100).toFixed(3)}%;` +
@@ -150,8 +153,13 @@ function ovPage(cfg, items, pageNo, pages){
 }
 
 /* ترتيب صفوف البطاقة التقنية حسب الموديل (ثم حسب ترتيب الإدخال داخل الموديل) */
+/* جهاز التسجيل (XVR/NVR/DVR) أولًا دائمًا، ثم الكاميرات مرتبة حسب الموديل */
 function sortedEquip(){
-  return [...DB.equip].sort((a, b) => (a.model || '').trim().localeCompare((b.model || '').trim(), 'en', { numeric: true, sensitivity: 'base' }));
+  return [...DB.equip].sort((a, b) => {
+    const ra = eqIsRec(a) ? 0 : 1, rb = eqIsRec(b) ? 0 : 1;
+    if(ra !== rb) return ra - rb;
+    return (a.model || '').trim().localeCompare((b.model || '').trim(), 'en', { numeric: true, sensitivity: 'base' });
+  });
 }
 function buildPages(key){
   const cfg = FORM_CFG[key];
@@ -159,6 +167,7 @@ function buildPages(key){
   const rows = key === 'card' ? sortedEquip() : (key === 'buy' || key === 'use') ? eqGroups() : DB.equip;
   const T = cfg.table;
   if(!T) return ovPage(cfg, [...cfg.first(), ...cfg.last()], 1, 1);
+  if(T.rowsY && T.dynamic) return buildDynamicTable(cfg, rows);
   // موضع كل صف: إما قائمة صفوف محددة، أو صفوف متساوية الارتفاع
   const slots = T.rowsY
     ? T.rowsY.slice(0, -1).map((y, i) => [y, T.rowsY[i + 1]])
@@ -174,6 +183,31 @@ function buildPages(key){
     });
     if(pi === chunks.length - 1) items = items.concat(cfg.last());
     return ovPage(cfg, items.map(it => ({ ...it, fs: it.fs })), pi + 1, chunks.length);
+  }).join('');
+}
+
+/* جدول بعدد أسطر التجهيزات بالضبط: تُغطى أسطر الصورة الأصلية، ويُرسم الجدول حسب المحتوى
+   (جهاز التسجيل + الكاميرات) دون أسطر فارغة */
+function buildDynamicTable(cfg, rows){
+  const T = cfg.table, top = T.rowsY[0], rh = T.rowsY[1] - T.rowsY[0], perPage = T.rowsY.length - 1;
+  const xs = [...new Set(T.cols.flatMap(c => [c.x0, c.x1]))].sort((a, b) => a - b);
+  const chunks = [];
+  for(let i = 0; i < Math.max(rows.length, 1); i += perPage) chunks.push(rows.slice(i, i + perPage));
+  return chunks.map((chunk, pi) => {
+    const n = Math.max(chunk.length, 1), bottom = top + n * rh;
+    let items = pi === 0 ? cfg.first() : [];
+    // تغطية الجدول الأصلي بالكامل
+    items.push({ x0: xs[0], x1: xs[xs.length - 1], y0: top - 2, y1: top + perPage * rh + 4, bg: '#fff' });
+    // خطوط أفقية: أعلى الجدول وبين كل سطرين وأسفله
+    for(let i = 0; i <= n; i++) items.push({ x0: xs[0], x1: xs[xs.length - 1], y0: top + i * rh - 1, y1: top + i * rh + 1, bg: '#000' });
+    // خطوط عمودية
+    xs.forEach(x => items.push({ x0: x - 1, x1: x + 1, y0: top, y1: bottom, bg: '#000' }));
+    chunk.forEach((e, i) => {
+      const y0 = top + i * rh, y1 = y0 + rh;
+      T.cols.forEach(col => items.push({ x0: col.x0, x1: col.x1, y0, y1, fs: T.font, cell: true, keep: !!col.keep, t: String(col.f(e, pi * perPage + i) ?? '') }));
+    });
+    if(pi === chunks.length - 1) items = items.concat(cfg.last());
+    return ovPage(cfg, items, pi + 1, chunks.length);
   }).join('');
 }
 

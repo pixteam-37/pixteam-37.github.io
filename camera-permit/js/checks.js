@@ -83,14 +83,7 @@ function pageIssues(k){
     const ls = typeof leaseStatus === 'function' ? leaseStatus(c) : null;
     if(ls && ls.cls !== 'ok' && ls.cls !== 'info') out.push(ls.msg);
   }
-  if(k === 'plans'){
-    let cams = 0, unlinked = 0;
-    (DB.plans || []).forEach(f => (f.items || []).forEach(it => {
-      if(PL_CAM_TYPES.includes(it.t)){ cams++; if(!it.serial) unlinked++; }
-    }));
-    if(cams !== s.devCam) out.push(`المخطط يحتوي ${cams} كاميرا، والتجهيزات ${s.devCam}`);
-    if(unlinked) out.push(`${unlinked} كاميرا في المخطط بلا رقم تسلسلي مربوط`);
-  }
+  if(k === 'plans') out.push(...planIssues());
   if(k === 'proforma'){
     if(!(DB.proforma && DB.proforma.items || []).length) out.push('الفاتورة بلا بنود');
     if(!c.address_fr) out.push('عنوان المشتري بالفرنسية غير مكتوب');
@@ -124,4 +117,22 @@ function renameSerial(oldS, newS){
     if(arr.includes(oldS)) auditMutate('equip', () => { e.serials = arr.map(s => s === oldS ? newS : s).join('\n'); });
   });
   if(L[oldS]){ L[newS] = Object.assign({}, L[oldS], { serial: newS, updated: new Date().toISOString() }); delete L[oldS]; }
+}
+
+/* ملاحظات المخطط: كل كاميرا غير مربوطة، وكل رقم تسلسلي لكاميرا غير موضوع على المخطط */
+function planIssues(){
+  const out = [], placed = new Set(), L = labelsObj();
+  let cams = 0;
+  (DB.plans || []).forEach(f => (f.items || []).forEach(it => {
+    if(!PL_CAM_TYPES.includes(it.t)) return;
+    cams++;
+    if(it.serial) placed.add(it.serial);
+    else out.push(`${f.name || 'المخطط'} — الكاميرا C${plCamNumber(f, it)} غير مربوطة برقم تسلسلي`);
+  }));
+  const camSerials = serialRows().map(x => x.s).filter(s => !L[s] || L[s].kind !== 'rec');
+  [...new Set(camSerials)].filter(s => !placed.has(s))
+    .forEach(s => out.push(`الكاميرا ذات الرقم ${s} موجودة في التجهيزات وغير موضوعة على المخطط`));
+  const devCam = eqStats().devCam;
+  if(cams !== devCam) out.unshift(`عدد الكاميرات في المخطط (${cams}) لا يطابق عدد الكاميرات في التجهيزات (${devCam})`);
+  return out;
 }
