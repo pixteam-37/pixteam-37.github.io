@@ -382,11 +382,13 @@ async function ocrRun(id){
       // المطابقة بالرقم التسلسلي لا بالصورة فقط: أي صورة لنفس الملصق تعيد الربط بسجله
       const L = labelsObj(), fresh = parseLabel(text);
       const hit = fresh.serials.find(x => L[x]);
-      const prev = L[hit] || Object.values(L).find(l => l.docId === doc.id) || null;
+      const rowOf = sn => (DB.equip || []).some(e => (e.serials || '').split('\n').map(x => x.trim()).includes(sn));
+      const prev = (L[hit] && rowOf(hit) && L[hit]) || (Object.values(L).find(l => l.docId === doc.id && rowOf(l.serial)) || null);
       const P = prev ? { model: prev.model || '', serials: [prev.serial], prev: true } : fresh;
       document.getElementById('ocr-model').value = P.model;
       document.getElementById('ocr-brand').value = prev ? (prev.brand || '') : detectBrand(text);
       document.getElementById('ocr-serials').value = P.serials[0] || '';
+      setTimeout(() => { if(OCR.cur && OCR.cur.id === doc.id) labelApplyNow(); }, 0);
       ocrStatus(P.prev
         ? `هذا الملصق مسجل مسبقًا بالرقم ${prev.serial}، والمعلومات المعروضة هي المحفوظة. عدّل ما يلزم ثم اضغط تعبئة لتحديثه.`
         : P.serials.length
@@ -413,9 +415,8 @@ document.getElementById('archive').addEventListener('click', e => {
   const id = e.target.dataset.ocr;
   if(id) ocrRun(id);
 });
-function ocrApply(){
-  let n = 0;
-  if(OCR.cur && (OCR.cur.kind === 'cam_label' || OCR.cur.kind === 'rec_label')){
+/* إضافة الملصق المقروء إلى الجدول مباشرة (تُستدعى بعد القراءة وعند زر التعبئة) */
+function labelApplyNow(){
     const serial = (document.getElementById('ocr-serials').value.split('\n').map(x => x.trim()).filter(Boolean))[0];
     if(!serial) return flash('لا يوجد رقم تسلسلي لإضافته');
     const model = document.getElementById('ocr-model').value.trim();
@@ -454,7 +455,11 @@ function ocrApply(){
     return flash(`أُضيف التجهيز المرتبط بالملصق الرقم ${serial}`);
     refreshModelList(); save(); bindAll(); renderEquip(); renderChecks();
     return flash(`أُضيف التجهيز المرتبط بالملصق الرقم ${serial}`);
-  }
+}
+
+function ocrApply(){
+  let n = 0;
+  if(OCR.cur && (OCR.cur.kind === 'cam_label' || OCR.cur.kind === 'rec_label')) return labelApplyNow();
   const fields = {
     'ocr-last': 'client.last_name', 'ocr-first': 'client.first_name',
     'ocr-father': 'client.father', 'ocr-mother': 'client.mother',

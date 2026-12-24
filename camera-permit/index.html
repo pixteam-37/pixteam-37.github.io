@@ -507,7 +507,8 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
       <legend>لقطة موقع التركيب</legend>
       <div class="bar">
         <label>إحداثيات المكان (من Google Earth) <input id="map-coords" dir="ltr" placeholder="36.912345, 8.401234" style="min-width:250px"></label>
-        <label>التكبير <select id="map-zoom"><option value="17">قريب</option><option value="18" selected>متوسط</option><option value="19">تفصيل</option></select></label>
+        <label>التكبير <select id="map-zoom"><option value="16">واسع</option><option value="17">قريب</option><option value="18" selected>متوسط</option><option value="19">تفصيل</option><option value="20">تفصيل جدًا</option></select></label>
+        <button class="sec sm" id="map-zout">تصغير −</button><button class="sec sm" id="map-zin">تكبير +</button>
         <label>نوع الصورة <select id="map-style"><option value="street">خريطة الشوارع وأسمائها</option><option value="sat">صورة جوية</option></select></label>
         <button id="map-capture">التقاط صورة المكان تلقائيًا</button>
       </div>

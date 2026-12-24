@@ -227,7 +227,16 @@ function locPointerUp(e){
 
 function initLocation(){
   document.getElementById('map-capture').addEventListener('click', mapCapture);
-  document.getElementById('loc-zin').addEventListener('click', () => locZoom(LOC.zoom * 1.25));
+  /* تكبير وتصغير المكان قبل أخذ اللقطة: تغيير مستوى الخريطة ثم التقاط الصورة من جديد */
+function mapStep(d){
+  const sel = document.getElementById('map-zoom');
+  const i = Math.min(sel.options.length - 1, Math.max(0, sel.selectedIndex + d));
+  sel.selectedIndex = i;
+  if(parseLatLng(document.getElementById('map-coords').value)) mapCapture();
+}
+document.getElementById('map-zin').addEventListener('click', () => mapStep(1));
+document.getElementById('map-zout').addEventListener('click', () => mapStep(-1));
+document.getElementById('loc-zin').addEventListener('click', () => locZoom(LOC.zoom * 1.25));
   document.getElementById('loc-zout').addEventListener('click', () => locZoom(LOC.zoom / 1.25));
   document.getElementById('loc-zfit').addEventListener('click', () => locZoom(1));
   document.getElementById('loc-shot').addEventListener('click', async () => {
