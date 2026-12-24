@@ -493,7 +493,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   <section class="pg" id="p-catalog">
     <fieldset>
       <legend>قائمة الأصناف والأسعار</legend>
-      <div class="bar"><button id="cat-add">إضافة صنف</button><button class="sec" id="cat-restore">إضافة الأصناف الافتراضية الناقصة</button></div>
+      <div class="bar"><button id="cat-add">إضافة صنف</button><button class="sec" id="cat-save-def">حفظ كافتراضي</button><button class="sec" id="cat-load-def">استعادة الافتراضي</button><button class="warn" id="cat-clear">تفريغ الجدول</button></div>
       <div id="cat-builder"></div>
       <div style="overflow-x:auto"><table class="eq" id="cat-table"></table></div>
       <p class="note">تُضاف الأصناف والأسعار مرة واحدة، ثم تختار منها عند إنشاء فاتورة كل زبون. تغيير السعر هنا يسري على الفواتير الجديدة فقط، والفواتير السابقة تحتفظ بأسعارها.</p>
@@ -1229,10 +1229,9 @@ document.getElementById('reg-q').addEventListener('input', renderRegistry);
 document.getElementById('cat-add').addEventListener('click', () => {
   auditMutate('catalog', ()=>DB.catalog.push({ id: uid(), ar: '', fr: '', price: 0, rank: DB.catalog.length + 1 })); save(); renderCatalog(); renderCatalogSelect();
 });
-document.getElementById('cat-restore').addEventListener('click', () => {
-  const n = seedCatalog(); save(); renderCatalog(); renderCatalogSelect();
-  flash(n ? `أُضيف ${n} صنف افتراضي. الأسعار تُدخلها أنت.` : 'كل الأصناف الافتراضية موجودة');
-});
+document.getElementById('cat-save-def').addEventListener('click', saveCatalogDefault);
+document.getElementById('cat-load-def').addEventListener('click', loadCatalogDefault);
+document.getElementById('cat-clear').addEventListener('click', clearCatalog);
 document.getElementById('pf-catalog-add').addEventListener('click', addFromCatalog);
 document.getElementById('log-scope').addEventListener('change', renderLog);
 document.getElementById('log-confirm').addEventListener('click', auditConfirmAll);

@@ -173,7 +173,6 @@ function seedCatalog(){
 }
 function renderCatalog(){
   normalizeCatalog();
-  if(!DB.catalog.length) seedCatalog();
   const rows = DB.catalog.map((c, i) => `<tr>
     <td><input type="number" min="1" data-bind="catalog.${i}.rank" style="width:70px"></td>
     <td><input data-bind="catalog.${i}.ar" placeholder="الاسم"></td>

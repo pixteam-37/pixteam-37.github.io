@@ -176,3 +176,32 @@ document.addEventListener('click', e => {
     DB.catFam[fi].steps.splice(si, 1); CB.picks = null; save(); return renderCatBuilder();
   }
 });
+
+/* ---------- الافتراضي والتفريغ ---------- */
+/* الافتراضي المحفوظ: نسخة من الأصناف والعائلات، تُستعاد عند الطلب فقط */
+function saveCatalogDefault(){
+  ensureCatFam();
+  const cat = (DB.catalog || []).map(({ ar, fr, price, rank, fam }) => ({ ar, fr, price, rank, fam }));
+  DB.catDefault = { cat, fam: JSON.parse(JSON.stringify(DB.catFam)), at: new Date().toISOString() };
+  save();
+  flash(`حُفظت القائمة الحالية (${cat.length} صنف) كافتراضي`);
+}
+function loadCatalogDefault(){
+  if(!DB.catDefault) return flash('لا يوجد افتراضي محفوظ بعد');
+  if(!confirm('استعادة الافتراضي المحفوظ؟ ستُستبدل قائمة الأصناف الحالية بالافتراضي. الفواتير السابقة لا تتغير.')) return;
+  auditMutate('catalog', () => {
+    DB.catalog = DB.catDefault.cat.map((x, i) => Object.assign({}, x, { id: uid(), rank: x.rank || i + 1 }));
+  });
+  DB.catFam = JSON.parse(JSON.stringify(DB.catDefault.fam));
+  CB.fam = 0; CB.picks = null;
+  save(); renderCatalog(); renderCatalogSelect();
+  flash('استُعيدت القائمة الافتراضية');
+}
+/* تفريغ الجدول كله دفعة واحدة. لا يعيد أي شيء تلقائيًا، والافتراضي المحفوظ يبقى كما هو */
+function clearCatalog(){
+  if(!(DB.catalog || []).length) return flash('الجدول فارغ أصلًا');
+  if(!confirm(`حذف كل الأصناف (${DB.catalog.length}) من القائمة؟ الفواتير السابقة لا تتغير.`)) return;
+  auditMutate('catalog', () => { DB.catalog = []; });
+  save(); renderCatalog(); renderCatalogSelect();
+  flash('فُرّغ جدول الأصناف');
+}
