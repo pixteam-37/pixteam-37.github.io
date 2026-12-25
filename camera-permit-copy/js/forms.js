@@ -505,11 +505,11 @@ function money(x){
   const [i, d] = Math.abs(Number(x) || 0).toFixed(2).split('.');
   return i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + d;
 }
-/* ---------- الفواتير: دوفي / فاتورة شكلية / فاتورة نهائية، بالفرنسية أو بالعربية ----------
+/* ---------- الفواتير: عرض أسعار تقديرية / فاتورة شكلية / فاتورة نهائية، بالفرنسية أو بالعربية ----------
    PF_VIEW: وثيقة محفوظة تُعاين بدل المسودة، ويُستهلك مرة واحدة */
 let PF_VIEW = null;
 const PF_KINDS = {
-  devis:    { fr: 'Devis estimatif', ar: 'عرض أسعار تقديري (دوفي استيماسيون)' },
+  devis:    { fr: 'Devis estimatif', ar: 'عرض أسعار تقديرية' },
   proforma: { fr: 'Facture proforma', ar: 'فاتورة شكلية' },
   final:    { fr: 'Facture définitive', ar: 'فاتورة نهائية' }
 };

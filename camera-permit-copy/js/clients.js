@@ -253,7 +253,7 @@ function clientProgressOf(rec){
     ['الاسم بالفرنسية للفاتورة', !!(c.name_fr_last || c.name_fr_first), 'client'],
     ['رقم الهاتف', !!c.phone, 'client'],
     ['عنوان مختصر بالفرنسية', !!c.address_fr, 'client'],
-    ['وثيقة محفوظة (دوفي أو فاتورة)', (rec.invoices || []).length > 0, 'proforma']
+    ['وثيقة محفوظة (عرض تقديري أو فاتورة)', (rec.invoices || []).length > 0, 'proforma']
   ];
   const done = checks.filter(x => x[1]).length;
   return { pct: Math.round(done / checks.length * 100), missing: checks.filter(x => !x[1]), checks };
@@ -424,7 +424,7 @@ function saveDraftDocument(){
   // المسودة تُفرغ بعد الحفظ لتبدأ وثيقة جديدة، والأنواع واللغة تبقى كما هي
   DB.proforma = Object.assign({}, d, { docId: null, items: [], date: '' });
   save(); renderProforma(); bindAll();
-  flash(kind === 'devis' ? 'حُفظ الدوفي' : 'حُفظت الفاتورة الشكلية (معلقة حتى الموافقة)');
+  flash(kind === 'devis' ? 'حُفظ عرض الأسعار التقديري' : 'حُفظت الفاتورة الشكلية (معلقة حتى الموافقة)');
 }
 /* فتح وثيقة محفوظة للتعديل (الفاتورة الشكلية والدوفي فقط) */
 function openSavedDocument(id){
@@ -440,7 +440,7 @@ function openSavedDocument(id){
 function convertToFinal(id){
   const inv = (DB.invoices || []).find(x => x.id === id);
   if(!inv || inv.status !== 'pending') return;
-  const from = inv.kind === 'devis' ? 'الدوفي' : 'الفاتورة الشكلية';
+  const from = inv.kind === 'devis' ? 'عرض الأسعار التقديري' : 'الفاتورة الشكلية';
   if(!confirm(`تحويل ${from} ${inv.number} إلى فاتورة نهائية؟ ستأخذ رقمًا جديدًا ولا تُعدَّل بعدها.`)) return;
   auditMutate('invoices', () => {
     inv.sourceNumber = inv.number;
@@ -491,7 +491,7 @@ function renderSavedInvoices(){
   const list = (DB.invoices || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   if(!list.length){ box.innerHTML = '<p class="note">لا توجد وثائق محفوظة لهذا الزبون بعد.</p>'; return; }
   const totalOf = inv => { const t = (inv.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.pu) || 0), 0); return t + t * (Number(inv.tva) || 0) / 100; };
-  const status = inv => inv.status === 'final' ? 'فاتورة نهائية' : inv.kind === 'devis' ? 'دوفي معلق (بانتظار القرار)' : 'فاتورة شكلية معلقة (بانتظار موافقة الزبون)';
+  const status = inv => inv.status === 'final' ? 'فاتورة نهائية' : inv.kind === 'devis' ? 'عرض أسعار تقديرية معلق (بانتظار القرار)' : 'فاتورة شكلية معلقة (بانتظار موافقة الزبون)';
   box.innerHTML = `<div style="overflow-x:auto"><table class="eq"><thead><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th>الحالة</th><th>المبلغ TTC (DA)</th><th>إجراءات</th></tr></thead><tbody>` +
     list.map(inv => `<tr>
       <td>${esc((PF_KINDS[inv.kind] || PF_KINDS.proforma).ar)}<br><span class="note">${esc((PF_KINDS[inv.kind] || PF_KINDS.proforma).fr)}</span></td>

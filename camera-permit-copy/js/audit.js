@@ -66,7 +66,7 @@ function auditLabel(path){
   if(m) return `صنف ${+m[1] + 1}: ${({ name: 'الاسم', model: 'الموديل', price: 'السعر' })[m[2]] || m[2]}`;
   m = path.match(/^plans\.(\d+)\.(\w+)$/);
   if(m) return `المخطط (${m[2] === 'items' ? 'الرموز' : 'اسم الطابق'})`;
-  return ({ equip: 'قائمة المعدات', 'proforma.items': 'بنود الفاتورة', catalog: 'قائمة الأسعار', invoices: 'الوثائق المحفوظة (دوفي وفواتير)' })[path] || path;
+  return ({ equip: 'قائمة المعدات', 'proforma.items': 'بنود الفاتورة', catalog: 'قائمة الأسعار', invoices: 'الوثائق المحفوظة (عروض أسعار تقديرية وفواتير)' })[path] || path;
 }
 function auditShort(v){
   if(v === undefined || v === null || v === '') return '(فارغ)';
