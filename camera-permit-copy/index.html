@@ -413,7 +413,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
     <fieldset><legend>هوية الزبون</legend><div class="grid" id="cl-id"></div></fieldset>
     <fieldset><legend>العنوان والنشاط</legend><div class="grid" id="cl-act"></div></fieldset>
     <fieldset><legend>جواز السفر والاتصال والمساهمون</legend><div class="grid" id="cl-extra"></div></fieldset>
-    <fieldset><legend>موقع التركيب</legend><div class="grid" id="cl-site"></div></fieldset>
+    <fieldset style="display:none"><legend>موقع التركيب (غير مستعمل في الفواتير، البيانات محفوظة)</legend><div class="grid" id="cl-site"></div></fieldset>
     <fieldset><legend>العقد والسجل التجاري</legend><div class="grid" id="cl-lease"></div><div id="lease-status" class="status"></div></fieldset>
     <fieldset><legend>التواريخ والإمضاء</legend><div class="grid" id="cl-date"></div></fieldset>
   </section>
@@ -677,7 +677,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   <!-- الفاتورة الشكلية -->
   <section class="pg" id="p-proforma">
     <fieldset>
-      <legend>الفاتورة الشكلية</legend>
+      <legend>الفواتير: دوفي، فاتورة شكلية، فاتورة نهائية (بالفرنسية أو بالعربية)</legend>
       <div class="grid" id="pf-fields"></div>
       <h3 style="margin:14px 0 6px">الأصناف</h3>
       <div class="bar">
@@ -687,8 +687,13 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
       </div>
       <div style="overflow-x:auto"><table class="eq" id="pf-table"></table></div>
       <div class="bar"><button id="pf-add" class="sec">إضافة صنف</button></div>
-      <p class="note">المجاميع والمبلغ بالحروف تُحسب تلقائيا. عند إعداد فاتورة زبون جديد غيّر الاسم والتاريخ والأصناف فقط.</p>
-      <div class="bar"><button data-form="proforma">معاينة الفاتورة</button></div>
+      <p class="note">المجاميع تُحسب تلقائيا. اختر نوع الوثيقة ثم "حفظ الوثيقة". الفاتورة الشكلية تبقى معلقة حتى يوافق الزبون، وعند الموافقة تصبح فاتورة نهائية برقم جديد.</p>
+      <div class="bar"><button id="pf-save">حفظ الوثيقة</button><button class="sec" data-form="proforma">معاينة المسودة</button></div>
+    </fieldset>
+    <fieldset>
+      <legend>الوثائق المحفوظة لهذا الزبون</legend>
+      <div id="pf-saved"></div>
+      <p class="note">معاينة فرنسية أو عربية لأي وثيقة. الفاتورة الشكلية تُفتح للتعديل أو تُوافَق عليها، والفاتورة النهائية للعرض والطباعة فقط.</p>
     </fieldset>
   </section>
 
@@ -812,8 +817,9 @@ const ORG_FIELDS = [
   {p:'org.nis', l:'رقم NIS'}
 ];
 const PF_FIELDS = [
-  {p:'proforma.number', l:'رقم الفاتورة (تلقائي)'},
-  {p:'proforma.objet', l:'الموضوع', full:true},
+  {p:'proforma.date', l:'تاريخ الوثيقة (فارغ = اليوم)', t:'date'},
+  {p:'proforma.objet', l:'الموضوع بالفرنسية', full:true},
+  {p:'proforma.objet_ar', l:'الموضوع بالعربية (للنسخة العربية)', full:true},
   {p:'proforma.tva', l:'نسبة TVA %', t:'number'}
 ];
 const CLIENT_GROUPS = {
@@ -903,7 +909,8 @@ function defaults(){
     client:{nationality:'جزائرية'},
     plans:[{id:'f0', name:'الطابق الأرضي', bg:null, items:[]}],
     records:{}, active:null, catalog:[], log:[], trash:{},
-    proforma:{date:'', buyer:'', objet:'Vente et Installation le système de caméras de surveillance', tva:0, items:[]},
+    proforma:{kind:'proforma', lang:'fr', date:'', buyer:'', objet:'Vente et Installation le système de caméras de surveillance', objet_ar:'بيع وتركيب نظام كاميرات المراقبة', tva:0, items:[]},
+    invoices:[], invTrash:[],
     equip:[]
   };
 }
@@ -929,7 +936,7 @@ function load(){
 function save(){
   if(typeof renderProgress === 'function') renderProgress();
   if(DB.active && DB.records && DB.records[DB.active]){
-    Object.assign(DB.records[DB.active], { client: DB.client, equip: DB.equip, plans: DB.plans, proforma: DB.proforma, updated: new Date().toISOString() });
+    Object.assign(DB.records[DB.active], { client: DB.client, equip: DB.equip, plans: DB.plans, proforma: DB.proforma, invoices: DB.invoices || [], updated: new Date().toISOString() });
   }
   if(DB.active && DB.records && DB.records[DB.active]) DB.records[DB.active].labels = DB.labels || {};
   const { log, ...rest } = DB; // السجل لا يُحفظ مع البيانات، بل في ملفه المنفصل
@@ -994,7 +1001,9 @@ function renderProforma(){
       if(c && (c.fr || c.ar)) it.des = c.fr || c.ar;
     }
   });
-  document.getElementById('pf-fields').innerHTML = PF_FIELDS.map(f=>fieldHTML(f)).join('');
+  document.getElementById('pf-fields').innerHTML = PF_FIELDS.map(f=>fieldHTML(f)).join('') +
+    `<label class="f"><span>نوع الوثيقة</span><select data-bind="proforma.kind"><option value="proforma">فاتورة شكلية (Proforma)</option><option value="devis">دوفي استيماسيون (Devis)</option></select></label>` +
+    `<label class="f"><span>لغة المعاينة والطباعة</span><select data-bind="proforma.lang"><option value="fr">الفرنسية</option><option value="ar">العربية</option></select></label>`;
   const items = DB.proforma.items;
   const rows = items.map((it,i)=>`<tr>
     <td>${String(i+1).padStart(2,'0')}</td>
@@ -1006,6 +1015,7 @@ function renderProforma(){
   document.getElementById('pf-table').innerHTML =
     `<thead><tr><th>N°</th><th>Désignation</th><th>Quantité</th><th>P.U (DA)</th><th></th></tr></thead><tbody>${rows}</tbody>`;
   bindAll();
+  renderSavedInvoices();
   document.querySelectorAll('[data-del-item]').forEach(b=>b.addEventListener('click',()=>{
     auditMutate('proforma.items', ()=>DB.proforma.items.splice(+b.dataset.delItem,1)); save(); renderProforma(); bindAll();
   }));
@@ -1255,7 +1265,9 @@ document.getElementById('btn-bulk').addEventListener('click', ()=>{
   flash(`تمت إضافة ${n} كاميرا`);
 });
 
-const PAGES = [['org','الإعدادات'],['registry','الزبائن'],['client','بيانات الزبون'],['docs','الوثائق'],['equip','المعدات'],['plan','المخطط'],['location','موقع التركيب'],['forms','الاستمارات'],['proforma','الفاتورة'],['catalog','الأسعار'],['log','السجل والتراجع'],['trash','المحذوفات'],['backup','نسخ احتياطي']];
+/* صفحات البرنامج: برنامج الفواتير فقط. الصفحات الأخرى (الوثائق والمعدات والمخطط وموقع التركيب والاستمارات)
+   ما زالت في الكود وبياناتها محفوظة، لكنها مخفية من القائمة */
+const PAGES = [['org','الإعدادات'],['registry','الزبائن'],['client','بيانات الزبون'],['proforma','الفواتير'],['catalog','الأسعار'],['log','السجل والتراجع'],['trash','المحذوفات'],['backup','نسخ احتياطي']];
 function show(id){
   PAGES.forEach(([k])=>document.getElementById('p-'+k).classList.toggle('on', k===id));
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.page===id));

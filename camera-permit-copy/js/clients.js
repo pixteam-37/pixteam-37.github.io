@@ -10,7 +10,8 @@ function newClientRecord(){
     client: { nationality: 'جزائرية' },
     equip: [],
     plans: [{ id: uid(), name: 'الطابق الأرضي', bg: null, items: [] }],
-    proforma: { date: now.slice(0, 10), buyer: '', objet: 'Vente et Installation le système de caméras de surveillance', tva: 0, items: [] },
+    proforma: { kind: 'proforma', lang: 'fr', date: '', buyer: '', objet: 'Vente et Installation le système de caméras de surveillance', objet_ar: 'بيع وتركيب نظام كاميرات المراقبة', tva: 0, items: [] },
+    invoices: [],
     created: now, updated: now
   };
 }
@@ -59,7 +60,7 @@ async function closeFile(silent){
   if(!silent && DB.active && typeof auditGuard === 'function') await auditGuard(DB.active);
   save();
   const r = newClientRecord();
-  DB.active = null; DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma; DB.labels = {};
+  DB.active = null; DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma; DB.invoices = []; DB.labels = {};
   PL.floor = 0; PL.sel = null; AUD.plan = null;
   save(); renderStatic(); bindAll(); renderEquip(); renderLocation(); renderActiveBar(); renderRegistry();
   // تفريغ كل ما يعرض الملف القديم: المخطط ومفتاح الرموز والمعاينة وشريط الخط
@@ -75,7 +76,7 @@ async function openClient(id){
   save();
   const r = DB.records[id];
   DB.active = id;
-  DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma; DB.labels = r.labels || {};
+  DB.client = r.client; DB.equip = r.equip; DB.plans = r.plans; DB.proforma = r.proforma; DB.invoices = r.invoices || []; DB.labels = r.labels || {};
   if(typeof syncMapFlag === 'function') await syncMapFlag();
   save();
   PL.floor = 0; PL.sel = null; AUD.plan = null;
@@ -115,7 +116,9 @@ function renderRegistry(){
     .filter(x => {
       if(!q) return true;
       const c = x.r.client || {};
-      return [x.label, c.nid, c.site_name, c.site_address, c.lease_address, c.rc_number].some(v => String(v || '').toLowerCase().includes(q));
+      const docNos = (x.r.invoices || []).map(i => i.number);
+      return [x.label, c.first_name, c.last_name, c.name_fr_first, c.name_fr_last, c.nid, c.site_name, c.site_address, c.lease_address, c.rc_number, ...docNos]
+        .some(v => String(v || '').toLowerCase().includes(q));
     })
     .sort((a, b) => (b.r.updated || '').localeCompare(a.r.updated || ''));
   const day = s => s ? s.slice(0, 10).split('-').reverse().join('/') : '';
@@ -247,20 +250,16 @@ function clientProgressOf(rec){
   const cams = plans.reduce((n, f) => n + f.items.filter(i => PL_CAM_TYPES.includes(i.t)).length, 0);
   const checks = [
     ['اسم الزبون', !!(c.last_name || c.first_name), 'client'],
+    ['الاسم بالفرنسية للفاتورة', !!(c.name_fr_last || c.name_fr_first), 'client'],
     ['رقم الهاتف', !!c.phone, 'client'],
-    ['نوع مكان التركيب', !!c.site_type, 'client'],
-    ['وثيقة الملكية أو الإيجار', !!c.lease_type && c.lease_type !== 'لا توجد وثيقة بعد', 'docs'],
-    ['مخطط فيه عناصر', plans.some(f => f.items.length > 0), 'plan'],
-    ['كاميرا واحدة على الأقل', cams > 0, 'plan'],
-    ['أرقام تسلسلية مربوطة بالكاميرات', plans.some(f => f.items.some(i => i.serial)), 'plan'],
-    ['لقطة الموقع', !!(c.map && c.map.date), 'location'],
-    ['بنود في الفاتورة', (pf.items || []).length > 0, 'proforma']
+    ['عنوان مختصر بالفرنسية', !!c.address_fr, 'client'],
+    ['وثيقة محفوظة (دوفي أو فاتورة)', (rec.invoices || []).length > 0, 'proforma']
   ];
   const done = checks.filter(x => x[1]).length;
   return { pct: Math.round(done / checks.length * 100), missing: checks.filter(x => !x[1]), checks };
 }
 function clientProgress(){
-  return clientProgressOf({ client: DB.client, plans: DB.plans, proforma: DB.proforma });
+  return clientProgressOf({ client: DB.client, plans: DB.plans, proforma: DB.proforma, invoices: DB.invoices || [] });
 }
 function renderProgress(){
   const box = document.getElementById('cprog');
@@ -386,4 +385,134 @@ document.getElementById('date-today').addEventListener('click', () => {
   auditSet('client.date_acq', todayISO());
   auditSet('client.date_use', todayISO());
   save(); bindAll(); flash('تم تعيين تاريخ اليوم لوثائق الاقتناء والاستغلال');
+});
+
+/* ---------- الفواتير المحفوظة لكل زبون ----------
+   النوع: devis (دوفي) | proforma (فاتورة شكلية، معلقة حتى الموافقة) | final (فاتورة نهائية، لا تُعدَّل)
+   الأرقام: DV- للدوفي، FP- للشكلية، FN- للنهائية، ولكل نوع عدّاد مستقل */
+const PF_DOC_PREFIX = { devis: 'DV', proforma: 'FP', final: 'FN' };
+const PF_DOC_SEQ = { devis: 'devisSeq', proforma: 'invoiceSeq', final: 'finalSeq' };
+function nextDocNumber(kind){
+  DB.org = DB.org || {};
+  const seq = PF_DOC_SEQ[kind];
+  DB.org[seq] = (Number(DB.org[seq]) || 0) + 1;
+  return `${PF_DOC_PREFIX[kind]}-${new Date().getFullYear()}-${String(DB.org[seq]).padStart(4, '0')}`;
+}
+function draftHasItems(){
+  return (DB.proforma.items || []).some(it => String(it.des || '').trim() || Number(it.qty) || Number(it.pu));
+}
+/* حفظ المسودة كوثيقة: جديدة، أو تحديث لوثيقة مفتوحة للتعديل (لا تُعدَّل الفاتورة النهائية) */
+function saveDraftDocument(){
+  if(!DB.active) return flash('افتح ملف زبون أولًا');
+  const d = DB.proforma;
+  if(!draftHasItems()) return flash('أضف بندًا واحدًا على الأقل قبل الحفظ');
+  const kind = d.kind === 'devis' ? 'devis' : 'proforma';
+  const body = {
+    kind, lang: d.lang === 'ar' ? 'ar' : 'fr', date: d.date || todayISO(),
+    objet: d.objet || '', objet_ar: d.objet_ar || '', tva: Number(d.tva) || 0,
+    items: clone(d.items || []), updatedAt: new Date().toISOString()
+  };
+  auditMutate('invoices', () => {
+    DB.invoices = DB.invoices || [];
+    const cur = d.docId ? DB.invoices.find(x => x.id === d.docId) : null;
+    if(cur && cur.status !== 'final'){
+      Object.assign(cur, body);
+    } else {
+      DB.invoices.push(Object.assign(body, { id: uid(), number: nextDocNumber(kind), status: 'pending', createdAt: body.updatedAt }));
+    }
+  });
+  // المسودة تُفرغ بعد الحفظ لتبدأ وثيقة جديدة، والأنواع واللغة تبقى كما هي
+  DB.proforma = Object.assign({}, d, { docId: null, items: [], date: '' });
+  save(); renderProforma(); bindAll();
+  flash(kind === 'devis' ? 'حُفظ الدوفي' : 'حُفظت الفاتورة الشكلية (معلقة حتى الموافقة)');
+}
+/* فتح وثيقة محفوظة للتعديل (الفاتورة الشكلية والدوفي فقط) */
+function openSavedDocument(id){
+  const inv = (DB.invoices || []).find(x => x.id === id);
+  if(!inv) return;
+  if(inv.status === 'final') return flash('الفاتورة النهائية لا تُعدَّل، يمكن معاينتها فقط');
+  DB.proforma = Object.assign({ objet: '', objet_ar: '', tva: 0, lang: 'fr' }, clone(inv), { docId: inv.id });
+  save(); renderProforma(); bindAll();
+  flash('فُتحت الوثيقة للتعديل. بعد التعديل اضغط "حفظ الوثيقة"');
+}
+/* موافقة الزبون على الفاتورة الشكلية: تصبح فاتورة نهائية برقم جديد، ولا تُعدَّل بعدها */
+function approveDocument(id){
+  const inv = (DB.invoices || []).find(x => x.id === id);
+  if(!inv || inv.kind !== 'proforma' || inv.status !== 'pending') return;
+  if(!confirm(`الموافقة على الفاتورة الشكلية ${inv.number}؟ ستصبح فاتورة نهائية برقم جديد.`)) return;
+  auditMutate('invoices', () => {
+    inv.proformaNumber = inv.number;
+    inv.number = nextDocNumber('final');
+    inv.kind = 'final'; inv.status = 'final';
+    inv.approvedAt = new Date().toISOString();
+  });
+  if(DB.proforma.docId === id) DB.proforma = Object.assign({}, DB.proforma, { docId: null, items: [] });
+  save(); renderProforma(); bindAll();
+  flash(`أصبحت الفاتورة نهائية: ${inv.number}`);
+}
+/* حذف وثيقة: تنتقل إلى المحذوفات ويمكن استعادتها */
+function deleteDocument(id){
+  const inv = (DB.invoices || []).find(x => x.id === id);
+  if(!inv) return;
+  if(!confirm(`نقل الوثيقة ${inv.number} إلى المحذوفات؟`)) return;
+  auditMutate('invoices', () => { DB.invoices = DB.invoices.filter(x => x.id !== id); });
+  DB.invTrash = DB.invTrash || [];
+  DB.invTrash.push(Object.assign(clone(inv), { clientId: DB.active, clientName: clientLabel(DB.records[DB.active] || {}), deletedAt: new Date().toISOString() }));
+  if(DB.proforma.docId === id) DB.proforma = Object.assign({}, DB.proforma, { docId: null });
+  save(); renderProforma(); bindAll(); renderTrash();
+  flash('نُقلت الوثيقة إلى المحذوفات');
+}
+/* استعادة وثيقة محذوفة إلى الزبون الذي كانت عنده */
+function restoreDocument(id){
+  const i = (DB.invTrash || []).findIndex(x => x.id === id);
+  if(i < 0) return;
+  const item = DB.invTrash[i];
+  const { clientId, clientName, deletedAt, ...doc } = item;
+  let target = null;
+  if(clientId && clientId === DB.active) target = DB.invoices = DB.invoices || [];
+  else if(clientId && DB.records[clientId]) target = DB.records[clientId].invoices = DB.records[clientId].invoices || [];
+  if(!target) return flash('الزبون صار غير موجود، لا يمكن الاستعادة');
+  auditMutate('invoices', () => { target.push(doc); });
+  DB.invTrash.splice(i, 1);
+  save(); renderProforma(); bindAll(); renderTrash();
+  flash('تمت استعادة الوثيقة');
+}
+function previewSavedDocument(id, lang){
+  const inv = (DB.invoices || []).find(x => x.id === id);
+  if(!inv) return;
+  PF_VIEW = { inv, lang: lang === 'ar' ? 'ar' : 'fr' };
+  showPreview(['proforma']);
+}
+function renderSavedInvoices(){
+  const box = document.getElementById('pf-saved');
+  if(!box) return;
+  const list = (DB.invoices || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  if(!list.length){ box.innerHTML = '<p class="note">لا توجد وثائق محفوظة لهذا الزبون بعد.</p>'; return; }
+  const totalOf = inv => { const t = (inv.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.pu) || 0), 0); return t + t * (Number(inv.tva) || 0) / 100; };
+  const status = inv => inv.status === 'final' ? 'فاتورة نهائية' : inv.kind === 'devis' ? 'دوفي' : 'معلقة (بانتظار موافقة الزبون)';
+  box.innerHTML = `<div style="overflow-x:auto"><table class="eq"><thead><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th>الحالة</th><th>المبلغ TTC (DA)</th><th>إجراءات</th></tr></thead><tbody>` +
+    list.map(inv => `<tr>
+      <td>${esc((PF_KINDS[inv.kind] || PF_KINDS.proforma).ar)}<br><span class="note">${esc((PF_KINDS[inv.kind] || PF_KINDS.proforma).fr)}</span></td>
+      <td>${esc(inv.number || '')}${inv.proformaNumber ? `<br><span class="note">من ${esc(inv.proformaNumber)}</span>` : ''}</td>
+      <td>${fdate(inv.date)}</td><td>${status(inv)}</td><td>${money(totalOf(inv))}</td>
+      <td>
+        <button class="sec sm" data-act="prev-fr" data-id="${inv.id}">معاينة فرنسية</button>
+        <button class="sec sm" data-act="prev-ar" data-id="${inv.id}">معاينة عربية</button>
+        ${inv.status !== 'final' ? `<button class="sec sm" data-act="open" data-id="${inv.id}">فتح للتعديل</button>` : ''}
+        ${inv.kind === 'proforma' && inv.status === 'pending' ? `<button class="sm" data-act="approve" data-id="${inv.id}">موافقة ← فاتورة نهائية</button>` : ''}
+        <button class="warn sm" data-act="del" data-id="${inv.id}">حذف</button>
+      </td></tr>`).join('') + `</tbody></table></div>`;
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest && e.target.closest('[data-act], #pf-save');
+  if(!btn) return;
+  if(btn.id === 'pf-save') return saveDraftDocument();
+  const id = btn.dataset.id;
+  switch(btn.dataset.act){
+    case 'prev-fr': return previewSavedDocument(id, 'fr');
+    case 'prev-ar': return previewSavedDocument(id, 'ar');
+    case 'open': return openSavedDocument(id);
+    case 'approve': return approveDocument(id);
+    case 'del': return deleteDocument(id);
+  }
 });

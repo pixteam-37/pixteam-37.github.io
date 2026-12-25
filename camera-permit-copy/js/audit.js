@@ -66,7 +66,7 @@ function auditLabel(path){
   if(m) return `صنف ${+m[1] + 1}: ${({ name: 'الاسم', model: 'الموديل', price: 'السعر' })[m[2]] || m[2]}`;
   m = path.match(/^plans\.(\d+)\.(\w+)$/);
   if(m) return `المخطط (${m[2] === 'items' ? 'الرموز' : 'اسم الطابق'})`;
-  return ({ equip: 'قائمة المعدات', 'proforma.items': 'بنود الفاتورة', catalog: 'قائمة الأسعار' })[path] || path;
+  return ({ equip: 'قائمة المعدات', 'proforma.items': 'بنود الفاتورة', catalog: 'قائمة الأسعار', invoices: 'الوثائق المحفوظة (دوفي وفواتير)' })[path] || path;
 }
 function auditShort(v){
   if(v === undefined || v === null || v === '') return '(فارغ)';
@@ -226,13 +226,17 @@ function renderTrash(){
   if(!box) return;
   const clients = Object.entries(DB.trash || {});
   const day = s => new Date(s).toLocaleString('ar-DZ', { dateStyle: 'short', timeStyle: 'short' });
+  const invDel = DB.invTrash || [];
   box.innerHTML = clients.map(([id, r]) => `<div class="chk">سجل زبون: ${esc(clientLabel(r))} — حُذف ${day(r.deletedAt)}
-      <button class="sec sm" data-restore-client="${id}">استعادة</button></div>`).join('');
+      <button class="sec sm" data-restore-client="${id}">استعادة</button></div>`).join('') +
+    invDel.map(d => `<div class="chk">وثيقة: ${esc(d.number || '')} (${esc((PF_KINDS[d.kind] || PF_KINDS.proforma).ar)}) — ${esc(d.clientName || '')} — حُذفت ${day(d.deletedAt)}
+      <button class="sec sm" data-restore-inv="${esc(d.id)}">استعادة</button></div>`).join('');
   idbAll().then(docs => {
     const del = docs.filter(d => d.deletedAt && d.clientId === DB.active);
     box.innerHTML += del.map(d => `<div class="chk">وثيقة: ${esc(Object.fromEntries(DOC_KINDS)[d.kind] || d.kind)} — حُذفت ${day(d.deletedAt)}
       <button class="sec sm" data-restore-doc="${d.id}">استعادة</button></div>`).join('') || (clients.length ? '' : '<span class="note">سلة المحذوفات فارغة</span>');
     box.querySelectorAll('[data-restore-doc]').forEach(b => b.addEventListener('click', () => docRestore(b.dataset.restoreDoc)));
+    box.querySelectorAll('[data-restore-inv]').forEach(b => b.addEventListener('click', () => restoreDocument(b.dataset.restoreInv)));
     box.querySelectorAll('[data-restore-client]').forEach(b => b.addEventListener('click', async () => {
       clientRestore(b.dataset.restoreClient); save(); renderRegistry(); renderLog();
       flash('تمت استعادة سجل الزبون');

@@ -282,8 +282,6 @@ function showPreview(keys){
   const pr = document.getElementById('print');
   DATE_SET = keys.includes('use') ? 'use' : 'acq';
   window.PREVIEW_KEYS = keys;
-  // الفاتورة الشكلية (ملف الاقتناء) بدون رقم، أما الفاتورة النهائية (ملف الاستغلال) فتأخذ رقمها عند إنشائها
-  if(DATE_SET === 'use' && typeof ensureInvoiceNo === 'function') ensureInvoiceNo();
   pr.innerHTML = keys.map(k => issuesHTML(k) + FORMS[k]()).join('');
   // إن لم تكن خلفية أحد الطوابق محمّلة بعد، أعد المعاينة بعد تحميلها
   if(keys.includes('plans') && typeof plPreloadAll === 'function' && (DB.plans || []).some(f => f.bg && !plBgReady(f.bg))){
@@ -507,22 +505,44 @@ function money(x){
   const [i, d] = Math.abs(Number(x) || 0).toFixed(2).split('.');
   return i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + d;
 }
-function proformaTotals(){
-  const p = DB.proforma || {};
+/* ---------- الفواتير: دوفي / فاتورة شكلية / فاتورة نهائية، بالفرنسية أو بالعربية ----------
+   PF_VIEW: وثيقة محفوظة تُعاين بدل المسودة، ويُستهلك مرة واحدة */
+let PF_VIEW = null;
+const PF_KINDS = {
+  devis:    { fr: 'Devis estimatif', ar: 'دوفي استيماسيون (عرض أسعار)' },
+  proforma: { fr: 'Facture proforma', ar: 'فاتورة شكلية' },
+  final:    { fr: 'Facture définitive', ar: 'فاتورة نهائية' }
+};
+const PF_TXT = {
+  fr: { no: 'N° ', draft: 'Brouillon (non enregistré)', addr: 'Adresse : ', doit: 'DOIT :', date: 'Tindouf le: ',
+        obj: 'Objet :', num: 'N°', des: 'Désignation', qty: 'Quantité', pu: 'P.U', amt: 'Montant',
+        tot: 'TOTAL', tva: 'TVA', ttc: 'TTC', words: 'Arrêtée La Présente Facture en TTC a La Somme De :', sign: 'Le gérant' },
+  ar: { no: 'رقم: ', draft: 'مسودة (غير محفوظة)', addr: 'العنوان : ', doit: 'المدين :', date: 'تندوف في: ',
+        obj: 'الموضوع :', num: 'ر.ت', des: 'التعيين', qty: 'الكمية', pu: 'سعر الوحدة', amt: 'المبلغ',
+        tot: 'المجموع', tva: 'الضريبة', ttc: 'المجموع مع الضريبة', words: 'المبلغ الإجمالي بالدينار (مع الضريبة) :', sign: 'المسير' }
+};
+function proformaTotals(inv){
+  const p = inv || DB.proforma || {};
   const total = (p.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.pu) || 0), 0);
   const tva = total * (Number(p.tva) || 0) / 100;
   return { total, tva, ttc: total + tva };
 }
 
-/* المشتري في الفاتورة: الاسم بالفرنسية، ثم عنوانه المختصر بالفرنسية */
-function buyerHTML(){
+/* المشتري: بالفرنسية الاسم اللاتيني والعنوان المختصر بالفرنسية، وبالعربية الاسم واللقب والعنوان الشخصي */
+function buyerHTML(lang){
   const c = DB.client;
+  if(lang === 'ar'){
+    const name = [c.last_name, c.first_name].filter(Boolean).join(' ') || clientName();
+    return `${esc(orSlash(name))}<br>${esc(orSlash(c.address))}`;
+  }
   const name = [c.name_fr_first, c.name_fr_last].filter(Boolean).join(' ') || clientName();
   return `${esc(orSlash(name))}<br>${esc(orSlash(c.address_fr))}`;
 }
-function buildProforma(){
-  const p = DB.proforma || {}, o = DB.org;
-  const { total, tva, ttc } = proformaTotals();
+function buildProforma(inv, lang){
+  const p = inv || DB.proforma || {}, o = DB.org || {};
+  const L = lang === 'ar' ? 'ar' : 'fr', T = PF_TXT[L];
+  const kind = PF_KINDS[p.kind] || PF_KINDS.proforma;
+  const { total, tva, ttc } = proformaTotals(p);
   const items = (p.items || []).filter(it => it.des || it.qty || it.pu);
   const rows = items.map((it, i) => {
     const amt = (Number(it.qty) || 0) * (Number(it.pu) || 0);
@@ -531,6 +551,8 @@ function buildProforma(){
       `<td class="c">${String(Number(it.qty) || 0).padStart(2, '0')}</td><td class="r">${money(it.pu)}</td><td class="r">${money(amt)}</td></tr>`;
   }).join('');
   const emptyRows = Array(Math.max(0, 8 - items.length)).fill('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>').join('');
+  const objet = L === 'ar' ? (p.objet_ar || '') : (p.objet || '');
+  const words = L === 'ar' ? `${money(ttc)} دج` : `${esc(amountWordsFR(ttc))}.`;
   return `<div class="pf">
     <div class="pf-top">
       <img class="pf-logo" src="assets/pixteam-logo.png" alt="">
@@ -539,38 +561,43 @@ function buildProforma(){
         <div>Vidéo Surveillance &nbsp;<span style="font-weight:normal">Informatique Et Réseaux</span></div>
       </div>
     </div>
-    <div class="pf-no" style="text-align:left;font-weight:bold">${p.number ? 'N° ' + v(p.number) : ''}</div>
+    <div class="pf-no" style="text-align:left;font-weight:bold">${p.number ? T.no + v(p.number) : T.draft}</div>
     <div class="pf-mid">
       <div class="pf-sup">
         <div class="pf-name">${v(o.supplier_name)}</div>
-        <div>Adresse : ${v(o.supplier_address)}</div>
+        <div>${T.addr}${v(o.supplier_address)}</div>
         <div>N° BDL: ${v(o.bdl)}</div>
         <div>N° BNA: ${v(o.bna)}</div>
         <div>N° R.C: ${v(o.rc)}</div>
         <div>N° NIF: ${v(o.nif)}</div>
         <div>N° NIS: ${v(o.nis)}</div>
       </div>
-      <div class="pf-date">Tindouf le: ${fdate(setDate())}</div>
-      <div class="pf-doit"><div>DOIT :</div><div class="pf-buyer">${buyerHTML()}</div></div>
+      <div class="pf-date">${T.date}${fdate(p.date || todayISO())}</div>
+      <div class="pf-doit"><div>${T.doit}</div><div class="pf-buyer">${buyerHTML(L)}</div></div>
     </div>
-    <div class="pf-title"><span>${DATE_SET === 'use' ? 'Facture définitive' : 'Facture proforma'}</span></div>
-    <div class="pf-objet"><b>Objet :</b> ${v(p.objet)} .</div>
+    <div class="pf-title"><span>${L === 'ar' ? kind.ar : kind.fr}</span></div>
+    <div class="pf-objet"><b>${T.obj}</b> ${v(objet)} .</div>
     <table class="pf-tbl">
-      <thead><tr><th style="width:7%">N°</th><th>Désignation</th><th style="width:12%">Quantité</th><th style="width:16%">P.U</th><th style="width:18%">Montant</th></tr></thead>
+      <thead><tr><th style="width:7%">${T.num}</th><th>${T.des}</th><th style="width:12%">${T.qty}</th><th style="width:16%">${T.pu}</th><th style="width:18%">${T.amt}</th></tr></thead>
       <tbody>${rows}${emptyRows}</tbody>
     </table>
     <table class="pf-tot">
-      <tr><td class="lb">TOTAL</td><td class="r">${money(total)}</td></tr>
-      <tr><td class="lb">TVA${Number(p.tva) || 0}%</td><td class="r">${money(tva)}</td></tr>
-      <tr><td class="lb">TTC</td><td class="r">${money(ttc)}</td></tr>
+      <tr><td class="lb">${T.tot}</td><td class="r">${money(total)}</td></tr>
+      <tr><td class="lb">${T.tva} ${Number(p.tva) || 0}%</td><td class="r">${money(tva)}</td></tr>
+      <tr><td class="lb">${T.ttc}</td><td class="r">${money(ttc)}</td></tr>
     </table>
-    <div class="pf-words"><u><b>Arrêtée La Présente Facture en TTC a La Somme De :</b></u><br>${esc(amountWordsFR(ttc))}.</div>
-    <div class="pf-sign"><u><b>Le gérant</b></u></div>
+    <div class="pf-words"><u><b>${T.words}</b></u><br>${words}</div>
+    <div class="pf-sign"><u><b>${T.sign}</b></u></div>
     <div class="pf-stamp"></div>
   </div>`;
 }
 
-FORMS.proforma = buildProforma;
+/* المعاينة: وثيقة محفوظة إن وُجدت في PF_VIEW، وإلا المسودة الحالية بلغتها */
+FORMS.proforma = () => {
+  const src = PF_VIEW || { inv: DB.proforma, lang: (DB.proforma && DB.proforma.lang) || 'fr' };
+  PF_VIEW = null;
+  return buildProforma(src.inv, src.lang);
+};
 
 /* حجم الكتابة يُحسب من جديد بحجم الطباعة الفعلي قبل الطباعة وبعدها (حتى تطابق المطبوعة المعاينة) */
 if(window.matchMedia){
