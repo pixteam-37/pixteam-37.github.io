@@ -409,7 +409,7 @@ function saveDraftDocument(){
   const kind = d.kind === 'devis' ? 'devis' : 'proforma';
   const body = {
     kind, lang: d.lang === 'ar' ? 'ar' : 'fr', date: d.date || todayISO(),
-    objet: d.objet || '', objet_ar: d.objet_ar || '', tva: Number(d.tva) || 0,
+    objet: d.objet || '', objet_ar: d.objet_ar || '', tva: Number(d.tva) || 0, remise: Number(d.remise) || 0,
     items: clone(d.items || []), updatedAt: new Date().toISOString()
   };
   auditMutate('invoices', () => {
@@ -422,7 +422,7 @@ function saveDraftDocument(){
     }
   });
   // المسودة تُفرغ بعد الحفظ لتبدأ وثيقة جديدة، والأنواع واللغة تبقى كما هي
-  DB.proforma = Object.assign({}, d, { docId: null, items: [], date: '' });
+  DB.proforma = Object.assign({}, d, { docId: null, items: [], date: '', remise: 0 });
   save(); renderProforma(); bindAll();
   flash(kind === 'devis' ? 'حُفظ عرض الأسعار التقديري' : 'حُفظت الفاتورة الشكلية (معلقة حتى الموافقة)');
 }
@@ -492,7 +492,7 @@ function renderSavedInvoices(){
   const openBtn = document.getElementById('pf-convert-open');
   if(openBtn) openBtn.hidden = !(DB.proforma && DB.proforma.docId && (DB.invoices || []).some(x => x.id === DB.proforma.docId && x.status === 'pending'));
   if(!list.length){ box.innerHTML = '<p class="note">لا توجد وثائق محفوظة لهذا الزبون بعد.</p>'; return; }
-  const totalOf = inv => { const t = (inv.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.pu) || 0), 0); return t + t * (Number(inv.tva) || 0) / 100; };
+  const totalOf = inv => proformaTotals(inv).ttc;
   const status = inv => inv.status === 'final' ? 'فاتورة نهائية' : inv.kind === 'devis' ? 'عرض أسعار تقديرية معلق (بانتظار القرار)' : 'فاتورة شكلية معلقة (بانتظار موافقة الزبون)';
   box.innerHTML = `<div style="overflow-x:auto"><table class="eq"><thead><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th>الحالة</th><th>المبلغ TTC (DA)</th><th>إجراءات</th></tr></thead><tbody>` +
     list.map(inv => `<tr>

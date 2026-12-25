@@ -562,16 +562,19 @@ const PF_KINDS = {
 const PF_TXT = {
   fr: { no: 'N° ', draft: 'Brouillon (non enregistré)', addr: 'Adresse : ', doit: 'DOIT :', date: 'Tindouf le: ',
         obj: 'Objet :', num: 'N°', des: 'Désignation', qty: 'Quantité', pu: 'P.U', amt: 'Montant',
-        tot: 'TOTAL', tva: 'TVA', ttc: 'TTC', words: 'Arrêtée La Présente Facture en TTC a La Somme De :', sign: 'Le gérant' },
+        tot: 'TOTAL', remise: 'Remise', netHT: 'Total après remise', tva: 'TVA', ttc: 'TTC', words: 'Arrêtée La Présente Facture en TTC a La Somme De :', sign: 'Le gérant' },
   ar: { no: 'رقم: ', draft: 'مسودة (غير محفوظة)', addr: 'العنوان : ', doit: 'المدين :', date: 'تندوف في: ',
         obj: 'الموضوع :', num: 'ر.ت', des: 'التعيين', qty: 'الكمية', pu: 'سعر الوحدة', amt: 'المبلغ',
-        tot: 'المجموع', tva: 'الضريبة', ttc: 'المجموع مع الضريبة', words: 'المبلغ الإجمالي بالدينار (مع الضريبة) :', sign: 'المسير' }
+        tot: 'المجموع', remise: 'رميز', netHT: 'المجموع بعد الرميز', tva: 'الضريبة', ttc: 'المجموع مع الضريبة', words: 'المبلغ الإجمالي بالدينار (مع الضريبة) :', sign: 'المسير' }
 };
 function proformaTotals(inv){
   const p = inv || DB.proforma || {};
   const total = (p.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.pu) || 0), 0);
-  const tva = total * (Number(p.tva) || 0) / 100;
-  return { total, tva, ttc: total + tva };
+  // الرميز: مبلغ يكتبه المستخدم يُخصم من المجموع قبل حساب الضريبة (لا يتجاوز المجموع)
+  const remise = Math.min(Math.max(0, Number(p.remise) || 0), total);
+  const netHT = total - remise;
+  const tva = netHT * (Number(p.tva) || 0) / 100;
+  return { total, remise, netHT, tva, ttc: netHT + tva };
 }
 
 /* المشتري: بالفرنسية الاسم اللاتيني والعنوان المختصر بالفرنسية، وبالعربية الاسم واللقب والعنوان الشخصي */
@@ -588,7 +591,7 @@ function buildProforma(inv, lang){
   const p = inv || DB.proforma || {}, o = DB.org || {};
   const L = lang === 'ar' ? 'ar' : 'fr', T = PF_TXT[L];
   const kind = PF_KINDS[p.kind] || PF_KINDS.proforma;
-  const { total, tva, ttc } = proformaTotals(p);
+  const { total, remise, netHT, tva, ttc } = proformaTotals(p);
   const items = (p.items || []).filter(it => it.des || it.qty || it.pu);
   const rows = items.map((it, i) => {
     const amt = (Number(it.qty) || 0) * (Number(it.pu) || 0);
@@ -629,6 +632,8 @@ function buildProforma(inv, lang){
     </table>
     <table class="pf-tot">
       <tr><td class="lb">${T.tot}</td><td class="r">${money(total)}</td></tr>
+      ${remise > 0 ? `<tr><td class="lb">${T.remise}</td><td class="r">- ${money(remise)}</td></tr>
+      <tr><td class="lb">${T.netHT}</td><td class="r">${money(netHT)}</td></tr>` : ''}
       <tr><td class="lb">${T.tva} ${Number(p.tva) || 0}%</td><td class="r">${money(tva)}</td></tr>
       <tr><td class="lb">${T.ttc}</td><td class="r">${money(ttc)}</td></tr>
     </table>
