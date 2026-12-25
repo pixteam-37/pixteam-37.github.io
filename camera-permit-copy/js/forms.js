@@ -501,6 +501,52 @@ function amountWordsFR(x){
   if(cents) s += ' ET ' + intToWordsFR(cents) + (cents === 1 ? ' CENTIME' : ' CENTIMES');
   return s;
 }
+/* المبلغ بالحروف بالعربية: دينار جزائري وسنتيم، بالتذكير (مثل الدينار) */
+const AR_ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+const AR_TEENS = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+const AR_TENS = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+const AR_HUNDREDS = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
+function arBelow1000(n){
+  const parts = [];
+  const h = Math.floor(n / 100), r = n % 100;
+  if(h) parts.push(AR_HUNDREDS[h]);
+  if(r === 10) parts.push('عشرة');
+  else if(r >= 11 && r <= 19) parts.push(AR_TEENS[r - 10]);
+  else {
+    const t = Math.floor(r / 10), o = r % 10;
+    if(o && t) parts.push(AR_ONES[o] + ' و' + AR_TENS[t]);
+    else if(t) parts.push(AR_TENS[t]);
+    else if(o) parts.push(AR_ONES[o]);
+  }
+  return parts.join(' و');
+}
+function intToWordsAR(n){
+  if(n === 0) return 'صفر';
+  const out = [];
+  const millions = Math.floor(n / 1000000), thousands = Math.floor((n % 1000000) / 1000), rest = n % 1000;
+  if(millions){
+    if(millions === 1) out.push('مليون');
+    else if(millions === 2) out.push('مليونان');
+    else if(millions <= 10) out.push(AR_ONES[millions] + ' ملايين');
+    else out.push(arBelow1000(millions) + ' مليون');
+  }
+  if(thousands){
+    if(thousands === 1) out.push('ألف');
+    else if(thousands === 2) out.push('ألفان');
+    else if(thousands <= 10) out.push(AR_ONES[thousands] + ' آلاف');
+    else out.push(arBelow1000(thousands) + ' ألف');
+  }
+  if(rest) out.push(arBelow1000(rest));
+  return out.join(' و');
+}
+function amountWordsAR(x){
+  const abs = Math.abs(Number(x) || 0);
+  const cents = Math.round((abs - Math.floor(abs)) * 100);
+  const dinars = Math.floor(abs);
+  let s = intToWordsAR(dinars) + ' دينارًا جزائريًا';
+  if(cents) s += ' و' + intToWordsAR(cents) + ' سنتيمًا';
+  return s;
+}
 function money(x){
   const [i, d] = Math.abs(Number(x) || 0).toFixed(2).split('.');
   return i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + d;
@@ -552,7 +598,7 @@ function buildProforma(inv, lang){
   }).join('');
   const emptyRows = Array(Math.max(0, 8 - items.length)).fill('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>').join('');
   const objet = L === 'ar' ? (p.objet_ar || '') : (p.objet || '');
-  const words = L === 'ar' ? `${money(ttc)} دج` : `${esc(amountWordsFR(ttc))}.`;
+  const words = L === 'ar' ? `${esc(amountWordsAR(ttc))}.` : `${esc(amountWordsFR(ttc))}.`;
   return `<div class="pf">
     <div class="pf-top">
       <img class="pf-logo" src="assets/pixteam-logo.png" alt="">
