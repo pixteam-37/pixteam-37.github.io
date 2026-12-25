@@ -677,6 +677,11 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
   <!-- الفاتورة الشكلية -->
   <section class="pg" id="p-proforma">
     <fieldset>
+      <legend>الوثائق المحفوظة لهذا الزبون</legend>
+      <div id="pf-saved"></div>
+      <p class="note">معاينة فرنسية أو عربية لأي وثيقة. الوثيقة المعلقة (شكلية أو Devis estimatif) تُفتح للتعديل أو تُحوَّل إلى فاتورة نهائية، والفاتورة النهائية للعرض والطباعة فقط.</p>
+    </fieldset>
+    <fieldset>
       <legend>الفواتير: Devis estimatif، فاتورة شكلية، فاتورة نهائية (بالفرنسية أو بالعربية)</legend>
       <div class="grid" id="pf-fields"></div>
       <h3 style="margin:14px 0 6px">الأصناف</h3>
@@ -688,12 +693,7 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
       <div style="overflow-x:auto"><table class="eq" id="pf-table"></table></div>
       <div class="bar"><button id="pf-add" class="sec">إضافة صنف</button></div>
       <p class="note">المجاميع تُحسب تلقائيا. الفاتورة النهائية لا تُنشأ مباشرة: تُحوَّل إليها من الفاتورة الشكلية أو من Devis estimatif بعد الحفظ، برقم جديد.</p>
-      <div class="bar"><button id="pf-save">حفظ الوثيقة</button><button class="sec" data-form="proforma">معاينة المسودة</button></div>
-    </fieldset>
-    <fieldset>
-      <legend>الوثائق المحفوظة لهذا الزبون</legend>
-      <div id="pf-saved"></div>
-      <p class="note">معاينة فرنسية أو عربية لأي وثيقة. الوثيقة المعلقة (شكلية أو Devis estimatif) تُفتح للتعديل أو تُحوَّل إلى فاتورة نهائية، والفاتورة النهائية للعرض والطباعة فقط.</p>
+      <div class="bar"><button id="pf-save">حفظ الوثيقة</button><button class="sec" data-form="proforma">معاينة المسودة</button><button id="pf-convert-open" class="sm" hidden>تحويل الوثيقة المفتوحة إلى فاتورة نهائية</button></div>
     </fieldset>
   </section>
 

@@ -489,6 +489,8 @@ function renderSavedInvoices(){
   const box = document.getElementById('pf-saved');
   if(!box) return;
   const list = (DB.invoices || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const openBtn = document.getElementById('pf-convert-open');
+  if(openBtn) openBtn.hidden = !(DB.proforma && DB.proforma.docId && (DB.invoices || []).some(x => x.id === DB.proforma.docId && x.status === 'pending'));
   if(!list.length){ box.innerHTML = '<p class="note">لا توجد وثائق محفوظة لهذا الزبون بعد.</p>'; return; }
   const totalOf = inv => { const t = (inv.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.pu) || 0), 0); return t + t * (Number(inv.tva) || 0) / 100; };
   const status = inv => inv.status === 'final' ? 'فاتورة نهائية' : inv.kind === 'devis' ? 'عرض أسعار تقديرية معلق (بانتظار القرار)' : 'فاتورة شكلية معلقة (بانتظار موافقة الزبون)';
@@ -506,9 +508,10 @@ function renderSavedInvoices(){
       </td></tr>`).join('') + `</tbody></table></div>`;
 }
 document.addEventListener('click', e => {
-  const btn = e.target.closest && e.target.closest('[data-act], #pf-save');
+  const btn = e.target.closest && e.target.closest('[data-act], #pf-save, #pf-convert-open');
   if(!btn) return;
   if(btn.id === 'pf-save') return saveDraftDocument();
+  if(btn.id === 'pf-convert-open') return convertToFinal(DB.proforma.docId);
   const id = btn.dataset.id;
   switch(btn.dataset.act){
     case 'prev-fr': return previewSavedDocument(id, 'fr');
