@@ -484,6 +484,11 @@ function previewSavedDocument(id, lang){
   if(!inv) return;
   PF_VIEW = { inv, lang: lang === 'ar' ? 'ar' : 'fr' };
   showPreview(['proforma']);
+  // زر التحويل فوق المعاينة مباشرة، للوثيقة المعلقة فقط
+  if(inv.status === 'pending'){
+    const pr = document.getElementById('print');
+    if(pr) pr.insertAdjacentHTML('afterbegin', `<div class="bar" style="padding:10px;background:#fff8e6;border:1px solid #e8a33d;margin-bottom:10px"><button data-act="convert" data-id="${inv.id}">تحويل هذه الوثيقة إلى فاتورة نهائية</button> <span class="note">(${esc(inv.number)}: ${inv.kind === 'devis' ? 'عرض أسعار تقديرية' : 'فاتورة شكلية'} ← فاتورة نهائية برقم جديد)</span></div>`);
+  }
 }
 function renderSavedInvoices(){
   const box = document.getElementById('pf-saved');
