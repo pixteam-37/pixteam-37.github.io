@@ -509,7 +509,7 @@ function money(x){
    PF_VIEW: وثيقة محفوظة تُعاين بدل المسودة، ويُستهلك مرة واحدة */
 let PF_VIEW = null;
 const PF_KINDS = {
-  devis:    { fr: 'Devis estimatif', ar: 'دوفي استيماسيون (عرض أسعار)' },
+  devis:    { fr: 'Devis estimatif', ar: 'عرض أسعار تقديري (دوفي استيماسيون)' },
   proforma: { fr: 'Facture proforma', ar: 'فاتورة شكلية' },
   final:    { fr: 'Facture définitive', ar: 'فاتورة نهائية' }
 };

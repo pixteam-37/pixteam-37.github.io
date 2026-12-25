@@ -435,13 +435,15 @@ function openSavedDocument(id){
   save(); renderProforma(); bindAll();
   flash('فُتحت الوثيقة للتعديل. بعد التعديل اضغط "حفظ الوثيقة"');
 }
-/* موافقة الزبون على الفاتورة الشكلية: تصبح فاتورة نهائية برقم جديد، ولا تُعدَّل بعدها */
-function approveDocument(id){
+/* تحويل وثيقة معلقة (فاتورة شكلية أو دوفي) إلى فاتورة نهائية برقم جديد، ولا تُعدَّل بعدها.
+   الفاتورة النهائية لا تُنشأ مباشرة، ولا تُحوَّل مرة أخرى */
+function convertToFinal(id){
   const inv = (DB.invoices || []).find(x => x.id === id);
-  if(!inv || inv.kind !== 'proforma' || inv.status !== 'pending') return;
-  if(!confirm(`الموافقة على الفاتورة الشكلية ${inv.number}؟ ستصبح فاتورة نهائية برقم جديد.`)) return;
+  if(!inv || inv.status !== 'pending') return;
+  const from = inv.kind === 'devis' ? 'الدوفي' : 'الفاتورة الشكلية';
+  if(!confirm(`تحويل ${from} ${inv.number} إلى فاتورة نهائية؟ ستأخذ رقمًا جديدًا ولا تُعدَّل بعدها.`)) return;
   auditMutate('invoices', () => {
-    inv.proformaNumber = inv.number;
+    inv.sourceNumber = inv.number;
     inv.number = nextDocNumber('final');
     inv.kind = 'final'; inv.status = 'final';
     inv.approvedAt = new Date().toISOString();
@@ -489,17 +491,17 @@ function renderSavedInvoices(){
   const list = (DB.invoices || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   if(!list.length){ box.innerHTML = '<p class="note">لا توجد وثائق محفوظة لهذا الزبون بعد.</p>'; return; }
   const totalOf = inv => { const t = (inv.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.pu) || 0), 0); return t + t * (Number(inv.tva) || 0) / 100; };
-  const status = inv => inv.status === 'final' ? 'فاتورة نهائية' : inv.kind === 'devis' ? 'دوفي' : 'معلقة (بانتظار موافقة الزبون)';
+  const status = inv => inv.status === 'final' ? 'فاتورة نهائية' : inv.kind === 'devis' ? 'دوفي معلق (بانتظار القرار)' : 'فاتورة شكلية معلقة (بانتظار موافقة الزبون)';
   box.innerHTML = `<div style="overflow-x:auto"><table class="eq"><thead><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th>الحالة</th><th>المبلغ TTC (DA)</th><th>إجراءات</th></tr></thead><tbody>` +
     list.map(inv => `<tr>
       <td>${esc((PF_KINDS[inv.kind] || PF_KINDS.proforma).ar)}<br><span class="note">${esc((PF_KINDS[inv.kind] || PF_KINDS.proforma).fr)}</span></td>
-      <td>${esc(inv.number || '')}${inv.proformaNumber ? `<br><span class="note">من ${esc(inv.proformaNumber)}</span>` : ''}</td>
+      <td>${esc(inv.number || '')}${inv.sourceNumber ? `<br><span class="note">محوّلة من ${esc(inv.sourceNumber)}</span>` : ''}</td>
       <td>${fdate(inv.date)}</td><td>${status(inv)}</td><td>${money(totalOf(inv))}</td>
       <td>
         <button class="sec sm" data-act="prev-fr" data-id="${inv.id}">معاينة فرنسية</button>
         <button class="sec sm" data-act="prev-ar" data-id="${inv.id}">معاينة عربية</button>
         ${inv.status !== 'final' ? `<button class="sec sm" data-act="open" data-id="${inv.id}">فتح للتعديل</button>` : ''}
-        ${inv.kind === 'proforma' && inv.status === 'pending' ? `<button class="sm" data-act="approve" data-id="${inv.id}">موافقة ← فاتورة نهائية</button>` : ''}
+        ${inv.status === 'pending' ? `<button class="sm" data-act="convert" data-id="${inv.id}">تحويل إلى فاتورة نهائية</button>` : ''}
         <button class="warn sm" data-act="del" data-id="${inv.id}">حذف</button>
       </td></tr>`).join('') + `</tbody></table></div>`;
 }
@@ -512,7 +514,7 @@ document.addEventListener('click', e => {
     case 'prev-fr': return previewSavedDocument(id, 'fr');
     case 'prev-ar': return previewSavedDocument(id, 'ar');
     case 'open': return openSavedDocument(id);
-    case 'approve': return approveDocument(id);
+    case 'convert': return convertToFinal(id);
     case 'del': return deleteDocument(id);
   }
 });

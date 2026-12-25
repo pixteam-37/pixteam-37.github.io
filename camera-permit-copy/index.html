@@ -687,13 +687,13 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
       </div>
       <div style="overflow-x:auto"><table class="eq" id="pf-table"></table></div>
       <div class="bar"><button id="pf-add" class="sec">إضافة صنف</button></div>
-      <p class="note">المجاميع تُحسب تلقائيا. اختر نوع الوثيقة ثم "حفظ الوثيقة". الفاتورة الشكلية تبقى معلقة حتى يوافق الزبون، وعند الموافقة تصبح فاتورة نهائية برقم جديد.</p>
+      <p class="note">المجاميع تُحسب تلقائيا. الفاتورة النهائية لا تُنشأ مباشرة: تُحوَّل إليها من الفاتورة الشكلية أو من الدوفي بعد الحفظ، برقم جديد.</p>
       <div class="bar"><button id="pf-save">حفظ الوثيقة</button><button class="sec" data-form="proforma">معاينة المسودة</button></div>
     </fieldset>
     <fieldset>
       <legend>الوثائق المحفوظة لهذا الزبون</legend>
       <div id="pf-saved"></div>
-      <p class="note">معاينة فرنسية أو عربية لأي وثيقة. الفاتورة الشكلية تُفتح للتعديل أو تُوافَق عليها، والفاتورة النهائية للعرض والطباعة فقط.</p>
+      <p class="note">معاينة فرنسية أو عربية لأي وثيقة. الوثيقة المعلقة (شكلية أو دوفي) تُفتح للتعديل أو تُحوَّل إلى فاتورة نهائية، والفاتورة النهائية للعرض والطباعة فقط.</p>
     </fieldset>
   </section>
 
@@ -1002,7 +1002,7 @@ function renderProforma(){
     }
   });
   document.getElementById('pf-fields').innerHTML = PF_FIELDS.map(f=>fieldHTML(f)).join('') +
-    `<label class="f"><span>نوع الوثيقة</span><select data-bind="proforma.kind"><option value="proforma">فاتورة شكلية (Proforma)</option><option value="devis">دوفي استيماسيون (Devis)</option></select></label>` +
+    `<label class="f"><span>نوع الوثيقة</span><select data-bind="proforma.kind"><option value="proforma">فاتورة شكلية (Proforma)</option><option value="devis">عرض أسعار تقديري (دوفي استيماسيون)</option></select></label>` +
     `<label class="f"><span>لغة المعاينة والطباعة</span><select data-bind="proforma.lang"><option value="fr">الفرنسية</option><option value="ar">العربية</option></select></label>`;
   const items = DB.proforma.items;
   const rows = items.map((it,i)=>`<tr>
