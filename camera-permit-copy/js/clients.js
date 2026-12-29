@@ -388,8 +388,11 @@ document.getElementById('date-today').addEventListener('click', () => {
 });
 
 /* ---------- الفواتير المحفوظة لكل زبون ----------
-   النوع: devis (دوفي) | proforma (فاتورة شكلية، معلقة حتى الموافقة) | final (فاتورة نهائية، لا تُعدَّل)
-   الأرقام: DV- للدوفي، FP- للشكلية، FN- للنهائية، ولكل نوع عدّاد مستقل */
+   قسمان مترابطان، كل وثيقة تُعدَّل على حدة:
+   - الشكلية والتقديرية (kind: proforma | devis): status = pending (معلقة) أو converted (حُوّلت)
+   - النهائية (kind: final): status = final، ولها sourceId وsourceNumber للوثيقة الأصل
+   التحويل ينشئ فاتورة نهائية جديدة برقم FN، ويبقى الأصل محفوظًا مع رابط إليها.
+   الأرقام: DV- للتقديرية، FP- للشكلية، FN- للنهائية، ولكل نوع عدّاد مستقل */
 const PF_DOC_PREFIX = { devis: 'DV', proforma: 'FP', final: 'FN' };
 const PF_DOC_SEQ = { devis: 'devisSeq', proforma: 'invoiceSeq', final: 'finalSeq' };
 function nextDocNumber(kind){
@@ -401,56 +404,67 @@ function nextDocNumber(kind){
 function draftHasItems(){
   return (DB.proforma.items || []).some(it => String(it.des || '').trim() || Number(it.qty) || Number(it.pu));
 }
-/* حفظ المسودة كوثيقة: جديدة، أو تحديث لوثيقة مفتوحة للتعديل (لا تُعدَّل الفاتورة النهائية) */
+function docTotal(inv){ return proformaTotals(inv).ttc; }
+
+/* حفظ المسودة: وثيقة جديدة، أو تحديث وثيقة مفتوحة للتعديل (شكلية أو تقديرية أو نهائية) مع الاحتفاظ برقمها وحالتها */
 function saveDraftDocument(){
   if(!DB.active) return flash('افتح ملف زبون أولًا');
   const d = DB.proforma;
   if(!draftHasItems()) return flash('أضف بندًا واحدًا على الأقل قبل الحفظ');
-  const kind = d.kind === 'devis' ? 'devis' : 'proforma';
+  const kind = d.docId ? (d.kind === 'final' ? 'final' : d.kind === 'devis' ? 'devis' : 'proforma') : (d.kind === 'devis' ? 'devis' : 'proforma');
   const body = {
     kind, lang: d.lang === 'ar' ? 'ar' : 'fr', date: d.date || todayISO(),
     objet: d.objet || '', objet_ar: d.objet_ar || '', tva: Number(d.tva) || 0, remise: Number(d.remise) || 0,
     items: clone(d.items || []), updatedAt: new Date().toISOString()
   };
+  let label = '';
   auditMutate('invoices', () => {
     DB.invoices = DB.invoices || [];
     const cur = d.docId ? DB.invoices.find(x => x.id === d.docId) : null;
-    if(cur && cur.status !== 'final'){
+    if(cur){
       Object.assign(cur, body);
+      label = `حُدّثت الوثيقة ${cur.number}`;
     } else {
-      DB.invoices.push(Object.assign(body, { id: uid(), number: nextDocNumber(kind), status: 'pending', createdAt: body.updatedAt }));
+      const num = nextDocNumber(kind);
+      DB.invoices.push(Object.assign(body, { id: uid(), number: num, status: kind === 'final' ? 'final' : 'pending', createdAt: body.updatedAt }));
+      label = `حُفظت الوثيقة ${num}`;
     }
   });
-  // المسودة تُفرغ بعد الحفظ لتبدأ وثيقة جديدة، والأنواع واللغة تبقى كما هي
-  DB.proforma = Object.assign({}, d, { docId: null, items: [], date: '', remise: 0 });
+  if(d.docId){
+    // الوثيقة المحدَّثة تبقى مفتوحة للتعديل كما هي
+    DB.proforma = Object.assign({}, d, body, { docId: d.docId });
+  } else {
+    DB.proforma = Object.assign({}, d, { docId: null, items: [], date: '', remise: 0 });
+  }
   save(); renderProforma(); bindAll();
-  flash(kind === 'devis' ? 'حُفظ عرض الأسعار التقديري' : 'حُفظت الفاتورة الشكلية (معلقة حتى الموافقة)');
+  flash(label);
 }
-/* فتح وثيقة محفوظة للتعديل (الفاتورة الشكلية والدوفي فقط) */
+/* فتح أي وثيقة محفوظة للتعديل، كل وثيقة على حدة */
 function openSavedDocument(id){
   const inv = (DB.invoices || []).find(x => x.id === id);
   if(!inv) return;
-  if(inv.status === 'final') return flash('الفاتورة النهائية لا تُعدَّل، يمكن معاينتها فقط');
-  DB.proforma = Object.assign({ objet: '', objet_ar: '', tva: 0, lang: 'fr' }, clone(inv), { docId: inv.id });
+  DB.proforma = Object.assign({ objet: '', objet_ar: '', tva: 0, remise: 0, lang: 'fr' }, clone(inv), { docId: inv.id });
   save(); renderProforma(); bindAll();
-  flash('فُتحت الوثيقة للتعديل. بعد التعديل اضغط "حفظ الوثيقة"');
+  flash(`فُتحت ${inv.number} للتعديل. بعد التعديل اضغط "حفظ الوثيقة"`);
 }
-/* تحويل وثيقة معلقة (فاتورة شكلية أو دوفي) إلى فاتورة نهائية برقم جديد، ولا تُعدَّل بعدها.
-   الفاتورة النهائية لا تُنشأ مباشرة، ولا تُحوَّل مرة أخرى */
+/* تحويل وثيقة معلقة (شكلية أو تقديرية) إلى فاتورة نهائية جديدة مرتبطة بها */
 function convertToFinal(id){
-  const inv = (DB.invoices || []).find(x => x.id === id);
-  if(!inv || inv.status !== 'pending') return;
-  const from = inv.kind === 'devis' ? 'عرض الأسعار التقديري' : 'الفاتورة الشكلية';
-  if(!confirm(`تحويل ${from} ${inv.number} إلى فاتورة نهائية؟ ستأخذ رقمًا جديدًا ولا تُعدَّل بعدها.`)) return;
+  const src = (DB.invoices || []).find(x => x.id === id);
+  if(!src || src.status !== 'pending') return;
+  const from = src.kind === 'devis' ? 'عرض الأسعار التقديري' : 'الفاتورة الشكلية';
+  if(!confirm(`تحويل ${from} ${src.number} إلى فاتورة نهائية؟ ستُضاف فاتورة نهائية جديدة برقم FN، وتبقى ${src.number} محفوظة في قسمها.`)) return;
+  let fin = null;
   auditMutate('invoices', () => {
-    inv.sourceNumber = inv.number;
-    inv.number = nextDocNumber('final');
-    inv.kind = 'final'; inv.status = 'final';
-    inv.approvedAt = new Date().toISOString();
+    fin = Object.assign(clone({ lang: src.lang, date: todayISO(), objet: src.objet, objet_ar: src.objet_ar, tva: src.tva, remise: src.remise, items: src.items }), {
+      id: uid(), kind: 'final', status: 'final', number: nextDocNumber('final'),
+      sourceId: src.id, sourceNumber: src.number, createdAt: new Date().toISOString()
+    });
+    DB.invoices.push(fin);
+    src.status = 'converted'; src.finalId = fin.id; src.finalNumber = fin.number;
   });
-  if(DB.proforma.docId === id) DB.proforma = Object.assign({}, DB.proforma, { docId: null, items: [] });
+  if(DB.proforma.docId === id) DB.proforma = Object.assign({}, DB.proforma, { docId: null });
   save(); renderProforma(); bindAll();
-  flash(`أصبحت الفاتورة نهائية: ${inv.number}`);
+  flash(`أُنشئت الفاتورة النهائية ${fin.number}`);
 }
 /* حذف وثيقة: تنتقل إلى المحذوفات ويمكن استعادتها */
 function deleteDocument(id){
@@ -484,33 +498,43 @@ function previewSavedDocument(id, lang){
   if(!inv) return;
   PF_VIEW = { inv, lang: lang === 'ar' ? 'ar' : 'fr' };
   showPreview(['proforma']);
-  // زر التحويل فوق المعاينة مباشرة، للوثيقة المعلقة فقط
+  // زر التحويل فوق المعاينة، للوثيقة المعلقة فقط
   if(inv.status === 'pending'){
     const pr = document.getElementById('print');
-    if(pr) pr.insertAdjacentHTML('afterbegin', `<div class="bar" style="padding:10px;background:#fff8e6;border:1px solid #e8a33d;margin-bottom:10px"><button data-act="convert" data-id="${inv.id}">تحويل هذه الوثيقة إلى فاتورة نهائية</button> <span class="note">(${esc(inv.number)}: ${inv.kind === 'devis' ? 'عرض أسعار تقديرية' : 'فاتورة شكلية'} ← فاتورة نهائية برقم جديد)</span></div>`);
+    if(pr) pr.insertAdjacentHTML('afterbegin', `<div class="bar" style="padding:10px;background:#fff8e6;border:1px solid #e8a33d;margin-bottom:10px"><button data-act="convert" data-id="${inv.id}">تحويل إلى فاتورة نهائية</button> <span class="note">${esc(inv.number)} ← فاتورة نهائية جديدة برقم FN، والأصل يبقى محفوظًا</span></div>`);
   }
+}
+function invActions(inv){
+  const prev = `<button class="sec sm" data-act="prev-fr" data-id="${inv.id}">معاينة فرنسية</button> <button class="sec sm" data-act="prev-ar" data-id="${inv.id}">معاينة عربية</button>`;
+  const open = `<button class="sec sm" data-act="open" data-id="${inv.id}">فتح للتعديل</button>`;
+  const conv = inv.status === 'pending' ? ` <button class="sm" data-act="convert" data-id="${inv.id}">تحويل إلى فاتورة نهائية</button>` : '';
+  const del = ` <button class="warn sm" data-act="del" data-id="${inv.id}">حذف</button>`;
+  return prev + ' ' + open + conv + del;
 }
 function renderSavedInvoices(){
   const box = document.getElementById('pf-saved');
-  if(!box) return;
-  const list = (DB.invoices || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const fin = document.getElementById('pf-final');
   const openBtn = document.getElementById('pf-convert-open');
-  if(openBtn) openBtn.hidden = !(DB.proforma && DB.proforma.docId && (DB.invoices || []).some(x => x.id === DB.proforma.docId && x.status === 'pending'));
-  if(!list.length){ box.innerHTML = '<p class="note">لا توجد وثائق محفوظة لهذا الزبون بعد.</p>'; return; }
-  const totalOf = inv => proformaTotals(inv).ttc;
-  const status = inv => inv.status === 'final' ? 'فاتورة نهائية' : inv.kind === 'devis' ? 'عرض أسعار تقديرية معلق (بانتظار القرار)' : 'فاتورة شكلية معلقة (بانتظار موافقة الزبون)';
-  box.innerHTML = `<div style="overflow-x:auto"><table class="eq"><thead><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th>الحالة</th><th>المبلغ TTC (DA)</th><th>إجراءات</th></tr></thead><tbody>` +
-    list.map(inv => `<tr>
-      <td>${esc((PF_KINDS[inv.kind] || PF_KINDS.proforma).ar)}<br><span class="note">${esc((PF_KINDS[inv.kind] || PF_KINDS.proforma).fr)}</span></td>
-      <td>${esc(inv.number || '')}${inv.sourceNumber ? `<br><span class="note">محوّلة من ${esc(inv.sourceNumber)}</span>` : ''}</td>
-      <td>${fdate(inv.date)}</td><td>${status(inv)}</td><td>${money(totalOf(inv))}</td>
-      <td>
-        <button class="sec sm" data-act="prev-fr" data-id="${inv.id}">معاينة فرنسية</button>
-        <button class="sec sm" data-act="prev-ar" data-id="${inv.id}">معاينة عربية</button>
-        ${inv.status !== 'final' ? `<button class="sec sm" data-act="open" data-id="${inv.id}">فتح للتعديل</button>` : ''}
-        ${inv.status === 'pending' ? `<button class="sm" data-act="convert" data-id="${inv.id}">تحويل إلى فاتورة نهائية</button>` : ''}
-        <button class="warn sm" data-act="del" data-id="${inv.id}">حذف</button>
-      </td></tr>`).join('') + `</tbody></table></div>`;
+  const all = DB.invoices || [];
+  if(openBtn) openBtn.hidden = !(DB.proforma && DB.proforma.docId && all.some(x => x.id === DB.proforma.docId && x.status === 'pending'));
+  const byDate = (a, b) => String(b.createdAt).localeCompare(String(a.createdAt));
+  if(box){
+    const src = all.filter(x => x.kind !== 'final').sort(byDate);
+    box.innerHTML = !src.length ? '<p class="note">لا توجد فواتير شكلية أو تقديرية محفوظة لهذا الزبون بعد.</p>' :
+      `<div style="overflow-x:auto"><table class="eq"><thead><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th>الحالة</th><th>المبلغ TTC (DA)</th><th>إجراءات</th></tr></thead><tbody>` +
+      src.map(inv => {
+        const t = PF_KINDS[inv.kind] || PF_KINDS.proforma;
+        const st = inv.status === 'converted' ? `حُوّلت إلى فاتورة نهائية: <b>${esc(inv.finalNumber || '')}</b>` : (inv.kind === 'devis' ? 'عرض تقديري معلّق' : 'فاتورة شكلية معلقة (بانتظار موافقة الزبون)');
+        return `<tr><td>${esc(t.ar)}<br><span class="note">${esc(t.fr)}</span></td><td>${esc(inv.number || '')}</td><td>${fdate(inv.date)}</td><td>${st}</td><td>${money(docTotal(inv))}</td><td>${invActions(inv)}</td></tr>`;
+      }).join('') + `</tbody></table></div>`;
+  }
+  if(fin){
+    const finals = all.filter(x => x.kind === 'final').sort(byDate);
+    fin.innerHTML = !finals.length ? '<p class="note">لا توجد فواتير نهائية بعد. تُنشأ بتحويل فاتورة شكلية أو عرض تقديري.</p>' :
+      `<div style="overflow-x:auto"><table class="eq"><thead><tr><th>الرقم</th><th>محوّلة من</th><th>التاريخ</th><th>المبلغ TTC (DA)</th><th>إجراءات</th></tr></thead><tbody>` +
+      finals.map(inv => `<tr><td>${esc(inv.number || '')}</td><td>${esc(inv.sourceNumber || '—')}</td><td>${fdate(inv.date)}</td><td>${money(docTotal(inv))}</td><td>${invActions(inv)}</td></tr>`).join('') +
+      `</tbody></table></div>`;
+  }
 }
 document.addEventListener('click', e => {
   const btn = e.target.closest && e.target.closest('[data-act], #pf-save, #pf-convert-open');
