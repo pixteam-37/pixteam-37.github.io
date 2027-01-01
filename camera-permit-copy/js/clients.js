@@ -550,3 +550,71 @@ document.addEventListener('click', e => {
     case 'del': return deleteDocument(id);
   }
 });
+
+/* ---------- لوحة المتابعة: أرقام الزبائن والفواتير والإيرادات ---------- */
+function allInvoicesWithClient(){
+  return Object.entries(DB.records || {}).flatMap(([id, r]) => {
+    const list = id === DB.active ? (DB.invoices || []) : ((r && r.invoices) || []);
+    return list.map(inv => ({ inv, clientId: id, client: clientLabel(id === DB.active ? { client: DB.client } : r) }));
+  });
+}
+function countUp(el, to, fmt){
+  const start = performance.now(), dur = 900, from = 0;
+  const step = now => {
+    const t = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - t, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if(t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function renderDashboard(){
+  const rows = allInvoicesWithClient();
+  const finals = rows.filter(x => x.inv.kind === 'final');
+  const sources = rows.filter(x => x.inv.kind !== 'final');
+  const converted = sources.filter(x => x.inv.status === 'converted').length;
+  const pending = sources.filter(x => x.inv.status === 'pending').length;
+  const revenue = finals.reduce((s, x) => s + docTotal(x.inv), 0);
+  const now = new Date(), ym = now.toISOString().slice(0, 7);
+  const monthRev = finals.filter(x => String(x.inv.date || '').slice(0, 7) === ym).reduce((s, x) => s + docTotal(x.inv), 0);
+  const clients = Object.keys(DB.records || {}).length;
+  const rate = sources.length ? Math.round(converted / sources.length * 100) : 0;
+  const k = [
+    ['👥', 'عدد الزبائن', clients, 'ملف زبون محفوظ', 0],
+    ['⏳', 'وثائق معلّقة', pending, 'شكلية أو تقديرية بانتظار القرار', 0],
+    ['🧾', 'فواتير نهائية', finals.length, 'مع الإيرادات الكاملة', 0],
+    ['💰', 'إيرادات الفواتير النهائية', revenue, 'دينار جزائري مع الضريبة', 1],
+    ['📅', 'إيرادات هذا الشهر', monthRev, 'دينار جزائري مع الضريبة', 1]
+  ];
+  const kp = document.getElementById('kpis');
+  kp.innerHTML = k.map(([ic, lb, v, sub, money_]) => `<div class="kpi"><div class="glow"></div><div class="ico">${ic}</div>
+      <div class="v" data-count="${v}" data-money="${money_}">0</div><div class="l">${lb}</div><div class="sub">${sub}</div></div>`).join('');
+  kp.querySelectorAll('[data-count]').forEach(el => {
+    const to = Number(el.dataset.count), isMoney = el.dataset.money === '1';
+    countUp(el, to, n => isMoney ? money(n) : String(Math.round(n)));
+  });
+  // رسم الإيرادات لآخر 6 أشهر
+  const months = [];
+  for(let i = 5; i >= 0; i--){ const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ key: d.toISOString().slice(0, 7), label: d.toLocaleDateString('ar-DZ', { month: 'short' }), total: 0 }); }
+  finals.forEach(x => { const m = months.find(mm => mm.key === String(x.inv.date || '').slice(0, 7)); if(m) m.total += docTotal(x.inv); });
+  const max = Math.max(1, ...months.map(m => m.total));
+  const chart = document.getElementById('rev-chart');
+  chart.innerHTML = months.map(m => `<div class="col" title="${esc(m.label)}: ${money(m.total)} DA">
+      <div class="amt">${m.total ? money(m.total) : ''}</div>
+      <div class="bar" data-h="${Math.max(3, Math.round(m.total / max * 100))}"></div>
+      <div class="lbl">${esc(m.label)}</div></div>`).join('');
+  requestAnimationFrame(() => chart.querySelectorAll('.bar').forEach(b => b.style.height = b.dataset.h + '%'));
+  // حلقة نسبة التحويل
+  const ring = document.getElementById('conv-ring');
+  ring.style.setProperty('--p', rate);
+  document.getElementById('conv-pct').textContent = rate + '%';
+  document.getElementById('conv-note').textContent = sources.length
+    ? `${converted} من ${sources.length} وثيقة شكلية أو تقديرية تحوّلت إلى فاتورة نهائية`
+    : 'لا توجد وثائق بعد';
+  // آخر الوثائق
+  const recent = rows.slice().sort((a, b) => String(b.inv.createdAt).localeCompare(String(a.inv.createdAt))).slice(0, 8);
+  document.getElementById('feed').innerHTML = recent.length ? recent.map(x => `<div class="it">
+      <div><b>${esc(x.inv.number || '')}</b> <span class="note">${esc(x.client)}</span></div>
+      <div style="display:flex;gap:8px;align-items:center"><span>${money(docTotal(x.inv))}</span>
+      <span class="pill ${x.inv.status === 'final' ? 'fin' : ''}">${x.inv.status === 'final' ? 'نهائية' : x.inv.status === 'converted' ? 'محوّلة' : 'معلّقة'}</span></div></div>`).join('')
+    : '<p class="note">لا توجد وثائق محفوظة بعد. ابدأ بإنشاء زبون ثم فاتورة من صفحة الفواتير.</p>';
+}
