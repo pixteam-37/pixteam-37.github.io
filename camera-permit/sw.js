@@ -1,5 +1,5 @@
 /* عمل البرنامج بدون إنترنت بعد أول فتح */
-const CACHE = 'permit-cache-v32';
+const CACHE = 'permit-cache-v33';
 const CORE = [
   './', './index.html', './data/geo.js', './data/dairas.js', './data/brands.js', './js/forms.js', './js/ocr.js', './js/plan.js', './js/site.js',
   './js/approval.js', './js/clients.js', './js/audit.js', './js/cloud.js', './js/checks.js', './js/catbuild.js', './js/splash.js', './js/pdf.js', './js/dashboard.js', './vendor/pdf/html2canvas.min.js', './vendor/pdf/jspdf.umd.min.js',
