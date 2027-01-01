@@ -636,6 +636,28 @@ table.eq tr:hover td{background:rgba(226,160,37,.07)}
       <div style="overflow-x:auto"><table class="eq" id="cat-table"></table></div>
       <p class="note">تُضاف الأصناف والأسعار مرة واحدة، ثم تختار منها عند إنشاء فاتورة كل زبون. تغيير السعر هنا يسري على الفواتير الجديدة فقط، والفواتير السابقة تحتفظ بأسعارها.</p>
     </fieldset>
+    <fieldset>
+      <legend>استيراد وتصدير ملف إكسل</legend>
+      <p class="note">استورد الأسماء والأسعار من ملف إكسل أو CSV مصدَّر من برنامج التسيير (الملف يُقرأ على جهازك فقط). بعد اختيار الأعمدة تظهر معاينة تستطيع فيها تعديل الأسماء والأسعار، وتغيير الترتيب، وحذف السطور أو استبعادها، قبل الإضافة.</p>
+      <div class="bar">
+        <input type="file" id="xl-file" accept=".xlsx,.xls,.csv" style="max-width:320px">
+        <label class="f" style="min-width:160px"><span>الورقة</span><select id="xl-sheet" disabled></select></label>
+        <label class="f" style="min-width:120px"><span>سطر العناوين</span><input type="number" id="xl-header" min="1" value="1"></label>
+      </div>
+      <div class="bar">
+        <label class="f" style="min-width:220px"><span>عمود الاسم بالعربية</span><select id="xl-col-ar"></select></label>
+        <label class="f" style="min-width:220px"><span>عمود الاسم بالفرنسية</span><select id="xl-col-fr"></select></label>
+        <label class="f" style="min-width:180px"><span>عمود السعر</span><select id="xl-col-price"></select></label>
+      </div>
+      <div class="bar">
+        <button id="xl-preview-btn" class="sec">معاينة قبل الإضافة</button>
+        <label class="f" style="min-width:220px"><span>طريقة الإضافة</span><select id="xl-mode"><option value="append">إضافة إلى القائمة الحالية</option><option value="replace">استبدال القائمة الحالية</option></select></label>
+        <button id="xl-apply" disabled>إضافة الأصناف المختارة</button>
+        <button id="xl-export" class="sec">تصدير قائمة الأسعار إلى إكسل</button>
+      </div>
+      <p class="note" id="xl-info"></p>
+      <div id="xl-preview"></div>
+    </fieldset>
   </section>
 
   <!-- موقع التركيب -->
@@ -1502,5 +1524,7 @@ soundBtnInit(); splashInit();
   show('home');
 })();
 </script>
+<script src="vendor/xlsx/xlsx.core.min.js"></script>
+<script src="js/excel.js"></script>
 </body>
 </html>
