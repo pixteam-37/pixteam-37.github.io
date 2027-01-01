@@ -23,7 +23,7 @@ nav{display:flex;gap:6px;flex-wrap:wrap}
 .fgrid button.on{border:2px solid var(--gold);background:#fff7e6}
 .fgrid .fn{display:block;font:12px Arial,sans-serif;color:#666;margin-bottom:2px}
 .fgrid .fs{display:block;font-size:17px;line-height:1.5;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fprev{font-size:24px;padding:12px;border-radius:12px;background:#fff;border:1px dashed var(--gold);text-align:center;margin:6px 0;line-height:1.6}
+.fprev{color:#111;font-size:24px;padding:12px;border-radius:12px;background:#fff;border:1px dashed var(--gold);text-align:center;margin:6px 0;line-height:1.6}
 #menu-toggle{display:none;align-items:center;gap:6px;background:var(--gold);color:#1a1a1a;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 nav button{background:rgba(216,144,24,.18);color:#fff;border:1px solid rgba(216,144,24,.35);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;transition:background .15s}
 nav button:hover{background:rgba(216,144,24,.45)}
@@ -365,6 +365,60 @@ body.dark .alertbox.ok{background:#14261a;border-color:#166534}
 .ov .tx.sel{outline:2px dashed #dc2626;outline-offset:1px;cursor:pointer}
 .ov .tx{cursor:pointer}
 @media print{.issues{display:none!important}#fs-bar{display:none!important}.ov .tx.sel{outline:none}}
+</style>
+<style>
+/* ===== المظهر العصري (اختياري): كل القواعد محصورة في body.ui-modern وعلى الشاشة فقط، فلا تمس الطباعة ولا المظهر الكلاسيكي ===== */
+@media screen{
+body.ui-modern{--m-bg:#f4f5f7;--m-card:#fff;--m-line:#e6e8ec;--m-text:#111827;--m-mute:#6b7280;--m-soft:#fdf3e0;--m-side:264px;background:var(--m-bg);color:var(--m-text)}
+body.ui-modern.dark{--m-bg:#0f1115;--m-card:#171a21;--m-line:#272b35;--m-text:#e5e7eb;--m-mute:#9ca3af;--m-soft:#2b2415}
+body.ui-modern header{background:var(--m-card);color:var(--m-text);border:0;border-bottom:1px solid var(--m-line);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.ui-modern header .note,body.ui-modern header span:not(#status){color:inherit}
+body.ui-modern header h1{background:none;color:var(--m-text);-webkit-text-fill-color:currentColor;font-size:16px;font-weight:800;line-height:1.45}
+body.ui-modern .hdr-tools{justify-content:flex-start;flex-wrap:wrap;gap:6px}
+body.ui-modern .hdr-tools button,body.ui-modern #menu-toggle{background:var(--m-bg);color:var(--m-text);border:1px solid var(--m-line);box-shadow:none}
+body.ui-modern .hdr-tools button:hover{background:var(--m-soft)}
+body.ui-modern nav button:not(.warn){background:transparent;color:var(--m-text);border:1px solid transparent;border-radius:10px;box-shadow:none;animation:none;font-weight:500}
+body.ui-modern nav button:not(.warn):hover{background:var(--m-soft);color:var(--m-text);border-color:transparent;transform:none}
+body.ui-modern nav button.on:not(.warn){background:var(--m-soft);color:var(--m-text);font-weight:800;box-shadow:inset -3px 0 0 var(--gold)}
+body.ui-modern nav button:hover .ico{transform:scale(1.15)}
+body.ui-modern nav button.warn{border-radius:10px;box-shadow:none}
+body.ui-modern nav button.dragging{background:var(--m-soft);box-shadow:0 10px 24px rgba(0,0,0,.18);transform:scale(1.04)}
+body.ui-modern fieldset{background:var(--m-card);border:1px solid var(--m-line);border-radius:16px;box-shadow:0 1px 2px rgba(16,24,40,.05);-webkit-backdrop-filter:none;backdrop-filter:none;padding:18px 22px}
+body.ui-modern fieldset:hover{box-shadow:0 1px 2px rgba(16,24,40,.05)}
+body.ui-modern legend{background:var(--m-card);border:1px solid var(--m-line);color:var(--m-text);border-radius:8px}
+body.ui-modern input:not([type=checkbox]):not([type=radio]):not([type=range]),body.ui-modern select,body.ui-modern textarea{border-radius:8px;border:1px solid var(--m-line);padding:10px 12px}
+body.ui-modern button:not(nav button):not(.sec):not(.warn):not(#menu-toggle):not(.sp-btn):not(.fgrid button){background:#111827;box-shadow:none;border-radius:8px}
+body.ui-modern.dark button:not(nav button):not(.sec):not(.warn):not(#menu-toggle):not(.sp-btn):not(.fgrid button){background:var(--gold);color:#111}
+body.ui-modern button.sec:not(.hdr-tools button){background:var(--m-card);color:var(--m-text);border:1px solid var(--m-line);box-shadow:none}
+body.ui-modern button.sec:not(.hdr-tools button):hover{background:var(--m-soft);color:var(--m-text)}
+body.ui-modern button.on:not(nav button),body.ui-modern #pl-tools button.on{background:var(--gold)!important;color:#111!important}
+body.ui-modern table.eq{box-shadow:none;border:1px solid var(--m-line)}
+body.ui-modern table.eq th{background:var(--m-bg);color:var(--m-mute)}
+body.ui-modern .chipbtn{border-radius:999px!important}
+body.ui-modern #ui-context{background:var(--m-card);border:1px solid var(--m-line);border-radius:16px;margin:0 0 16px;padding:4px 6px}
+body.ui-modern #ui-context:not(:has(*)){display:none}
+}
+/* شاشة الحاسوب: شريط جانبي ثابت على اليمين */
+@media screen and (min-width:1000px){
+body.ui-modern>header{position:fixed;top:0;bottom:0;right:0;width:var(--m-side);overflow-y:auto;padding:18px 14px;border-bottom:0;border-left:1px solid var(--m-line)}
+body.ui-modern>header.scrolled{padding-top:18px;padding-bottom:18px;box-shadow:none}
+body.ui-modern>#print{margin-right:var(--m-side)}
+body.ui-modern>main{max-width:1080px;margin-top:24px;padding:0 24px 60px;margin-left:max(0px,(100% - var(--m-side) - 1080px) / 2);margin-right:calc(var(--m-side) + max(0px,(100% - var(--m-side) - 1080px) / 2))}
+body.ui-modern header nav{flex-direction:column;flex-wrap:nowrap;gap:2px;margin-top:10px}
+body.ui-modern header nav button{width:100%;text-align:right;padding:9px 12px;font-size:14px}
+body.ui-modern header nav button.warn{margin-top:10px;text-align:center}
+body.ui-modern nav button.drop-before{box-shadow:0 -3px 0 var(--gold)}
+body.ui-modern nav button.drop-after{box-shadow:0 3px 0 var(--gold)}
+body.ui-modern #status{inset-inline-start:calc((100% - var(--m-side)) / 2 + var(--m-side))}
+}
+/* الهاتف: القائمة على شكل مربعات */
+@media screen and (max-width:640px){
+body.ui-modern header #nav.open{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+body.ui-modern header nav button:not(.warn){display:flex;flex-direction:column;align-items:center;gap:0;border:1px solid var(--m-line);padding:6px 4px;font-size:12px;line-height:1.5}
+body.ui-modern nav button .ico{font-size:18px;margin:0}
+body.ui-modern nav button.on:not(.warn){border-color:var(--gold);box-shadow:none}
+body.ui-modern header nav button.warn{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -1426,6 +1480,34 @@ soundBtnInit(); splashInit();
   renderCatalog();
   renderLocation();
   show('org');
+})();
+</script>
+<script>
+/* التبديل بين المظهر العصري والكلاسيكي: يُحفظ على الجهاز */
+(function(){
+  var KEY = 'permit-ui';
+  var tools = document.querySelector('.hdr-tools'), header = document.querySelector('header'), main = document.querySelector('main');
+  if(!tools || !header || !main) return;
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'sec sm'; btn.id = 'ui-btn';
+  tools.insertBefore(btn, tools.firstChild);
+  var bar = document.getElementById('active-bar'), prog = document.getElementById('cprog');
+  var ctx = document.createElement('div'); ctx.id = 'ui-context';
+  function apply(modern){
+    document.body.classList.toggle('ui-modern', modern);
+    btn.textContent = modern ? '🕰️ المظهر الكلاسيكي' : '✨ المظهر العصري';
+    // في المظهر العصري ينتقل اسم الزبون ونسبة الاكتمال إلى أعلى الصفحة بدل الشريط الجانبي
+    if(modern){ main.insertBefore(ctx, main.firstChild); ctx.appendChild(bar); ctx.appendChild(prog); }
+    else { header.appendChild(bar); header.appendChild(prog); ctx.remove(); }
+    if(typeof fitOverlays === 'function' && document.querySelector('#print .ov, #print .pf')) fitOverlays();
+  }
+  apply(localStorage.getItem(KEY) !== 'classic');
+  btn.addEventListener('click', function(){
+    var modern = !document.body.classList.contains('ui-modern');
+    localStorage.setItem(KEY, modern ? 'modern' : 'classic');
+    apply(modern);
+    if(typeof playTick === 'function') playTick();
+  });
 })();
 </script>
 </body>
